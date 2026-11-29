@@ -116,6 +116,7 @@
     <button class="hbtn" id="exitBtn">◀ 나가기</button>
     <h1 class="brush">윷놀이<small>YUT NORI</small></h1>
     <div class="sp"></div>
+    <button class="hbtn" id="fsBtn" title="전체화면">⛶</button>
     <button class="hbtn" id="soundBtn">🔊</button>
     <button class="hbtn" id="authBtn">로그인</button>
   </div>
@@ -846,5 +847,26 @@
   window.__YUT = { S, walk, legalMoves, doMove, doThrow, rollSticks, onThrowLanded, enterMovePhase };
 })();
 </script>
+<script>
+// ⛶ 전체화면 (앱·아이폰 등 지원 안 되는 환경에서는 버튼 숨김)
+(() => {
+  const btn = document.getElementById('fsBtn'); if (!btn) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  const inApp = !!(window.AndroidBilling || window.AndroidTTS) || /; wv\)/.test(navigator.userAgent) || navigator.standalone === true ||
+    (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
+  if (!req || inApp) { btn.style.display = 'none'; return; }
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const upd = () => { const f = isFs(); btn.textContent = f ? '⤡' : '⛶'; btn.title = f ? '전체화면 끄기' : '전체화면'; document.body.classList.toggle('isFs', f); setTimeout(() => window.dispatchEvent(new Event('resize')), 60); };
+  btn.addEventListener('click', () => {
+    try {
+      if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  });
+  document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd); upd();
+})();
+</script>
 </body>
+
 </html>
