@@ -1,1365 +1,854 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#f5eee9" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="AI게임장" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="https://02826k.github.io/aigameroom/icon.png" />
-  <link rel="apple-touch-icon" href="https://02826k.github.io/aigameroom/icon.png" />
-  <title>AI게임장 — 메인</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <style>
-    html, body {
-      font-family: 'Noto Sans KR', 'Inter', sans-serif;
-      background-color: #f5eee9;
-      color: #1e1b18;
-      -webkit-tap-highlight-color: transparent;
-      overflow-x: hidden;
-    }
-    @keyframes marqueeScroll {
-      0% { transform: translateX(100vw); }
-      100% { transform: translateX(-100%); }
-    }
-    .marquee-track {
-      display: inline-block;
-      width: max-content;
-      animation: marqueeScroll 7s linear infinite;
-    }
-    .marquee-wrap:hover .marquee-track {
-      animation-play-state: paused;
-    }
-    .card-shadow {
-      box-shadow: 0 3px 10px rgba(30, 27, 24, 0.08), 0 1px 3px rgba(30, 27, 24, 0.05);
-    }
-    .card-shadow:hover {
-      box-shadow: 0 6px 16px rgba(30, 27, 24, 0.12), 0 2px 5px rgba(30, 27, 24, 0.06);
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#7a1f1a" />
+<title>윷놀이 — 한판 붙자!</title>
+<link rel="icon" type="image/png" href="./icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Noto+Serif+KR:wght@600;900&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --red: #a8281f; --red2: #7a1f1a; --green: #2c6a4d; --blue: #234f8a; --gold: #d9a632; --ink: #2b1d14;
+    --paper: #efe3cb; --paper2: #e5d4b2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: 'Noto Sans KR', sans-serif; color: var(--ink);
+    background: var(--paper) url('') repeat;
+    background-image: radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.45), transparent 55%), radial-gradient(ellipse at 90% 90%, rgba(120,80,30,.12), transparent 60%);
+    overflow-x: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; border: 0; }
+  .brush { font-family: 'Nanum Brush Script', 'Noto Serif KR', serif; }
+  .serif { font-family: 'Noto Serif KR', serif; }
+
+  /* 상단 단청 띠 */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(#8c241d, #6e1a15);
+    color: #fbefd5; box-shadow: 0 3px 10px rgba(0,0,0,.3);
+  }
+  .dancheong {
+    height: 10px;
+    background: repeating-linear-gradient(90deg, #2c6a4d 0 18px, #d9a632 18px 22px, #234f8a 22px 40px, #f3e6c8 40px 44px, #a8281f 44px 62px, #f3e6c8 62px 66px);
+  }
+  .hbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; max-width: 1000px; margin: 0 auto; }
+  .hbar h1 { margin: 0; font-size: 34px; line-height: 1; font-weight: 400; letter-spacing: 2px; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .hbar h1 small { font-family: 'Noto Serif KR', serif; font-size: 11px; letter-spacing: 1px; opacity: .8; margin-left: 4px; }
+  .sp { flex: 1; }
+  .hbtn { background: rgba(255,255,255,.14); color: #fbefd5; border: 1px solid rgba(255,230,180,.35); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .hbtn:active { transform: scale(.96); }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 10px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .boardWrap { position: relative; width: min(600px, calc(100vw - 20px)); aspect-ratio: 1 / 1; }
+  #cv { width: 100%; height: 100%; display: block; touch-action: manipulation; filter: drop-shadow(0 10px 18px rgba(60,30,10,.35)); }
+  .side { width: min(600px, calc(100vw - 20px)); max-width: 360px; flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; }
+
+  .panel { background: linear-gradient(#fbf4e4, #f1e4c8); border: 2px solid #c8a76e; border-radius: 14px; padding: 10px 12px; box-shadow: 0 3px 0 #b08d52, 0 6px 14px rgba(60,30,10,.18); position: relative; }
+  .panel.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217,166,50,.45), 0 3px 0 #b08d52, 0 6px 14px rgba(60,30,10,.18); }
+  .pname { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; }
+  .pname .dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 -2px 3px rgba(0,0,0,.35), 0 0 0 2px #d9a632; }
+  .pname .turn { margin-left: auto; font-size: 11px; font-weight: 900; color: #fff; background: var(--red); border-radius: 999px; padding: 2px 8px; visibility: hidden; }
+  .panel.on .turn { visibility: visible; }
+  .tray { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .tok { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: 16px; color: #ffe6a0; box-shadow: inset 0 -3px 4px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.35), 0 0 0 2px #c9952c, 0 2px 4px rgba(0,0,0,.3); }
+  .tok.out { opacity: .22; box-shadow: none; outline: 2px dashed rgba(80,50,20,.4); }
+  .tok.goal { opacity: .45; }
+  .tok.can { animation: glow 0.9s ease-in-out infinite; cursor: pointer; }
+  @keyframes glow { 0%,100% { box-shadow: inset 0 -3px 4px rgba(0,0,0,.35), 0 0 0 2px #c9952c, 0 0 0 4px rgba(255,210,80,.0); } 50% { box-shadow: inset 0 -3px 4px rgba(0,0,0,.35), 0 0 0 2px #ffd25a, 0 0 12px 5px rgba(255,200,60,.85); } }
+  .goalcnt { margin-left: auto; font-size: 12px; font-weight: 900; color: #7a4a14; }
+
+  .ctrl { text-align: center; }
+  .msg { min-height: 40px; font-size: 14px; font-weight: 700; color: #5a3416; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 38px; margin: 6px 0; }
+  .chip { min-width: 58px; padding: 6px 10px; border-radius: 10px; font-size: 20px; line-height: 1; background: #fff8e6; color: var(--ink); border: 2px solid #c8a76e; box-shadow: 0 2px 0 #b08d52; }
+  .chip small { display: block; font-family: 'Noto Sans KR', sans-serif; font-size: 10px; font-weight: 700; opacity: .7; margin-top: 2px; }
+  .chip.sel { background: var(--red); color: #fff3d6; border-color: #ffd25a; }
+  .chip.back { color: #234f8a; }
+  .chip.sel.back { color: #fff; background: var(--blue); }
+  .throw {
+    width: 100%; padding: 14px 10px; border-radius: 16px; font-size: 30px; color: #fff4d8;
+    background: radial-gradient(circle at 50% 20%, #d23c2e, #8f1f17 70%);
+    border: 3px solid #e8b94a; box-shadow: 0 5px 0 #5f130e, 0 10px 18px rgba(80,20,10,.35);
+    text-shadow: 0 2px 0 rgba(0,0,0,.35); letter-spacing: 3px;
+  }
+  .throw small { display: block; font-family: 'Noto Sans KR', sans-serif; font-size: 11px; letter-spacing: 1px; opacity: .85; }
+  .throw:active { transform: translateY(3px); box-shadow: 0 2px 0 #5f130e; }
+  .throw:disabled { filter: grayscale(.7) brightness(.85); opacity: .6; cursor: default; }
+  .modes { display: flex; gap: 6px; }
+  .modes button { flex: 1; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 13px; background: #f6ead0; color: #6b4318; border: 2px solid #c8a76e; }
+  .modes button.on { background: var(--green); color: #fff; border-color: #1d4a35; }
+  .players { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (max-width: 700px) {
+    main { gap: 10px; padding: 8px; }
+    .side { max-width: none; gap: 8px; }
+    .players { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .players .panel { padding: 8px; }
+    .players .tok { width: 27px; height: 27px; font-size: 13px; }
+    .players .tray { gap: 4px; flex-wrap: wrap; }
+    .players .goalcnt { width: 100%; margin-left: 0; text-align: right; }
+    .pname { font-size: 13px; }
+    .msg { min-height: 30px; font-size: 13px; }
+    .throw { padding: 10px; font-size: 26px; }
+    .hbar h1 { font-size: 30px; }
+  }
+  .rules { font-size: 11.5px; color: #6b4a2a; line-height: 1.6; }
+  .rules b { color: var(--red2); }
+
+  /* 결과 모달 */
+  .modal { position: fixed; inset: 0; background: rgba(30,15,5,.6); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.show { display: flex; }
+  .mbox { width: min(360px, 100%); text-align: center; padding: 22px 18px; border-radius: 18px; background: linear-gradient(#fbf4e4, #efdfbd); border: 3px solid var(--gold); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
+  .mbox h2 { margin: 0; font-size: 64px; font-weight: 400; color: var(--red); line-height: 1; }
+  .mbox p { margin: 8px 0 16px; font-weight: 700; color: #5a3416; }
+  .mbox button { padding: 12px 26px; border-radius: 12px; background: var(--red); color: #fff3d6; font-weight: 900; font-size: 15px; border: 2px solid #e8b94a; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(40,20,10,.92); color: #fbefd5; padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; z-index: 60; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+</style>
 </head>
-<body class="min-h-screen flex flex-col items-center">
-
-  <!-- 상단 공지 티커 배너 -->
-  <div class="w-full bg-[#fdf6d8] border-b border-amber-200/70 overflow-hidden marquee-wrap sticky top-0 z-30">
-    <div class="marquee-track py-1.5 text-xs sm:text-[13px] font-extrabold text-[#dc2626] whitespace-nowrap">
-      <span class="px-8">VIP 결재는 모든 게임에 VIP 적용됩니다</span>
-    </div>
+<body>
+<header>
+  <div class="hbar">
+    <button class="hbtn" id="exitBtn">◀ 나가기</button>
+    <h1 class="brush">윷놀이<small>YUT NORI</small></h1>
+    <div class="sp"></div>
+    <button class="hbtn" id="soundBtn">🔊</button>
+    <button class="hbtn" id="authBtn">로그인</button>
   </div>
+  <div class="dancheong"></div>
+</header>
 
-  <!-- 메인 컨테이너 -->
-  <main class="w-full max-w-md px-4 pt-4 pb-12 flex flex-col">
+<main>
+  <div class="boardWrap"><canvas id="cv" width="600" height="600"></canvas></div>
 
-    <!-- 상단 좌우 액션 버튼 -->
-    <div class="flex items-center justify-between mb-2">
-      <div class="flex items-center gap-2">
-        <button id="shortcutBtn" type="button" aria-label="바탕화면 바로가기 만들기" title="바탕화면 바로가기 만들기"
-          class="w-10 h-10 rounded-full bg-[#d6ccc5]/80 hover:bg-[#c8bdb5] active:scale-95 text-white flex items-center justify-center transition cursor-pointer shadow-sm">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1" />
-          </svg>
-        </button>
-
-        <a href="https://www.youtube.com/@02826k" target="_blank" rel="noopener noreferrer" aria-label="AI게임장 유튜브 채널" title="AI게임장 유튜브 채널"
-          class="w-10 h-10 rounded-full bg-[#ff0000] hover:bg-[#e00000] active:scale-95 text-white flex items-center justify-center transition cursor-pointer shadow-sm">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-          </svg>
-        </a>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button id="adminResetPwBtn" type="button"
-          class="hidden h-10 px-3 rounded-full bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-extrabold items-center justify-center transition cursor-pointer shadow-sm border border-rose-400/50 whitespace-nowrap">
-          비번초기화
-        </button>
-        <button id="authHeaderBtn" type="button"
-          class="h-10 px-3.5 rounded-full bg-white hover:bg-slate-50 active:scale-95 text-slate-800 text-xs font-extrabold flex items-center justify-center transition cursor-pointer shadow-sm border border-black/10 whitespace-nowrap">
-          로그인
-        </button>
-        <button id="noticeBtn" type="button" aria-label="공지 및 안내"
-          class="w-10 h-10 rounded-full bg-[#d6ccc5]/80 hover:bg-[#c8bdb5] active:scale-95 text-white flex items-center justify-center transition cursor-pointer shadow-sm relative">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-          </svg>
-        </button>
-      </div>
+  <div class="side">
+    <div class="panel ctrl">
+      <div class="msg" id="msg">윷을 던져 시작하세요!</div>
+      <div class="chips" id="chips"></div>
+      <button class="throw brush" id="throwBtn">윷 던지기!<small>THROW</small></button>
     </div>
 
-    <!-- 중앙 프로필 로고 & 인사말 -->
-    <header class="flex flex-col items-center text-center mb-5">
-      <div class="w-24 h-24 rounded-full overflow-hidden shadow-md bg-slate-900 border-2 border-white/80 flex items-center justify-center mb-3">
-        <img src="https://02826k.github.io/aigameroom/icon.png" alt="AI게임장" class="w-full h-full object-cover"
-          onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://02826k.github.io/aigameroom/icon.png';}else{this.style.display='none';this.nextElementSibling.style.display='flex';}" />
-        <span class="hidden w-full h-full items-center justify-center text-3xl">🎮</span>
-      </div>
-      <p id="welcomeGreeting" class="text-[15px] font-bold text-[#2b2623] tracking-tight">즐거운 시간 되세요~</p>
-    </header>
-
-    <!-- 상단 검색바 -->
-    <div class="mb-4">
-      <div class="relative flex items-center bg-white rounded-xl card-shadow border border-black/5 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-amber-400/70 transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 shrink-0 mr-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-        <input id="searchInput" type="search" autocomplete="off"
-          placeholder="검색어를 입력해주세요."
-          class="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none pr-7" />
-        <button id="clearSearchBtn" type="button" aria-label="검색어 지우기"
-          class="hidden absolute right-3 w-5 h-5 rounded-full bg-slate-300 hover:bg-slate-400 text-white text-xs font-bold items-center justify-center transition cursor-pointer">
-          ✕
-        </button>
-      </div>
-      <div id="searchResultCount" class="hidden text-right text-xs font-semibold text-slate-600 mt-2 pr-1">
-        0건의 검색결과
-      </div>
+    <div class="players">
+    <div class="panel" id="p1">
+      <div class="pname"><span class="dot" style="background:radial-gradient(circle at 35% 30%,#e0574a,#8f1f17)"></span><span id="p1name">나 (홍)</span><span class="turn">차례</span></div>
+      <div class="tray" id="tray0"></div>
+    </div>
+    <div class="panel" id="p2">
+      <div class="pname"><span class="dot" style="background:radial-gradient(circle at 35% 30%,#4f7fc0,#173a6b)"></span><span id="p2name">AI (청)</span><span class="turn">차례</span></div>
+      <div class="tray" id="tray1"></div>
+    </div>
     </div>
 
-    <!-- 게임 카드 리스트 (스크롤 영역) -->
-    <section id="gameList" class="flex flex-col gap-3" aria-label="게임 목록">
-      <!-- JS로 렌더링 -->
-    </section>
-
-    <!-- 검색 결과 없음 상태 -->
-    <div id="emptyState" class="hidden flex-col items-center justify-center py-12 px-4 text-center bg-white/70 rounded-2xl border border-black/5 mt-2">
-      <div class="text-3xl mb-2">🔍</div>
-      <p class="text-sm font-bold text-slate-700">일치하는 게임이 없습니다</p>
-      <p class="text-xs text-slate-500 mt-1 mb-4">다른 검색어로 다시 찾아보세요.</p>
-      <button id="resetSearchBtn" type="button"
-        class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition cursor-pointer">
-        전체 목록 보기
-      </button>
-    </div>
-
-  </main>
-
-  <!-- VIP 가입 / 결제 모달 -->
-  <div id="vipModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
-    <div class="w-full max-w-md bg-slate-900 border-2 border-purple-500/60 rounded-2xl shadow-2xl overflow-hidden my-auto text-slate-100">
-      <div class="bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-900 px-5 py-4 border-b border-purple-500/30 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/50 flex items-center justify-center text-xl">👑</span>
-          <div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <h2 class="text-base font-black text-amber-300 tracking-tight">AI게임장 VIP 패키지</h2>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40">7,000원 / 평생 적용</span>
-            </div>
-            <p class="text-[11px] text-slate-300 mt-0.5">VIP 결제는 모든 게임에 VIP 혜택이 적용됩니다</p>
-          </div>
-        </div>
-        <button id="vipCloseBtn" type="button" class="text-slate-400 hover:text-white text-base font-bold px-2.5 py-1 rounded-lg hover:bg-slate-800 transition cursor-pointer">✕</button>
+    <div class="panel">
+      <div class="modes">
+        <button id="modeAI" class="on">🤖 AI 대전</button>
+        <button id="mode2P">👥 2인 대전</button>
+        <button id="restartBtn">↻ 새 판</button>
       </div>
-
-      <div class="p-4 sm:p-5 flex flex-col gap-4">
-        <div class="bg-slate-950/90 border border-purple-500/30 rounded-xl p-3.5">
-          <div class="text-xs font-extrabold text-purple-300 mb-2.5 flex items-center gap-1.5">
-            <span>👤</span>
-            <span>VIP 계정 정보 입력 (전 게임 통합 아이디)</span>
-          </div>
-
-          <div class="flex flex-col gap-3">
-            <!-- VIP 별명 입력 + 중복확인 -->
-            <div>
-              <label for="vipNickname" class="block text-[11px] font-bold text-slate-300 mb-1">별명 (한글·영문 10자 이내)</label>
-              <div class="flex items-center gap-1.5">
-                <input id="vipNickname" type="text" maxlength="10" autocomplete="off"
-                  placeholder="게임에 표시될 별명 입력"
-                  class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-100 focus:outline-none focus:border-amber-400" />
-                <button id="vipCheckNicknameBtn" type="button"
-                  class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 text-xs font-black whitespace-nowrap shrink-0 transition cursor-pointer">
-                  중복확인
-                </button>
-              </div>
-              <div id="vipNicknameStatusMsg" class="hidden text-[11px] font-bold px-1 mt-1"></div>
-            </div>
-
-            <div>
-              <label for="authPhoneDigits" class="block text-[11px] font-bold text-slate-300 mb-1">아이디 (휴대폰 번호 뒷 8자리)</label>
-              <div class="flex items-center rounded-xl bg-slate-900 border border-slate-700 focus-within:border-amber-400 overflow-hidden">
-                <span class="px-3 py-2 bg-slate-950 text-amber-300 font-extrabold text-xs border-r border-slate-800 select-none whitespace-nowrap shrink-0">010 -</span>
-                <input id="authPhoneDigits" type="tel" inputmode="numeric" maxlength="9"
-                  placeholder="1234-5678"
-                  class="min-w-0 flex-1 px-3 py-2 bg-transparent text-xs font-bold tracking-wider text-slate-100 focus:outline-none" />
-              </div>
-            </div>
-
-            <div>
-              <label for="authPinCode" class="block text-[11px] font-bold text-slate-300 mb-1">비밀번호 (숫자 4자리)</label>
-              <input id="authPinCode" type="password" inputmode="numeric" maxlength="4"
-                placeholder="숫자 4자리 입력"
-                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold tracking-[0.35em] text-slate-100 focus:outline-none focus:border-amber-400" />
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-emerald-950/50 border border-emerald-500/40 rounded-xl p-3.5 text-center">
-          <div class="text-xs font-black text-emerald-300 mb-1">결제 시스템 안내</div>
-          <p class="text-[11px] text-slate-300 leading-relaxed">
-            Google Play 스토어 앱 환경에서 1회 결제 시<br />AI게임장의 모든 게임에 VIP가 즉시 적용됩니다.
-          </p>
-        </div>
-
-        <button id="vipPaySubmitBtn" type="button"
-          class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-300 hover:brightness-110 disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-400 active:scale-[0.99] text-slate-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
-          <span>💳</span>
-          <span id="vipPaySubmitBtnText">Google Play로 7,000원 결제하기</span>
-        </button>
-
-        <button id="logoutBtn" type="button"
-          class="hidden w-full py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 transition cursor-pointer">
-          현재 계정 로그아웃
-        </button>
+      <div class="rules" style="margin-top:8px">
+        <b>도</b> 1칸 · <b>개</b> 2칸 · <b>걸</b> 3칸 · <b>윷</b> 4칸 · <b>모</b> 5칸 · <b>빽도</b> 1칸 뒤로<br>
+        윷·모가 나오거나 상대 말을 잡으면 <b>한 번 더</b>! 내 말끼리 만나면 <b>업고</b> 함께 가요.
+        모서리나 방(가운데)에 멈추면 <b>지름길</b>로 가요. 말 4개가 먼저 다 들어오면 승리!
+        <div id="recordLine" style="margin-top:4px;font-weight:700"></div>
       </div>
     </div>
   </div>
+</main>
 
-  <!-- 공지 / 게임장 안내 모달 -->
-  <div id="noticeModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 text-slate-800 border border-black/10">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-black text-slate-900 flex items-center gap-1.5">
-          <span>📢</span>
-          <span>AI게임장 공지사항</span>
-        </h2>
-        <button id="noticeCloseBtn" type="button" class="text-slate-400 hover:text-slate-700 font-bold px-2 py-1 rounded-lg hover:bg-slate-100 transition cursor-pointer">✕</button>
-      </div>
-      <ul class="space-y-2.5 text-xs text-slate-600 leading-relaxed mb-4">
-        <li class="bg-[#fdf6d8] text-[#dc2626] font-bold px-3 py-2 rounded-xl border border-amber-200">
-          VIP 결재는 모든 게임에 VIP 적용됩니다.
-        </li>
-        <li class="bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200/80">
-          상단 검색창에서 게임 제목이나 장르로 원하는 게임을 바로 찾을 수 있습니다.
-        </li>
-      </ul>
-      <button id="noticeOkBtn" type="button"
-        class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
-        닫기
-      </button>
-    </div>
-  </div>
+<div class="modal" id="endModal"><div class="mbox"><h2 class="brush" id="endTitle">승리!</h2><p id="endSub"></p><button id="againBtn">한 판 더!</button></div></div>
+<div class="toast" id="toast"></div>
 
-  <!-- 로그인 / 회원가입 모달 -->
-  <div id="authModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl text-slate-100">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-base font-extrabold text-amber-300">🟨 AI게임장 통합 로그인</h2>
-        <button id="authCloseBtn" type="button" class="text-slate-400 hover:text-white font-bold px-2 py-1 cursor-pointer">✕</button>
-      </div>
-      <p id="authModalSub" class="text-xs text-slate-400 mb-3">휴대폰 번호 뒷 8자리와 숫자 비밀번호 4자리로 로그인하세요.</p>
-      <div class="flex rounded-xl bg-slate-950 p-1 border border-slate-800 mb-3">
-        <button id="modeLoginBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer">로그인</button>
-        <button id="modeRegisterBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer">회원가입</button>
-      </div>
-      <form id="authForm" class="flex flex-col gap-3">
-        <!-- 회원가입 전용 별명 입력 + 중복확인 -->
-        <div id="registerNicknameWrap" class="hidden flex-col gap-1">
-          <div class="flex items-center gap-1.5">
-            <input id="loginNickname" type="text" maxlength="10" autocomplete="off"
-              placeholder="별명 (한글·영문 10자 이내)"
-              class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-slate-100 focus:outline-none focus:border-amber-400" />
-            <button id="checkNicknameBtn" type="button"
-              class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 text-xs font-black whitespace-nowrap shrink-0 transition cursor-pointer">
-              중복확인
-            </button>
-          </div>
-          <div id="nicknameStatusMsg" class="hidden text-[11px] font-bold px-1"></div>
-        </div>
+<script>
+(() => {
+  // ==========================================
+  // 공용 로그인 (AI게임장 통합 계정) + 전적 저장
+  // ==========================================
+  const API = 'https://02826k.duckdns.org';
+  const LOBBY = 'https://02826k.github.io/aigameroom/';
+  const GAME_ID = 'yut_v1';
+  const TOKEN_KEYS = ['aigameroom_jwt_token', 'hero_clicker_jwt_token', 'abuse_jwt_token', 'sky2026_jwt_token'];
+  const NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'];
+  const REC_KEY = 'yut_record_v1';
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const auth = () => { let t = null, n = null; for (const k of TOKEN_KEYS) if (!t) t = ls(k); for (const k of NICK_KEYS) if (!n) n = ls(k); return { t, n }; };
+  let record = { wins: 0, losses: 0 };
+  try { record = Object.assign(record, JSON.parse(ls(REC_KEY) || '{}')); } catch (e) {}
 
-        <div class="flex items-center rounded-xl bg-slate-950 border border-slate-700 overflow-hidden">
-          <span class="px-3 py-2 bg-slate-900 text-amber-300 font-extrabold text-xs border-r border-slate-800 select-none whitespace-nowrap shrink-0">010 -</span>
-          <input id="loginPhoneDigits" type="tel" inputmode="numeric" maxlength="9" required placeholder="1234-5678"
-            class="min-w-0 flex-1 px-3 py-2 bg-transparent text-xs font-bold tracking-wider text-slate-100 focus:outline-none" />
-        </div>
-        <input id="loginPinCode" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="숫자 4자리 비밀번호"
-          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold tracking-[0.35em] placeholder:tracking-normal text-slate-100 focus:outline-none" />
-        <div id="authErrorMsg" class="hidden text-xs text-rose-400 font-semibold"></div>
-        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">로그인</button>
-      </form>
-    </div>
-  </div>
+  function syncAuthUI() {
+    const { t, n } = auth();
+    $('authBtn').textContent = t ? (n ? `👤 ${n}` : '👤 내 계정') : '로그인';
+    $('p1name').textContent = S.mode === 'AI' ? `${t && n ? n : '나'} (홍)` : '1P (홍)';
+    $('p2name').textContent = S.mode === 'AI' ? 'AI (청)' : '2P (청)';
+    $('recordLine').textContent = `내 전적 (AI 대전): ${record.wins}승 ${record.losses}패`;
+  }
+  async function loadRecord() {
+    const { t } = auth(); if (!t) return;
+    try {
+      const r = await fetch(`${API}/api/load?gameId=${GAME_ID}`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.saveData && typeof d.saveData.wins === 'number') { record.wins = Math.max(record.wins, d.saveData.wins); record.losses = Math.max(record.losses, d.saveData.losses || 0); saveLocal(); syncAuthUI(); }
+    } catch (e) {}
+  }
+  function saveLocal() { try { localStorage.setItem(REC_KEY, JSON.stringify(record)); } catch (e) {} }
+  async function saveRecord() {
+    saveLocal(); syncAuthUI();
+    const { t } = auth(); if (!t) return;
+    try {
+      await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId: GAME_ID, score: record.wins, saveData: { wins: record.wins, losses: record.losses } }) });
+    } catch (e) {}
+  }
 
-  <!-- 로그아웃 확인 모달 -->
-  <div id="logoutConfirmModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl p-5 text-slate-800 border border-black/10 text-center">
-      <div class="text-2xl mb-2">👋</div>
-      <h3 class="text-sm font-black text-slate-900 mb-1">로그아웃 하시겠습니까?</h3>
-      <p class="text-xs text-slate-500 mb-4">로그아웃 시 게스트 상태로 전환됩니다.</p>
-      <div class="flex gap-2">
-        <button id="logoutCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
-        <button id="logoutConfirmBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black cursor-pointer">로그아웃</button>
-      </div>
-    </div>
-  </div>
+  const $ = (id) => document.getElementById(id);
 
-  <!-- 🔑 관리자 전용 비밀번호 초기화 모달 -->
-  <div id="adminResetModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="w-full max-w-sm bg-slate-900 border border-rose-500/50 rounded-2xl p-5 shadow-2xl text-slate-100">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-base font-extrabold text-rose-400">🔑 비밀번호 초기화 (관리자)</h2>
-        <button id="adminResetCloseBtn" type="button" class="text-slate-400 hover:text-white font-bold px-2 py-1 cursor-pointer">✕</button>
-      </div>
-      <p class="text-xs text-slate-400 mb-4">변경할 유저의 전화번호와 새 비밀번호 4자리를 입력하세요.</p>
+  // ==========================================
+  // 🔊 소리 (나무 딱 소리 · 북 · 가야금풍 배경음)
+  // ==========================================
+  let AC = null, soundOn = ls('yut_sound') !== 'off', bgmTimer = null;
+  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
+  function noise(dur, freq, q, vol, when = 0) {
+    const a = ac(); if (!a || !soundOn) return;
+    const t = a.currentTime + when, n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(); s.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = a.createGain(); g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+  }
+  function tone(freq, dur, type, vol, when = 0, slide = 0) {
+    const a = ac(); if (!a || !soundOn) return;
+    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  const sClack = (w = 0) => { noise(.06, 1900 + Math.random() * 600, 6, .55, w); tone(820 + Math.random() * 200, .05, 'triangle', .08, w); };
+  const sDrum = (w = 0) => { tone(110, .45, 'sine', .7, w, .45); noise(.12, 300, 1.5, .4, w); };
+  const sGong = () => { tone(196, 1.6, 'sine', .25, 0, .98); tone(392.5, 1.2, 'sine', .08, 0, .99); tone(588, .9, 'sine', .05); };
+  const sHop = () => tone(520 + Math.random() * 60, .07, 'triangle', .12);
+  const sCatch = () => { sDrum(); sDrum(.14); tone(880, .25, 'square', .06, .05, .5); };
+  const PENTA = [261.6, 293.7, 349.2, 392, 440, 523.3, 587.3, 698.5];
+  function pluck(f, when = 0) { tone(f, 1.1, 'triangle', .05, when, .995); tone(f * 2, .4, 'sine', .015, when); }
+  function startBGM() {
+    if (bgmTimer) return;
+    let step = 0;
+    bgmTimer = setInterval(() => {
+      if (!soundOn || document.hidden) return;
+      const pat = [0, -1, 2, -1, 4, 3, -1, 1, 0, -1, 5, -1, 4, 2, -1, -1];
+      const n = pat[step % pat.length]; step++;
+      if (n >= 0 && Math.random() < .9) pluck(PENTA[n] / (step % 32 < 16 ? 1 : 1.122));
+      if (step % 8 === 1) tone(65.4, .5, 'sine', .08, 0, .7);
+    }, 330);
+  }
+  function setSound(on) { soundOn = on; try { localStorage.setItem('yut_sound', on ? 'on' : 'off'); } catch (e) {} $('soundBtn').textContent = on ? '🔊' : '🔇'; if (on) { ac(); startBGM(); } }
 
-      <form id="adminResetForm" class="flex flex-col gap-3">
-        <div>
-          <label for="resetTargetPhone" class="block text-[11px] font-bold text-slate-300 mb-1">대상 유저 전화번호</label>
-          <div class="flex items-center rounded-xl bg-slate-950 border border-slate-700 focus-within:border-rose-400 overflow-hidden">
-            <span class="px-3 py-2 bg-slate-900 text-rose-300 font-extrabold text-xs border-r border-slate-800 select-none whitespace-nowrap shrink-0">010 -</span>
-            <input id="resetTargetPhone" type="tel" inputmode="numeric" maxlength="9" required placeholder="1234-5678"
-              class="min-w-0 flex-1 px-3 py-2 bg-transparent text-xs font-bold tracking-wider text-slate-100 focus:outline-none" />
-          </div>
-        </div>
+  // ==========================================
+  // 🗺️ 말판 (29칸)
+  // ==========================================
+  // 0 참먹이(출발/도착) → 1..4 오른쪽 위로 → 5 모(오른쪽 위 모서리) → 6..9 위쪽 → 10 뒷모(왼쪽 위)
+  // → 11..14 왼쪽 → 15 찌모(왼쪽 아래) → 16..19 아래 → 참먹이 도착
+  // 지름길 A: 5 → 20,21 → 22(방) → 23,24 → 15 / 지름길 B: 10 → 25,26 → 22(방) → 27,28 → 도착
+  const GOAL = 99, HOME = -1;
+  const NODES = [];
+  (() => {
+    const L = 78, R = 522, st = (R - L) / 5;
+    for (let i = 0; i <= 5; i++) NODES[i] = [R, R - i * st];
+    for (let i = 6; i <= 10; i++) NODES[i] = [R - (i - 5) * st, L];
+    for (let i = 11; i <= 15; i++) NODES[i] = [L, L + (i - 10) * st];
+    for (let i = 16; i <= 19; i++) NODES[i] = [L + (i - 15) * st, R];
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const C = [300, 300];
+    NODES[20] = lerp(NODES[5], C, 1 / 3); NODES[21] = lerp(NODES[5], C, 2 / 3); NODES[22] = C;
+    NODES[23] = lerp(C, NODES[15], 1 / 3); NODES[24] = lerp(C, NODES[15], 2 / 3);
+    NODES[25] = lerp(NODES[10], C, 1 / 3); NODES[26] = lerp(NODES[10], C, 2 / 3);
+    NODES[27] = lerp(C, NODES[0], 1 / 3); NODES[28] = lerp(C, NODES[0], 2 / 3);
+  })();
+  const BIG = new Set([0, 5, 10, 15, 22]);
+  const NAMES = { 0: '참먹이', 5: '모', 10: '뒷모', 15: '찌모', 22: '방' };
 
-        <div>
-          <label for="resetNewPin" class="block text-[11px] font-bold text-slate-300 mb-1">새 비밀번호 (숫자 4자리)</label>
-          <input id="resetNewPin" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="숫자 4자리 입력"
-            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold tracking-[0.35em] placeholder:tracking-normal text-slate-100 focus:outline-none focus:border-rose-400" />
-        </div>
+  function succ(cur, prev) {
+    if (cur === HOME) return 1;
+    if (cur === 0) return GOAL;                // 참먹이에 있던 말은 다음 이동에 바로 남(골인)
+    if (cur >= 1 && cur <= 18) return cur + 1;
+    if (cur === 19) return GOAL;
+    if (cur === 20) return 21; if (cur === 21) return 22;
+    if (cur === 22) return prev === 21 ? 23 : 27;
+    if (cur === 23) return 24; if (cur === 24) return 15;
+    if (cur === 25) return 26; if (cur === 26) return 22;
+    if (cur === 27) return 28; if (cur === 28) return GOAL;
+    return GOAL;
+  }
+  // 앞으로 n칸 이동 경로 (첫 걸음에서 모서리/방이면 지름길)
+  function walk(start, n) {
+    const path = []; let cur = start, prev = null;
+    for (let i = 0; i < n; i++) {
+      let nx;
+      if (i === 0 && cur === 5) nx = 20;
+      else if (i === 0 && cur === 10) nx = 25;
+      else if (i === 0 && cur === 22) nx = 27;
+      else nx = succ(cur, prev);
+      path.push(nx); prev = cur; cur = nx;
+      if (nx === GOAL) break;
+    }
+    return path;
+  }
+  const DIST = {};
+  function distToGoal(node) {
+    if (node === GOAL) return 0;
+    if (DIST[node] !== undefined) return DIST[node];
+    for (let k = 1; k <= 40; k++) { const p = walk(node, k); if (p[p.length - 1] === GOAL) return DIST[node] = k; }
+    return DIST[node] = 40;
+  }
+  function backTarget(pc) {
+    const h = pc.hist;
+    if (h.length >= 2) return h[h.length - 2];
+    const n = pc.node;
+    if (n === 1) return 0;
+    if (n === 0) return 19;
+    if (n === 20) return 5; if (n === 25) return 10; if (n === 22) return 21; if (n === 27) return 22; if (n === 23) return 22;
+    return Math.max(0, n - 1);
+  }
 
-        <div id="adminResetMsg" class="hidden text-xs font-semibold"></div>
+  const RES = {
+    '-1': { k: '빽도', e: 'BACK-DO', c: '#234f8a', d: '한 칸 뒤로' },
+    1: { k: '도', e: 'DO', c: '#5a3416', d: '1칸' },
+    2: { k: '개', e: 'GAE', c: '#5a3416', d: '2칸' },
+    3: { k: '걸', e: 'GEOL', c: '#2c6a4d', d: '3칸' },
+    4: { k: '윷', e: 'YUT', c: '#a8281f', d: '4칸 · 한 번 더!' },
+    5: { k: '모', e: 'MO', c: '#a8281f', d: '5칸 · 한 번 더!' }
+  };
 
-        <button type="submit" id="adminResetSubmitBtn"
-          class="w-full py-2.5 rounded-xl text-xs font-black bg-rose-500 hover:bg-rose-400 text-white transition cursor-pointer">
-          변경
-        </button>
-      </form>
-    </div>
-  </div>
+  // ==========================================
+  // 🎲 게임 상태
+  // ==========================================
+  const S = {
+    mode: 'AI', cur: 0, phase: 'THROW', pieces: [], pending: [], sel: 0, winner: null,
+    anim: null, moving: null, banner: null, fx: [], hover: null, aiTimer: 0, extraMsg: ''
+  };
+  const newPieces = () => [0, 1].map(() => [0, 1, 2, 3].map((i) => ({ id: i, node: HOME, hist: [], x: 0, y: 0 })));
+  const isAI = () => S.mode === 'AI' && S.cur === 1;
+  const pname = (p) => S.mode === 'AI' ? (p === 0 ? '나' : 'AI') : `${p + 1}P`;
 
-  <!-- 토스트 알림 -->
-  <div id="toastBox" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 translate-y-2">
-    <div id="toastMsg" class="px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs sm:text-sm font-bold shadow-xl whitespace-nowrap">
-      알림
-    </div>
-  </div>
+  function resetGame() {
+    Object.assign(S, { cur: 0, phase: 'THROW', pieces: newPieces(), pending: [], sel: 0, winner: null, anim: null, moving: null, banner: null, fx: [] });
+    $('endModal').classList.remove('show');
+    setMsg(`${pname(0)} 먼저! 윷을 던지세요 🥢`);
+    syncUI();
+  }
 
-  <script>
-    (() => {
-      const BASE_URL = 'https://02826k.github.io/aigameroom';
-      const API_BASE_URL = 'https://02826k.duckdns.org';
-      const TOKEN_KEY = 'hero_clicker_jwt_token';
-      const USER_KEY = 'hero_clicker_username';
-      const GOOGLE_PLAY_SKU = 'vip_lifetime_pass';
-      const VIP_PRICE = 7000;
+  function groupAt(p, node) { return S.pieces[p].filter((pc) => pc.node === node); }
+  function boardNodes(p) { return [...new Set(S.pieces[p].filter((pc) => pc.node !== HOME && pc.node !== GOAL).map((pc) => pc.node))]; }
 
-      // 🔒 전 게임 통합 로그인 복귀 URL 보안 검증 (Open Redirect 방지)
-      function getSafeReturnUrl(rawUrl) {
-        if (!rawUrl) return null;
-        try {
-          const parsed = new URL(rawUrl, window.location.origin);
-          if (parsed.origin === 'https://02826k.github.io' && parsed.pathname.startsWith('/aigameroom/')) {
-            return parsed.href;
-          }
-        } catch (e) {}
-        return null;
+  // 어떤 결과값으로 둘 수 있는 수 목록
+  function legalMoves(p, v) {
+    const mv = [];
+    if (v === -1) {
+      for (const n of boardNodes(p)) { const g = groupAt(p, n); const to = backTarget(g[0]); mv.push({ from: n, group: g, path: [to], end: to, back: true }); }
+      return mv;
+    }
+    for (const n of boardNodes(p)) { const g = groupAt(p, n); const path = walk(n, v); mv.push({ from: n, group: g, path, end: path[path.length - 1] }); }
+    const home = S.pieces[p].find((pc) => pc.node === HOME);
+    if (home) { const path = walk(HOME, v); mv.push({ from: HOME, group: [home], path, end: path[path.length - 1] }); }
+    return mv;
+  }
+  const usable = (p, v) => legalMoves(p, v).length > 0;
+
+  // ==========================================
+  // 🥢 윷 던지기
+  // ==========================================
+  function rollSticks() {
+    // 각 윷가락이 평평한 면(배)이 나올 확률 약 0.5 — 0번 가락은 빽도 표시
+    const f = [0, 1, 2, 3].map(() => Math.random() < .5 ? 1 : 0);
+    const flats = f.reduce((a, b) => a + b, 0);
+    let v = flats === 0 ? 5 : flats;           // 모두 엎어지면(둥근 면) 모
+    if (flats === 1 && f[0] === 1) v = -1;     // 표시된 가락 하나만 뒤집히면 빽도
+    return { faces: f, v };
+  }
+  function doThrow() {
+    if (S.phase !== 'THROW' || S.anim) return;
+    ac(); if (soundOn) startBGM();
+    const r = rollSticks();
+    S.phase = 'ANIM';
+    const sticks = r.faces.map((face, i) => ({
+      face, back: i === 0,
+      fx: 300 + (i - 1.5) * 62 + (Math.random() - .5) * 30, fy: 300 + (Math.random() - .5) * 40,
+      fa: (Math.random() - .5) * .9, spin: (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 2) * Math.PI,
+      flips: 3 + Math.floor(Math.random() * 3), delay: i * 0.04
+    }));
+    S.anim = { t0: performance.now(), dur: 1150, sticks, v: r.v, landed: false };
+    noise(.15, 900, 1, .25);
+    syncUI();
+  }
+  function onThrowLanded(v) {
+    const R = RES[v];
+    S.banner = { t0: performance.now(), text: R.k, sub: `${R.e} · ${R.d}`, color: R.c };
+    if (v >= 4) { sDrum(); sDrum(.18); } else if (v === -1) tone(300, .3, 'sawtooth', .06, 0, .5); else sDrum();
+    S.pending.push(v);
+    setTimeout(() => {
+      S.anim = null;
+      if (v >= 4) { S.phase = 'THROW'; setMsg(`${R.k}! 한 번 더 던지세요 🎉`); syncUI(); scheduleAI(); return; }
+      enterMovePhase();
+    }, 1150);
+  }
+
+  function enterMovePhase() {
+    // 쓸 수 없는 결과(예: 판 위에 말이 없는데 빽도) 버리기
+    const before = S.pending.length;
+    S.pending = S.pending.filter((v) => usable(S.cur, v));
+    if (!S.pending.length) {
+      if (before) setMsg(`${pname(S.cur)}: 움직일 말이 없어요 (빽도 무효)`);
+      setTimeout(endTurn, 900);
+      S.phase = 'WAIT'; syncUI(); return;
+    }
+    S.phase = 'MOVE';
+    S.sel = Math.min(S.sel, S.pending.length - 1);
+    if (!isAI()) setMsg(S.pending.length > 1 ? '쓸 결과를 고르고, 움직일 말을 누르세요' : '움직일 말을 누르세요 (빛나는 말)');
+    syncUI(); scheduleAI();
+  }
+
+  function endTurn() {
+    S.pending = []; S.sel = 0;
+    S.cur = 1 - S.cur; S.phase = 'THROW';
+    setMsg(isAI() ? 'AI가 윷을 던지는 중...' : `${pname(S.cur)} 차례! 윷을 던지세요 🥢`);
+    syncUI(); scheduleAI();
+  }
+
+  // ==========================================
+  // 🐎 말 이동
+  // ==========================================
+  function doMove(mi, move) {
+    if (S.phase !== 'MOVE') return;
+    const v = S.pending[mi];
+    S.pending.splice(mi, 1); S.sel = 0;
+    S.phase = 'MOVING';
+    const p = S.cur;
+    const steps = move.path.map((n) => n === GOAL ? 'G' : n);
+    const startXY = move.from === HOME ? homeXY(p) : NODES[move.from];
+    S.moving = { p, group: move.group, steps, i: 0, t0: performance.now(), from: startXY, back: v === -1 };
+    syncUI();
+  }
+  function homeXY(p) { return p === 0 ? [560, 568] : [560, 568]; }
+  function finishMove() {
+    const m = S.moving; S.moving = null;
+    const p = m.p, last = m.steps[m.steps.length - 1];
+    const end = last === 'G' ? GOAL : last;
+    for (const pc of m.group) {
+      if (m.back) { pc.hist.pop(); if (!pc.hist.length || pc.hist[pc.hist.length - 1] !== end) pc.hist.push(end); }
+      else for (const s of m.steps) pc.hist.push(s === 'G' ? GOAL : s);
+      pc.node = end;
+    }
+    let caught = 0;
+    if (end === GOAL) {
+      sGong(); addFx('goal', NODES[0][0], NODES[0][1]);
+      S.banner = { t0: performance.now(), text: m.group.length > 1 ? `${m.group.length}동 골인!` : '골인!', sub: 'HOME', color: '#2c6a4d', small: true };
+      setMsg(`${pname(p)}: 말 ${m.group.length}개가 들어왔어요! 🏁`);
+    } else {
+      const opp = groupAt(1 - p, end);
+      if (opp.length) {
+        caught = opp.length;
+        for (const pc of opp) { pc.node = HOME; pc.hist = []; }
+        sCatch(); addFx('catch', NODES[end][0], NODES[end][1]);
+        S.banner = { t0: performance.now(), text: '잡았다!', sub: `${caught}개 잡음 · 한 번 더!`, color: '#a8281f', small: true };
+        setMsg(`${pname(p)}: 상대 말 ${caught}개를 잡았어요! 한 번 더! 🔥`);
+      } else {
+        sClack();
+        const mine = groupAt(p, end);
+        if (mine.length > m.group.length) { addFx('stack', NODES[end][0], NODES[end][1]); setMsg(`${pname(p)}: 업었다! ${mine.length}동 업기 🐎`); }
       }
+    }
+    // 승리 체크
+    if (S.pieces[p].every((pc) => pc.node === GOAL)) { return win(p); }
+    if (caught) { S.phase = 'THROW'; syncUI(); scheduleAI(); return; }
+    if (S.pending.length) { enterMovePhase(); return; }
+    setTimeout(endTurn, 650); S.phase = 'WAIT'; syncUI();
+  }
+  function win(p) {
+    S.phase = 'OVER'; S.winner = p; syncUI();
+    for (let i = 0; i < 40; i++) addFx('confetti', 300, 260);
+    sGong(); setTimeout(sGong, 500);
+    if (S.mode === 'AI') { if (p === 0) record.wins++; else record.losses++; saveRecord(); }
+    setTimeout(() => {
+      $('endTitle').textContent = S.mode === 'AI' ? (p === 0 ? '승리!' : '패배...') : `${p + 1}P 승리!`;
+      $('endSub').textContent = S.mode === 'AI' ? (p === 0 ? '말 4개가 모두 들어왔어요! 🎉' : 'AI가 먼저 들어왔어요. 다시 도전!') : '축하해요! 🎉';
+      $('endModal').classList.add('show');
+    }, 1300);
+  }
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const requestedAuthAction = urlParams.get('auth'); // 'login' | 'register' | 'vip'
-      const safeReturnTo = getSafeReturnUrl(urlParams.get('returnTo'));
+  // ==========================================
+  // 🤖 AI
+  // ==========================================
+  function scoreMove(p, v, m) {
+    let s = 0;
+    const size = m.group.length, end = m.end;
+    if (end === GOAL) s += 70 * size + 15;
+    else {
+      const opp = groupAt(1 - p, end);
+      s += opp.length * 95;
+      const mine = groupAt(p, end).filter((pc) => !m.group.includes(pc));
+      if (mine.length) s += 14;
+      if (end === 5 || end === 10 || end === 22) s += 16;
+      // 위험도: 상대 말이 1~5칸 안에 있으면 감점
+      const oppNodes = boardNodes(1 - p); if (S.pieces[1 - p].some((pc) => pc.node === HOME)) oppNodes.push(HOME);
+      let danger = 0;
+      for (const on of oppNodes) for (const k of [1, 2, 3, 4, 5]) { const path = walk(on, k); if (path[path.length - 1] === end) { danger = Math.max(danger, k === 2 ? 1 : k === 1 || k === 3 ? .8 : .3); } }
+      s -= danger * 32 * (size + mine.length);
+    }
+    const fromD = m.from === HOME ? distToGoal(HOME) : distToGoal(m.from);
+    s += (fromD - distToGoal(end)) * 3 * size;
+    if (m.back && m.from !== HOME) s -= 6;
+    // 이미 위험한 곳에서 탈출하면 가점
+    if (m.from !== HOME) {
+      for (const on of boardNodes(1 - p)) for (const k of [1, 2, 3]) { const path = walk(on, k); if (path[path.length - 1] === m.from) s += 10 * size; }
+    }
+    return s + Math.random() * 4;
+  }
+  function aiAct() {
+    if (!isAI()) return;
+    if (S.phase === 'THROW') { doThrow(); return; }
+    if (S.phase === 'MOVE') {
+      let best = null;
+      S.pending.forEach((v, i) => legalMoves(1, v).forEach((m) => { const sc = scoreMove(1, v, m); if (!best || sc > best.sc) best = { sc, i, m }; }));
+      if (best) { S.sel = best.i; syncUI(); setTimeout(() => doMove(best.i, best.m), 380); }
+    }
+  }
+  function scheduleAI() {
+    if (!isAI() || S.phase === 'OVER') return;
+    clearTimeout(S.aiTimer);
+    S.aiTimer = setTimeout(aiAct, S.phase === 'THROW' ? 800 : 650);
+  }
 
-      function clearAuthQueryParams() {
-        try {
-          if (window.location.search) {
-            const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-            window.history.replaceState({}, '', cleanUrl);
-          }
-        } catch (e) {}
+  // ==========================================
+  // 🎨 그리기
+  // ==========================================
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let DPR = 1;
+  function fitCanvas() {
+    const r = cv.getBoundingClientRect();
+    const d = Math.min(3, Math.max(1, (r.width / 600) * (window.devicePixelRatio || 1)));
+    if (Math.abs(d - DPR) > .05 || cv.width !== Math.round(600 * d)) { DPR = d; cv.width = cv.height = Math.round(600 * d); BOARD = null; }
+  }
+  let BOARD = null;
+  function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); const g = c.getContext('2d'); g.scale(DPR, DPR); return [c, g]; }
+  let seed = 7; const sr = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+  function buildBoard() {
+    const [c, g] = mk(600, 600); seed = 7;
+    // 바탕: 멍석(짚) 테두리 + 한지 말판
+    let gr = g.createRadialGradient(300, 300, 80, 300, 300, 430); gr.addColorStop(0, '#d8b778'); gr.addColorStop(1, '#a9844a');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(4, 4, 592, 592, 26); g.fill();
+    // 짚 결
+    g.save(); g.beginPath(); g.roundRect(4, 4, 592, 592, 26); g.clip();
+    for (let y = 8; y < 600; y += 9) {
+      for (let x = 0; x < 600; x += 18) {
+        const o = (Math.floor(y / 9) % 2) * 9;
+        g.strokeStyle = `rgba(${110 + sr() * 40 | 0},${75 + sr() * 30 | 0},30,${.25 + sr() * .2})`; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + 9, y - 3, x + o + 18, y); g.stroke();
       }
+    }
+    g.restore();
+    g.strokeStyle = '#6e4a22'; g.lineWidth = 3; g.beginPath(); g.roundRect(5, 5, 590, 590, 25); g.stroke();
+    // 한지 판
+    g.save(); g.shadowColor = 'rgba(60,30,10,.45)'; g.shadowBlur = 14; g.shadowOffsetY = 4;
+    g.fillStyle = '#f2e6cc'; g.beginPath(); g.roundRect(30, 30, 540, 540, 10); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.roundRect(30, 30, 540, 540, 10); g.clip();
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${130 + sr() * 50 | 0},${100 + sr() * 30 | 0},60,${sr() * .07})`; g.fillRect(30 + sr() * 540, 30 + sr() * 540, 1 + sr() * 3, 1 + sr() * 2); }
+    for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(150,120,70,${.05 + sr() * .07})`; g.lineWidth = .6; const x = 30 + sr() * 540, y = 30 + sr() * 540; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + sr() * 30, y + sr() * 20, x + sr() * 40, y - sr() * 20, x + 20 + sr() * 40, y + sr() * 10); g.stroke(); }
+    gr = g.createRadialGradient(300, 300, 200, 300, 300, 420); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(110,70,20,.22)');
+    g.fillStyle = gr; g.fillRect(0, 0, 600, 600);
+    g.restore();
+    // 단청 테두리
+    const band = (inset, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.roundRect(30 + inset, 30 + inset, 540 - inset * 2, 540 - inset * 2, 8); g.stroke(); };
+    band(5, '#a8281f', 5); band(11, '#2c6a4d', 3); band(15, '#d9a632', 1.5);
+    // 모서리 구름무늬
+    const cloud = (x, y, s, rot) => {
+      g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.strokeStyle = '#234f8a'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.arc(0, 0, 8, Math.PI * .2, Math.PI * 1.9); g.stroke();
+      g.beginPath(); g.arc(14, 3, 6, Math.PI * 1.1, Math.PI * 2.7); g.stroke();
+      g.beginPath(); g.moveTo(-8, 4); g.quadraticCurveTo(4, 16, 24, 8); g.stroke(); g.restore();
+    };
 
-      function redirectBackIfNeeded() {
-        if (safeReturnTo) {
-          setTimeout(() => {
-            window.location.replace(safeReturnTo);
-          }, 700);
-          return true;
-        }
-        return false;
+    // 먹 선 (붓 느낌: 굵기 다른 선 여러 번)
+    const ink = (a, b) => {
+      for (let k = 0; k < 3; k++) {
+        g.strokeStyle = `rgba(43,29,20,${k === 0 ? .85 : .18})`; g.lineWidth = k === 0 ? 5 : 9 - k * 2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(a[0] + (sr() - .5) * k, a[1] + (sr() - .5) * k);
+        const mx = (a[0] + b[0]) / 2 + (sr() - .5) * 3, my = (a[1] + b[1]) / 2 + (sr() - .5) * 3;
+        g.quadraticCurveTo(mx, my, b[0], b[1]); g.stroke();
       }
+    };
+    const N = NODES;
+    ink(N[0], N[5]); ink(N[5], N[10]); ink(N[10], N[15]); ink(N[15], N[0]);
+    ink(N[5], N[15]); ink(N[10], N[0]);
+    // 방 가운데 태극
+    const taeguk = (x, y, r) => {
+      g.save(); g.translate(x, y); g.rotate(-.5);
+      g.fillStyle = '#c0392b'; g.beginPath(); g.arc(0, 0, r, Math.PI, 0); g.arc(r / 2, 0, r / 2, Math.PI, 0, true); g.arc(-r / 2, 0, r / 2, 0, Math.PI); g.fill();
+      g.fillStyle = '#1f4e8c'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI); g.arc(-r / 2, 0, r / 2, 0, Math.PI, true); g.arc(r / 2, 0, r / 2, Math.PI, 0); g.fill();
+      g.restore();
+    };
+    // 칸(동그라미)
+    N.forEach(([x, y], i) => {
+      const big = BIG.has(i), r = big ? 27 : 17;
+      g.fillStyle = 'rgba(60,30,10,.25)'; g.beginPath(); g.arc(x + 2, y + 3, r + 1, 0, 7); g.fill();
+      const fg = g.createRadialGradient(x - r * .3, y - r * .35, 2, x, y, r);
+      fg.addColorStop(0, '#fffaf0'); fg.addColorStop(1, big ? '#ead6ad' : '#efe0c0');
+      g.fillStyle = fg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.strokeStyle = '#2b1d14'; g.lineWidth = big ? 3.5 : 2.5; g.stroke();
+      if (big) { g.strokeStyle = '#a8281f'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r - 5, 0, 7); g.stroke(); }
+      if (i === 22) { g.globalAlpha = .55; taeguk(x, y, 14); g.globalAlpha = 1; }
+    });
+    // 칸 이름
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lab = (i, dx, dy) => { const [x, y] = N[i]; g.font = `400 26px 'Nanum Brush Script', serif`; g.fillStyle = '#7a1f1a'; g.fillText(NAMES[i], x + dx, y + dy); };
+    lab(0, -2, 44); lab(5, 0, -42); lab(10, 0, -42); lab(15, 0, 44); lab(22, 0, 44);
+    // 출발 화살표
+    g.strokeStyle = '#a8281f'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(555, 470); g.lineTo(555, 400); g.moveTo(547, 412); g.lineTo(555, 400); g.lineTo(563, 412); g.stroke();
+    g.font = `700 11px 'Noto Serif KR', serif`; g.fillStyle = '#a8281f'; g.save(); g.translate(560, 437); g.rotate(-Math.PI / 2); g.fillText('출발 START', 0, 0); g.restore();
+    return c;
+  }
 
-      const ITEMS = [
-        { id: 'vip', type: 'vip', title: 'VIP가입하기', subtitle: '', icon: 'https://02826k.github.io/aigameroom/icon.png', fallbackIcon: `${BASE_URL}/icon.png`, emoji: '👑', keywords: 'vip 가입 안내 결제' },
-        { id: 'dinodefense', type: 'game', folder: 'dinodefense', title: '공룡 디펜스 — 대멸종 서사', emoji: '🦖', keywords: '공룡 디펜스 Dinosaur defense' },
-        { id: 'dance', type: 'game', folder: 'dance', title: '수업 중 댄스왕 — 선생님 몰래 춤추기', emoji: '💃', keywords: '수업 중 댄스왕 춤추기 춤 댄스 선생님 몰래 교실 리듬 dance' },
-        { id: 'dinosaur', type: 'game', folder: 'dinosaur', title: '공룡타기 — Dinosaur Rider', emoji: '🦖', keywords: '공룡타기 Dinosaur Rider' },
-        { id: 'dream', type: 'game', folder: 'dream', title: '꿈 — DREAM WORLD', emoji: '🫧', keywords: '꿈 dream world 드림월드 장난감 물총 비눗방울 모험 dreamworld' },
-        { id: 'yut', type: 'game', folder: 'yut', title: '윷놀이 — 한판 붙자!', emoji: '🥢', keywords: '윷놀이 윷 전통 민속 보드게임 명절 설날 yut nori' },
-        { id: 'bookhit', type: 'game', folder: 'bookhit', title: '판치기 — 교실의 전설', emoji: '🪙', keywords: '판치기 교실의 전설 동전 뒤집기 책상 학교 bookhit' },
-        { id: 'momsave', type: 'game', folder: 'momsave', title: '엄마 구하기 — 외계인 침공', emoji: '👽', keywords: '엄마 구하기 외계인 침공 슈팅 액션 momsave' },
-        { id: 'ketris', type: 'game', folder: 'ketris', title: '케트리스 — 블록 퍼즐 아케이드', emoji: '🧱', keywords: '케트리스 테트리스 블록 퍼즐 아케이드 ketris' },
-        { id: '2026', type: 'game', folder: '2026', title: '2026 — 종스크롤 비행기 슈팅', emoji: '✈️', keywords: '2026 종스크롤 비행기 슈팅' },
-        { id: 'fighters', type: 'game', folder: 'fighters', title: '나이트파이터 — 1:1 아케이드 격투', emoji: '🥊', keywords: '나이트파이터 1:1 아케이드 격투 대전 fighters' },
-        { id: 'coreclash', type: 'game', folder: 'coreclash', title: '칼바람 — 라인 푸쉬 스타일', emoji: '⚔️', keywords: '칼바람 라인 푸쉬 전략 롤 coreclash' },
-        { id: 'bricks', type: 'game', folder: 'bricks', title: '벽돌깨기 — 네온 아케이드 아레나', emoji: '🪩', keywords: '벽돌깨기 네온 아케이드 아레나 퍼즐 bricks' },
-        { id: 'motorcycle', type: 'game', folder: 'motorcycle', title: '오토바이 레이싱 3D — 네온 하이웨이', emoji: '🏍️', keywords: '오토바이 레이싱 3d 네온 하이웨이 바이크 motorcycle' },
-        { id: 'survivor', type: 'game', folder: 'survivor', title: '좀비 서바이벌 — 로그라이크 액션', emoji: '🧟', keywords: '좀비 서바이벌 로그라이크 액션 survivor' },
-        { id: 'zombie3d', type: 'game', folder: 'zombie3d', title: '좀비 웨이브 3D — 최후의 생존자', emoji: '🔫', keywords: '좀비 웨이브 3d 최후의 생존자 슈팅 zombie3d' },
-        { id: 'ballvsball', type: 'game', folder: 'ballvsball', title: '공대공 — 바운스 배틀 아레나', emoji: '⚽', keywords: '공대공 바운스 배틀 아레나 ballvsball' },
-        { id: 'kortress', type: 'game', folder: 'kortress', title: '코트리스 — KORTRESS 2D', emoji: '💣', keywords: '코트리스 포트리스 탱크 포탄 kortress 2d' },
-        { id: 'clicker', type: 'game', folder: 'clicker', title: '용사 키우기 — 클릭 훈련 RPG', emoji: '🛡️', keywords: '용사 키우기 클릭 훈련 rpg 방치형 clicker' }
-      ];
+  // 말(토큰)
+  function drawToken(x, y, p, r = 17, alpha = 1) {
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(40,20,5,.35)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 5, r, r * .8, 0, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(x - r * .35, y - r * .45, 2, x, y, r);
+    if (p === 0) { g.addColorStop(0, '#f27a6c'); g.addColorStop(.5, '#b8291f'); g.addColorStop(1, '#6d140e'); }
+    else { g.addColorStop(0, '#7aa6e0'); g.addColorStop(.5, '#22508f'); g.addColorStop(1, '#0f2a52'); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e3b246'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,230,160,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r - 4, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffe3a0'; ctx.font = `900 ${r * 1.05}px 'Noto Serif KR', serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('馬', x, y + 1);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(x - r * .35, y - r * .45, r * .35, r * .2, -.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawGroup(x, y, p, n, alpha = 1, lift = 0) {
+    for (let i = 0; i < n; i++) drawToken(x, y - lift - i * 6, p, 17, alpha);
+    if (n > 1) {
+      const bx = x + 15, by = y - lift - (n - 1) * 6 - 14;
+      ctx.fillStyle = '#d9a632'; ctx.beginPath(); ctx.arc(bx, by, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#5a3416'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#3a1f0a'; ctx.font = `900 12px 'Noto Sans KR'`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, bx, by + .5);
+    }
+  }
 
-      const VIP_KEY = 'hero_clicker_is_vip';
-      const ALL_TOKEN_KEYS = [TOKEN_KEY, 'abuse_jwt_token', 'sky2026_jwt_token', 'aigameroom_jwt_token'];
-      const ALL_USER_KEYS = [USER_KEY, 'abuse_username', 'sky2026_username', 'aigameroom_username'];
-      const ALL_NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'];
+  // 윷가락
+  function drawStick(x, y, ang, sx, flat, back, scale = 1) {
+    const L = 120 * scale, W = 26 * scale;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(Math.max(.06, Math.abs(sx)), 1);
+    ctx.fillStyle = 'rgba(40,20,5,.3)'; ctx.beginPath(); ctx.roundRect(-W / 2 + 4, -L / 2 + 6, W, L, W / 2); ctx.fill();
+    let g;
+    if (flat) {
+      g = ctx.createLinearGradient(-W / 2, 0, W / 2, 0); g.addColorStop(0, '#d9b67a'); g.addColorStop(.5, '#f3dcaa'); g.addColorStop(1, '#d3ad6c');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-W / 2, -L / 2, W, L, W / 2.4); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,80,30,.35)'; ctx.lineWidth = 1;
+      for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * 3, -L / 2 + 6); ctx.lineTo(i * 3 + 1, L / 2 - 6); ctx.stroke(); }
+      // 배(평평한 면)의 X 표시
+      ctx.strokeStyle = '#3b2412'; ctx.lineWidth = 2.4 * scale; ctx.lineCap = 'round';
+      for (const yy of [-L * .28, 0, L * .28]) { const s = W * .26; ctx.beginPath(); ctx.moveTo(-s, yy - s); ctx.lineTo(s, yy + s); ctx.moveTo(s, yy - s); ctx.lineTo(-s, yy + s); ctx.stroke(); }
+      if (back) { ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(0, -L * .42, W * .2, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 ${9 * scale}px 'Noto Sans KR'`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('빽', 0, -L * .42 + .5); }
+    } else {
+      g = ctx.createLinearGradient(-W / 2, 0, W / 2, 0); g.addColorStop(0, '#5e3415'); g.addColorStop(.35, '#a8692d'); g.addColorStop(.55, '#c98a45'); g.addColorStop(1, '#4a280f');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-W / 2, -L / 2, W, L, W / 2.2); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,20,5,.35)'; ctx.lineWidth = 1;
+      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 4, -L / 2 + 8); ctx.bezierCurveTo(i * 4 + 3, -L / 6, i * 4 - 3, L / 6, i * 4, L / 2 - 8); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,230,190,.28)'; ctx.beginPath(); ctx.roundRect(-W * .15, -L / 2 + 6, W * .18, L - 12, 3); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(40,20,5,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(-W / 2, -L / 2, W, L, W / 2.4); ctx.stroke();
+    ctx.restore();
+  }
 
-      let authToken = null;
-      let currentUsername = null;
-      let currentNickname = null;
-      let isVipUser = false;
-      let isAdminUser = false;
-      try {
-        for (const k of ALL_TOKEN_KEYS) { const v = localStorage.getItem(k); if (v) { authToken = v; break; } }
-        for (const k of ALL_USER_KEYS) { const v = localStorage.getItem(k); if (v) { currentUsername = v; break; } }
-        for (const k of ALL_NICK_KEYS) { const v = localStorage.getItem(k); if (v) { currentNickname = v; break; } }
-        isVipUser = localStorage.getItem(VIP_KEY) === 'true';
-      } catch (e) {}
+  function addFx(type, x, y) {
+    if (type === 'confetti') { const cols = ['#a8281f', '#2c6a4d', '#234f8a', '#d9a632', '#f3e6c8']; S.fx.push({ type, x: x + (Math.random() - .5) * 60, y, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3, c: cols[Math.random() * 5 | 0], life: 110, ml: 110, a: Math.random() * 6, va: (Math.random() - .5) * .3 }); return; }
+    S.fx.push({ type, x, y, life: 40, ml: 40 });
+    if (type !== 'stack') for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, s = 2 + Math.random() * 4; S.fx.push({ type: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 26, ml: 26, c: type === 'catch' ? '#ff6a3d' : '#ffd25a' }); }
+  }
 
-      function syncAuthStorage(token, username, vip, nickname = null) {
-        try {
-          if (token && username) {
-            ALL_TOKEN_KEYS.forEach((k) => localStorage.setItem(k, token));
-            ALL_USER_KEYS.forEach((k) => localStorage.setItem(k, username));
-            localStorage.setItem(VIP_KEY, String(Boolean(vip)));
-            if (nickname) {
-              ALL_NICK_KEYS.forEach((k) => localStorage.setItem(k, nickname));
-            }
-          } else {
-            ALL_TOKEN_KEYS.forEach((k) => localStorage.removeItem(k));
-            ALL_USER_KEYS.forEach((k) => localStorage.removeItem(k));
-            ALL_NICK_KEYS.forEach((k) => localStorage.removeItem(k));
-            localStorage.removeItem(VIP_KEY);
-          }
-        } catch (e) {}
+  function moveablePieces() {
+    if (S.phase !== 'MOVE' || isAI()) return new Map();
+    const v = S.pending[S.sel]; const m = new Map();
+    if (v === undefined) return m;
+    for (const mv of legalMoves(S.cur, v)) m.set(mv.from, mv);
+    return m;
+  }
+
+  function render(now) {
+    fitCanvas();
+    if (!BOARD) BOARD = buildBoard();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, 600, 600);
+    ctx.drawImage(BOARD, 0, 0, 600, 600);
+
+    const mov = moveablePieces();
+    const pulse = .5 + .5 * Math.sin(now / 180);
+    // 이동 가능 + 도착 미리보기
+    for (const [from, mv] of mov) {
+      if (from !== HOME) { const [x, y] = NODES[from]; ctx.strokeStyle = `rgba(255,200,40,${.55 + pulse * .45})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 24 + pulse * 3, 0, 7); ctx.stroke(); }
+      const e = mv.end;
+      const [ex, ey] = e === GOAL ? [NODES[0][0] + 34, NODES[0][1] + 34] : NODES[e];
+      if (S.hover === from || mov.size === 1) {
+        ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(168,40,31,.85)'; ctx.lineWidth = 3;
+        const pts = [from === HOME ? homeXY(S.cur) : NODES[from], ...mv.path.map((n) => n === GOAL ? [ex, ey] : NODES[n])];
+        ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore();
       }
-      if (authToken && currentUsername) syncAuthStorage(authToken, currentUsername, isVipUser, currentNickname);
+      ctx.fillStyle = `rgba(168,40,31,${.25 + pulse * .25})`; ctx.beginPath(); ctx.arc(ex, ey, 13, 0, 7); ctx.fill();
+      if (e === GOAL) { ctx.fillStyle = '#a8281f'; ctx.font = `900 11px 'Noto Sans KR'`; ctx.textAlign = 'center'; ctx.fillText('골인', ex, ey + 24); }
+    }
 
-      const adminResetPwBtn = document.getElementById('adminResetPwBtn');
-      const authHeaderBtn = document.getElementById('authHeaderBtn');
-      const welcomeGreeting = document.getElementById('welcomeGreeting');
-      function updateHeaderAuthBtn() {
-        if (adminResetPwBtn) {
-          if (authToken && isAdminUser) {
-            adminResetPwBtn.classList.remove('hidden');
-            adminResetPwBtn.classList.add('flex');
-          } else {
-            adminResetPwBtn.classList.add('hidden');
-            adminResetPwBtn.classList.remove('flex');
-          }
-        }
-        if (welcomeGreeting) {
-          welcomeGreeting.textContent = (authToken && currentNickname)
-            ? `${currentNickname}님, 즐거운 시간 되세요~`
-            : '즐거운 시간 되세요~';
-        }
-        if (!authHeaderBtn) return;
-        if (authToken && currentUsername) {
-          if (isVipUser) {
-            authHeaderBtn.textContent = '👑 VIP 로그아웃';
-            authHeaderBtn.className = 'h-10 px-3.5 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 active:scale-95 text-amber-200 text-xs font-black flex items-center justify-center transition cursor-pointer shadow-sm border border-amber-300/60 whitespace-nowrap';
-          } else {
-            authHeaderBtn.textContent = '로그아웃';
-            authHeaderBtn.className = 'h-10 px-3.5 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-xs font-extrabold flex items-center justify-center transition cursor-pointer shadow-sm border border-slate-700 whitespace-nowrap';
-          }
-        } else {
-          authHeaderBtn.textContent = '로그인';
-          authHeaderBtn.className = 'h-10 px-3.5 rounded-full bg-white hover:bg-slate-50 active:scale-95 text-slate-800 text-xs font-extrabold flex items-center justify-center transition cursor-pointer shadow-sm border border-black/10 whitespace-nowrap';
-        }
+    // 판 위 말
+    for (const p of [0, 1]) {
+      for (const n of boardNodes(p)) {
+        const g = groupAt(p, n).filter((pc) => !(S.moving && S.moving.group.includes(pc)));
+        if (!g.length) continue;
+        const [x, y] = NODES[n];
+        drawGroup(x, y, p, g.length);
       }
-
-      const gameListEl = document.getElementById('gameList');
-      const searchInput = document.getElementById('searchInput');
-      const clearSearchBtn = document.getElementById('clearSearchBtn');
-      const searchResultCount = document.getElementById('searchResultCount');
-      const emptyState = document.getElementById('emptyState');
-      const resetSearchBtn = document.getElementById('resetSearchBtn');
-
-      let toastTimer = null;
-      function showToast(msg) {
-        const box = document.getElementById('toastBox');
-        const msgEl = document.getElementById('toastMsg');
-        msgEl.textContent = msg;
-        box.classList.remove('opacity-0', 'translate-y-2');
-        box.classList.add('opacity-100', 'translate-y-0');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          box.classList.remove('opacity-100', 'translate-y-0');
-          box.classList.add('opacity-0', 'translate-y-2');
-        }, 2800);
+    }
+    // 이동 중인 말 (칸마다 깡충)
+    if (S.moving) {
+      const m = S.moving, STEP = 230;
+      const t = Math.max(0, now - m.t0) / STEP, i = Math.floor(t), f = t - i;
+      if (i >= m.steps.length) finishMove();
+      else {
+        if (m.lastI !== i) { m.lastI = i; if (i > 0) sHop(); }
+        const a = i === 0 ? m.from : (m.steps[i - 1] === 'G' ? [NODES[0][0] + 34, NODES[0][1] + 34] : NODES[m.steps[i - 1]]);
+        const b = m.steps[i] === 'G' ? [NODES[0][0] + 34, NODES[0][1] + 34] : NODES[m.steps[i]];
+        const e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        const x = a[0] + (b[0] - a[0]) * e, y = a[1] + (b[1] - a[1]) * e;
+        drawGroup(x, y, m.p, m.group.length, 1, Math.sin(f * Math.PI) * 26);
       }
+    }
 
-      // ==========================================
-      // ⭐ 즐겨찾기 + 🔥 인기순(플레이 클릭 수) 정렬
-      // ==========================================
-      const STATS_CACHE_KEY = 'aigameroom_game_counts';
-      const GUEST_FAV_KEY = 'aigameroom_favs_guest';
-      const favKeyFor = (u) => u ? `aigameroom_favs_${u}` : GUEST_FAV_KEY;
-      let playCounts = {};
-      let favorites = [];
-      try { playCounts = JSON.parse(localStorage.getItem(STATS_CACHE_KEY) || '{}') || {}; } catch (e) {}
-      function loadLocalFavs() {
-        try { const a = JSON.parse(localStorage.getItem(favKeyFor(authToken ? currentUsername : null)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
-      }
-      function saveLocalFavs() {
-        try { localStorage.setItem(favKeyFor(authToken ? currentUsername : null), JSON.stringify(favorites)); } catch (e) {}
-      }
-      favorites = loadLocalFavs();
+    // 효과
+    S.fx = S.fx.filter((q) => q.life-- > 0);
+    for (const q of S.fx) {
+      const k = q.life / q.ml;
+      if (q.type === 'spark') { q.x += q.vx; q.y += q.vy; q.vx *= .93; q.vy *= .93; ctx.fillStyle = q.c; ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(q.x, q.y, 3 * k + 1, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      else if (q.type === 'confetti') { q.x += q.vx; q.y += q.vy; q.vy += .25; q.vx *= .99; q.a += q.va; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = q.c; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
+      else { ctx.strokeStyle = q.type === 'catch' ? `rgba(220,60,30,${k})` : q.type === 'goal' ? `rgba(44,106,77,${k})` : `rgba(217,166,50,${k})`; ctx.lineWidth = 5 * k + 1; ctx.beginPath(); ctx.arc(q.x, q.y, 20 + (1 - k) * 50, 0, 7); ctx.stroke(); }
+    }
 
-      const fmtCount = (n) => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '만' : n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + '천' : String(n);
-
-      function sortItems(list) {
-        const order = new Map(ITEMS.map((it, i) => [it.id, i]));
-        const score = (it) => it.type === 'vip' ? 0 : favorites.includes(it.id) ? 1 : 2;
-        return [...list].sort((a, b) =>
-          score(a) - score(b) ||
-          (playCounts[b.id] || 0) - (playCounts[a.id] || 0) ||
-          order.get(a.id) - order.get(b.id));
-      }
-
-      async function fetchPlayCounts() {
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/game-stats`);
-          if (!res.ok) return;
-          const data = await res.json();
-          if (data && data.counts && typeof data.counts === 'object') {
-            playCounts = data.counts;
-            try { localStorage.setItem(STATS_CACHE_KEY, JSON.stringify(playCounts)); } catch (e) {}
-            renderList(searchInput.value);
-          }
-        } catch (e) {}
-      }
-
-      function sendPlayClick(id) {
-        playCounts[id] = (playCounts[id] || 0) + 1;
-        try { localStorage.setItem(STATS_CACHE_KEY, JSON.stringify(playCounts)); } catch (e) {}
-        try {
-          fetch(`${API_BASE_URL}/api/game-click`, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: id });
-        } catch (e) {}
-      }
-
-      // 로그인 계정의 즐겨찾기 서버에서 불러오기 (게스트 즐겨찾기는 첫 로그인 시 계정으로 합쳐짐)
-      async function syncFavoritesFromServer() {
-        if (!authToken || !currentUsername) { favorites = loadLocalFavs(); renderList(searchInput.value); return; }
-        favorites = loadLocalFavs();
-        renderList(searchInput.value);
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/favorites`, { headers: { 'Authorization': `Bearer ${authToken}` } });
-          if (!res.ok) return;
-          const data = await res.json();
-          let serverFavs = Array.isArray(data.favorites) ? data.favorites : [];
-          let guest = [];
-          try { guest = JSON.parse(localStorage.getItem(GUEST_FAV_KEY) || '[]') || []; } catch (e) {}
-          const merged = [...new Set([...serverFavs, ...guest])].filter((id) => ITEMS.some((it) => it.id === id && it.type === 'game'));
-          favorites = merged;
-          saveLocalFavs();
-          if (guest.length) {
-            try { localStorage.removeItem(GUEST_FAV_KEY); } catch (e) {}
-            if (merged.length !== serverFavs.length) pushFavoritesToServer();
-          }
-          renderList(searchInput.value);
-        } catch (e) {}
-      }
-
-      let favPushTimer = null;
-      function pushFavoritesToServer() {
-        if (!authToken) return;
-        clearTimeout(favPushTimer);
-        favPushTimer = setTimeout(async () => {
-          try {
-            await fetch(`${API_BASE_URL}/api/favorites`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-              body: JSON.stringify({ favorites })
-            });
-          } catch (e) {}
-        }, 400);
-      }
-
-      function toggleFavorite(id) {
-        const on = !favorites.includes(id);
-        favorites = on ? [...favorites, id] : favorites.filter((f) => f !== id);
-        saveLocalFavs();
-        pushFavoritesToServer();
-        renderList(searchInput.value);
-        if (!authToken) showToast(on ? '⭐ 즐겨찾기 추가! (로그인하면 계정에 저장돼요)' : '즐겨찾기 해제');
-        else showToast(on ? '⭐ 즐겨찾기에 추가했어요' : '즐겨찾기를 해제했어요');
-      }
-
-      function renderList(query = '') {
-        const q = query.trim().toLowerCase();
-        const isSearching = q.length > 0;
-
-        if (isSearching) {
-          clearSearchBtn.classList.remove('hidden');
-          clearSearchBtn.classList.add('flex');
-        } else {
-          clearSearchBtn.classList.add('hidden');
-          clearSearchBtn.classList.remove('flex');
-        }
-
-        const filtered = isSearching
-          ? ITEMS.filter((item) => {
-              const haystack = `${item.title} ${item.subtitle || ''} ${item.folder || ''} ${item.keywords || ''}`.toLowerCase();
-              return haystack.includes(q);
-            })
-          : ITEMS;
-        const sorted = sortItems(filtered);
-
-        if (isSearching) {
-          searchResultCount.textContent = `${filtered.length}건의 검색결과`;
-          searchResultCount.classList.remove('hidden');
-        } else {
-          searchResultCount.classList.add('hidden');
-        }
-
-        if (filtered.length === 0) {
-          gameListEl.innerHTML = '';
-          emptyState.classList.remove('hidden');
-          emptyState.classList.add('flex');
-          return;
-        }
-
-        emptyState.classList.add('hidden');
-        emptyState.classList.remove('flex');
-
-        gameListEl.innerHTML = sorted.map((item) => {
-          if (item.type === 'vip') {
-            return `
-              <button type="button" data-vip-trigger="1"
-                class="w-full bg-white rounded-2xl card-shadow px-3.5 py-2.5 flex items-center gap-3 active:scale-[0.99] transition cursor-pointer text-left border border-black/5">
-                <div class="w-12 h-12 rounded-xl overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center shadow-sm">
-                  <img src="${item.icon}" alt="${item.title}" class="w-full h-full object-cover"
-                    onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${item.fallbackIcon}';}else{this.style.display='none';this.nextElementSibling.style.display='flex';}" />
-                  <span class="hidden w-full h-full items-center justify-center text-2xl">${item.emoji}</span>
-                </div>
-                <div class="flex-1 text-center pr-4 min-w-0">
-                  <div class="text-[13.5px] sm:text-sm font-bold text-[#2b2623] truncate">${item.title}</div>
-                </div>
-              </button>
-            `;
-          }
-
-          const gameUrl = `${BASE_URL}/${item.folder}/`;
-          const iconUrl = `${BASE_URL}/${item.folder}/icon.png`;
-          const fav = favorites.includes(item.id);
-          return `
-            <div class="w-full bg-white rounded-2xl card-shadow flex items-center border ${fav ? 'border-amber-300 bg-amber-50/60' : 'border-black/5'} transition">
-              <a href="${gameUrl}" data-game-id="${item.id}"
-                class="flex-1 min-w-0 pl-3.5 py-2.5 flex items-center gap-3 active:scale-[0.99] transition">
-                <div class="w-12 h-12 rounded-xl overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center shadow-sm">
-                  <img src="${iconUrl}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover"
-                    onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                  <span class="hidden w-full h-full items-center justify-center text-2xl">${item.emoji}</span>
-                </div>
-                <div class="flex-1 text-center min-w-0">
-                  <div class="text-[13.5px] sm:text-sm font-bold text-[#2b2623] truncate">${item.title}</div>
-                </div>
-              </a>
-              <button type="button" data-fav-id="${item.id}" aria-label="${fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}" title="${fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}"
-                class="w-11 h-11 mr-1.5 shrink-0 rounded-full flex items-center justify-center text-xl active:scale-90 hover:bg-amber-100/70 transition cursor-pointer ${fav ? 'text-amber-400' : 'text-slate-300'}">
-                ${fav ? '★' : '☆'}
-              </button>
-            </div>
-          `;
-        }).join('');
-      }
-
-      searchInput.addEventListener('input', (e) => renderList(e.target.value));
-      clearSearchBtn.addEventListener('click', () => { searchInput.value = ''; renderList(''); searchInput.focus(); });
-      resetSearchBtn.addEventListener('click', () => { searchInput.value = ''; renderList(''); searchInput.focus(); });
-
-      let deferredInstallPrompt = null;
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
+    // 윷 던지기 연출
+    if (S.anim) {
+      const A = S.anim, t = Math.max(0, Math.min(1, (now - A.t0) / A.dur));
+      ctx.fillStyle = `rgba(30,15,5,${Math.min(.45, t * 1.2)})`; ctx.beginPath(); ctx.roundRect(4, 4, 592, 592, 26); ctx.fill();
+      A.sticks.forEach((s, i) => {
+        const tt = Math.max(0, Math.min(1, (t - s.delay) / (1 - s.delay)));
+        const h = Math.sin(tt * Math.PI) * 230;
+        const x = 300 + (s.fx - 300) * tt, y = 470 + (s.fy - 470) * tt - h;
+        const ang = s.fa + s.spin * (1 - tt);
+        const ph = (1 - tt) * s.flips * Math.PI + (s.face ? 0 : Math.PI);   // 마지막에 정해진 면으로
+        const c = Math.cos(ph);
+        drawStick(x, y, ang, c, c > 0, s.back, 1 + h / 900);
       });
-
-      document.getElementById('shortcutBtn').addEventListener('click', async () => {
-        if (!deferredInstallPrompt) {
-          showToast('이미 설치되어 있거나 브라우저 설치 준비 중입니다.');
-          return;
-        }
-        try {
-          deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
-          if (outcome === 'accepted') showToast('📲 바탕화면에 바로가기가 추가되었습니다!');
-        } catch (e) {}
-      });
-
-      const noticeModal = document.getElementById('noticeModal');
-      document.getElementById('noticeBtn').addEventListener('click', () => noticeModal.classList.remove('hidden'));
-      document.getElementById('noticeCloseBtn').addEventListener('click', () => noticeModal.classList.add('hidden'));
-      document.getElementById('noticeOkBtn').addEventListener('click', () => noticeModal.classList.add('hidden'));
-      noticeModal.addEventListener('click', (e) => { if (e.target === noticeModal) noticeModal.classList.add('hidden'); });
-
-      // ==========================================
-      // 👑 VIP 모달 + 별명 중복확인 로직
-      // ==========================================
-      const NICKNAME_REGEX = /^[가-힣a-zA-Z]{1,10}$/;
-
-      const vipModal = document.getElementById('vipModal');
-      const vipCloseBtn = document.getElementById('vipCloseBtn');
-      const vipPaySubmitBtn = document.getElementById('vipPaySubmitBtn');
-      const vipPaySubmitBtnText = document.getElementById('vipPaySubmitBtnText');
-      const vipNicknameInput = document.getElementById('vipNickname');
-      const vipCheckNicknameBtn = document.getElementById('vipCheckNicknameBtn');
-      const vipNicknameStatusMsg = document.getElementById('vipNicknameStatusMsg');
-      const phoneInput = document.getElementById('authPhoneDigits');
-      const pinInput = document.getElementById('authPinCode');
-      const logoutBtn = document.getElementById('logoutBtn');
-
-      let isVipNicknameChecked = false;
-      let checkedVipNicknameValue = '';
-
-      function setVipNicknameStatus(text, isOk) {
-        vipNicknameStatusMsg.textContent = text;
-        vipNicknameStatusMsg.className = `text-[11px] font-bold px-1 mt-1 ${isOk ? 'text-emerald-400' : 'text-rose-400'}`;
-        vipNicknameStatusMsg.classList.remove('hidden');
+      if (t >= 1 && !A.landed) { A.landed = true; [0, 1, 2, 3].forEach((i) => sClack(i * .05)); onThrowLanded(A.v); }
+    }
+    // 결과 붓글씨 배너
+    if (S.banner) {
+      const B = S.banner, bt = Math.max(0, now - B.t0) / 1000;
+      if (bt > 1.5) S.banner = null;
+      else {
+        const a = bt < .15 ? bt / .15 : bt > 1.2 ? (1.5 - bt) / .3 : 1;
+        const sc = bt < .15 ? .6 + bt / .15 * .5 : bt < .3 ? 1.1 - (bt - .15) / .15 * .1 : 1;
+        ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(300, B.small ? 210 : 200); ctx.scale(sc, sc);
+        const size = B.small ? 92 : 150;
+        ctx.font = `400 ${size}px 'Nanum Brush Script', 'Noto Serif KR', serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(255,246,225,.95)'; ctx.lineJoin = 'round'; ctx.strokeText(B.text, 0, 0);
+        ctx.fillStyle = B.color; ctx.fillText(B.text, 0, 0);
+        ctx.font = `900 18px 'Noto Sans KR'`; ctx.lineWidth = 6; ctx.strokeText(B.sub, 0, size * .5 + 6); ctx.fillStyle = '#3b2412'; ctx.fillText(B.sub, 0, size * .5 + 6);
+        // 낙관(도장)
+        if (!B.small) { ctx.rotate(.08); ctx.fillStyle = '#c0392b'; ctx.fillRect(size * .55, -size * .45, 30, 30); ctx.fillStyle = '#fff3e0'; ctx.font = `900 14px 'Noto Serif KR'`; ctx.fillText('윷', size * .55 + 15, -size * .45 + 16); }
+        ctx.restore();
       }
+    }
+    requestAnimationFrame(render);
+  }
 
-      function syncVipModalState() {
-        if (authToken && currentUsername) {
-          logoutBtn.classList.remove('hidden');
-          const m = currentUsername.match(/^010-(\d{4}-\d{4})$/);
-          if (m && !phoneInput.value) phoneInput.value = m[1];
-          if (currentNickname) {
-            vipNicknameInput.value = currentNickname;
-            vipNicknameInput.readOnly = true;
-            vipCheckNicknameBtn.disabled = true;
-            vipCheckNicknameBtn.textContent = '등록됨';
-            isVipNicknameChecked = true;
-            checkedVipNicknameValue = currentNickname;
-            setVipNicknameStatus('✅ 기존 계정의 별명이 자동 적용됩니다.', true);
-          } else {
-            vipNicknameInput.readOnly = false;
-            vipCheckNicknameBtn.disabled = false;
-            vipCheckNicknameBtn.textContent = '중복확인';
-            isVipNicknameChecked = false;
-            checkedVipNicknameValue = '';
-            vipNicknameStatusMsg.classList.add('hidden');
-          }
-        } else {
-          logoutBtn.classList.add('hidden');
-          vipNicknameInput.readOnly = false;
-          vipCheckNicknameBtn.disabled = false;
-          vipCheckNicknameBtn.textContent = '중복확인';
-          if (!isVipNicknameChecked) {
-            vipNicknameStatusMsg.classList.add('hidden');
-          }
-        }
-      }
+  // ==========================================
+  // 🖐️ 입력 & UI
+  // ==========================================
+  function toLocal(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 600 / r.width, (e.clientY - r.top) * 600 / r.height]; }
+  function pickAt(x, y) {
+    const mov = moveablePieces();
+    let best = null, bd = 30;
+    for (const [from] of mov) { if (from === HOME) continue; const [nx, ny] = NODES[from]; const d = Math.hypot(nx - x, ny - y); if (d < bd) { bd = d; best = from; } }
+    return best;
+  }
+  cv.addEventListener('pointermove', (e) => { const [x, y] = toLocal(e); S.hover = pickAt(x, y); cv.style.cursor = S.hover !== null ? 'pointer' : 'default'; });
+  cv.addEventListener('pointerdown', (e) => {
+    ac();
+    if (S.phase === 'THROW' && !isAI()) { doThrow(); return; }
+    const [x, y] = toLocal(e); const from = pickAt(x, y);
+    if (from === null) return;
+    const mv = moveablePieces().get(from); if (mv) doMove(S.sel, mv);
+  });
 
-      function openVipModal() {
-        syncVipModalState();
-        vipModal.classList.remove('hidden');
-      }
+  function trayHTML(p) {
+    const ps = S.pieces[p];
+    const canEnter = S.phase === 'MOVE' && S.cur === p && !isAI() && moveablePieces().has(HOME);
+    const col = p === 0 ? 'radial-gradient(circle at 35% 30%,#f27a6c,#b8291f 55%,#6d140e)' : 'radial-gradient(circle at 35% 30%,#7aa6e0,#22508f 55%,#0f2a52)';
+    let firstHome = true;
+    const toks = ps.map((pc) => {
+      const st = pc.node === HOME ? '' : pc.node === GOAL ? 'goal' : 'out';
+      let cls = 'tok ' + st;
+      if (pc.node === HOME && canEnter && firstHome) { cls += ' can'; firstHome = false; }
+      return `<div class="${cls}" ${cls.includes('can') ? 'data-enter="1"' : ''} style="background:${col}">${pc.node === GOAL ? '✓' : '馬'}</div>`;
+    }).join('');
+    const g = ps.filter((pc) => pc.node === GOAL).length;
+    return toks + `<span class="goalcnt">골인 ${g}/4</span>`;
+  }
+  function syncUI() {
+    $('tray0').innerHTML = trayHTML(0); $('tray1').innerHTML = trayHTML(1);
+    $('p1').classList.toggle('on', S.cur === 0 && S.phase !== 'OVER');
+    $('p2').classList.toggle('on', S.cur === 1 && S.phase !== 'OVER');
+    $('chips').innerHTML = S.pending.map((v, i) => {
+      const R = RES[v];
+      return `<button class="chip brush ${i === S.sel ? 'sel' : ''} ${v === -1 ? 'back' : ''}" data-i="${i}">${R.k}<small>${v === -1 ? '-1' : '+' + v}</small></button>`;
+    }).join('');
+    const myTurn = !isAI() && S.phase === 'THROW';
+    $('throwBtn').disabled = !myTurn;
+    $('throwBtn').innerHTML = S.phase === 'THROW' && S.pending.length ? '한 번 더!<small>THROW AGAIN</small>' : '윷 던지기!<small>THROW</small>';
+    $('modeAI').classList.toggle('on', S.mode === 'AI'); $('mode2P').classList.toggle('on', S.mode === '2P');
+    syncAuthUI();
+  }
+  $('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b || isAI()) return; S.sel = +b.dataset.i; sClack(); syncUI(); });
+  document.querySelector('.side').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-enter]'); if (!t) return;
+    const mv = moveablePieces().get(HOME); if (mv) doMove(S.sel, mv);
+  });
+  $('throwBtn').addEventListener('click', () => { if (!isAI()) doThrow(); });
+  $('modeAI').addEventListener('click', () => { S.mode = 'AI'; resetGame(); });
+  $('mode2P').addEventListener('click', () => { S.mode = '2P'; resetGame(); });
+  $('restartBtn').addEventListener('click', resetGame);
+  $('againBtn').addEventListener('click', resetGame);
+  $('soundBtn').addEventListener('click', () => setSound(!soundOn));
+  $('exitBtn').addEventListener('click', () => { location.href = LOBBY; });
+  $('authBtn').addEventListener('click', () => {
+    const { t } = auth();
+    if (t) { toast('AI게임장 메인에서 계정을 관리할 수 있어요'); return; }
+    location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`;
+  });
+  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && !isAI()) { e.preventDefault(); doThrow(); } });
 
-      vipNicknameInput.addEventListener('input', () => {
-        if (vipNicknameInput.readOnly) return;
-        isVipNicknameChecked = false;
-        checkedVipNicknameValue = '';
-        vipNicknameStatusMsg.classList.add('hidden');
-      });
+  let toastT = 0;
+  function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
+  function setMsg(m) { $('msg').textContent = m; }
 
-      vipCheckNicknameBtn.addEventListener('click', async () => {
-        const nick = vipNicknameInput.value.trim();
-        if (!NICKNAME_REGEX.test(nick)) {
-          isVipNicknameChecked = false;
-          setVipNicknameStatus('한글 또는 영문만 1~10자 이내로 입력해 주세요. (공백·특수문자 불가)', false);
-          return;
-        }
-        vipCheckNicknameBtn.disabled = true;
-        vipCheckNicknameBtn.textContent = '확인 중...';
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/check-nickname?nickname=${encodeURIComponent(nick)}`);
-          const data = await res.json();
-          if (res.ok && (data.available === true || data.exists === false)) {
-            isVipNicknameChecked = true;
-            checkedVipNicknameValue = nick;
-            setVipNicknameStatus('✅ 사용 가능한 별명입니다.', true);
-          } else {
-            isVipNicknameChecked = false;
-            setVipNicknameStatus(data.error || '❌ 이미 사용 중인 별명입니다.', false);
-          }
-        } catch (err) {
-          isVipNicknameChecked = false;
-          setVipNicknameStatus('⚠️ 서버 연결에 실패했습니다.', false);
-        } finally {
-          vipCheckNicknameBtn.disabled = false;
-          vipCheckNicknameBtn.textContent = '중복확인';
-        }
-      });
+  window.addEventListener('resize', () => { BOARD = null; });
+  document.fonts && document.fonts.ready.then(() => { BOARD = null; });
+  window.addEventListener('focus', syncAuthUI);
 
-      gameListEl.addEventListener('click', (e) => {
-        const vipTrigger = e.target.closest('[data-vip-trigger="1"]');
-        if (vipTrigger) { openVipModal(); return; }
-        const favBtn = e.target.closest('[data-fav-id]');
-        if (favBtn) { e.preventDefault(); e.stopPropagation(); toggleFavorite(favBtn.dataset.favId); return; }
-        const gameLink = e.target.closest('a[data-game-id]');
-        if (gameLink) sendPlayClick(gameLink.dataset.gameId);
-      });
+  setSound(soundOn);
+  resetGame();
+  loadRecord();
+  requestAnimationFrame(render);
 
-      vipCloseBtn.addEventListener('click', () => vipModal.classList.add('hidden'));
-      vipModal.addEventListener('click', (e) => { if (e.target === vipModal) vipModal.classList.add('hidden'); });
-
-      phoneInput.addEventListener('input', (e) => {
-        const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
-        e.target.value = digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits;
-      });
-      pinInput.addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-      });
-
-      function performLogout() {
-        authToken = null;
-        currentUsername = null;
-        currentNickname = null;
-        isVipUser = false;
-        isAdminUser = false;
-        isVipNicknameChecked = false;
-        checkedVipNicknameValue = '';
-        vipNicknameInput.value = '';
-        vipNicknameInput.readOnly = false;
-        phoneInput.value = '';
-        pinInput.value = '';
-        syncAuthStorage(null, null, false, null);
-        syncVipModalState();
-        updateHeaderAuthBtn();
-        favorites = loadLocalFavs();
-        renderList(searchInput.value);
-        vipModal.classList.add('hidden');
-        showToast('로그아웃되었습니다.');
-      }
-
-      const logoutConfirmModal = document.getElementById('logoutConfirmModal');
-      document.getElementById('logoutCancelBtn').addEventListener('click', () => logoutConfirmModal.classList.add('hidden'));
-      document.getElementById('logoutConfirmBtn').addEventListener('click', () => {
-        logoutConfirmModal.classList.add('hidden');
-        performLogout();
-      });
-      logoutConfirmModal.addEventListener('click', (e) => { if (e.target === logoutConfirmModal) logoutConfirmModal.classList.add('hidden'); });
-      logoutBtn.addEventListener('click', () => logoutConfirmModal.classList.remove('hidden'));
-
-      // ==========================================
-      // 🔐 로그인 / 회원가입 + 별명 중복확인 로직
-      // ==========================================
-      const authModal = document.getElementById('authModal');
-      const authModalSub = document.getElementById('authModalSub');
-      const registerNicknameWrap = document.getElementById('registerNicknameWrap');
-      const loginNicknameInput = document.getElementById('loginNickname');
-      const checkNicknameBtn = document.getElementById('checkNicknameBtn');
-      const nicknameStatusMsg = document.getElementById('nicknameStatusMsg');
-      const loginPhoneInput = document.getElementById('loginPhoneDigits');
-      const loginPinInput = document.getElementById('loginPinCode');
-      const authErrorMsg = document.getElementById('authErrorMsg');
-
-      let isRegisterMode = false;
-      let isNicknameChecked = false;
-      let checkedNicknameValue = '';
-
-      function setNicknameStatus(text, isOk) {
-        nicknameStatusMsg.textContent = text;
-        nicknameStatusMsg.className = `text-[11px] font-bold px-1 ${isOk ? 'text-emerald-400' : 'text-rose-400'}`;
-        nicknameStatusMsg.classList.remove('hidden');
-      }
-
-      function setAuthMode(register) {
-        isRegisterMode = register;
-        authErrorMsg.classList.add('hidden');
-        if (register) {
-          document.getElementById('modeRegisterBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer';
-          document.getElementById('modeLoginBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer';
-          document.getElementById('authSubmitBtn').textContent = '회원가입';
-          authModalSub.textContent = '게임에 표시될 별명(한글·영문 10자 이내)과 휴대폰 번호·비밀번호를 입력하세요.';
-          registerNicknameWrap.classList.remove('hidden');
-          registerNicknameWrap.classList.add('flex');
-          loginNicknameInput.required = true;
-        } else {
-          document.getElementById('modeLoginBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer';
-          document.getElementById('modeRegisterBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer';
-          document.getElementById('authSubmitBtn').textContent = '로그인';
-          authModalSub.textContent = '휴대폰 번호 뒷 8자리와 숫자 비밀번호 4자리로 로그인하세요.';
-          registerNicknameWrap.classList.add('hidden');
-          registerNicknameWrap.classList.remove('flex');
-          loginNicknameInput.required = false;
-        }
-      }
-
-      function openAuthModal(register = false) {
-        setAuthMode(register);
-        authModal.classList.remove('hidden');
-        setTimeout(() => (register ? loginNicknameInput : loginPhoneInput).focus(), 50);
-      }
-
-      authHeaderBtn.addEventListener('click', () => {
-        if (authToken && currentUsername) {
-          logoutConfirmModal.classList.remove('hidden');
-        } else {
-          openAuthModal(false);
-        }
-      });
-
-      document.getElementById('authCloseBtn').addEventListener('click', () => authModal.classList.add('hidden'));
-      authModal.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.add('hidden'); });
-      document.getElementById('modeLoginBtn').addEventListener('click', () => setAuthMode(false));
-      document.getElementById('modeRegisterBtn').addEventListener('click', () => {
-        setAuthMode(true);
-        setTimeout(() => loginNicknameInput.focus(), 50);
-      });
-
-      loginNicknameInput.addEventListener('input', () => {
-        isNicknameChecked = false;
-        checkedNicknameValue = '';
-        nicknameStatusMsg.classList.add('hidden');
-      });
-
-      checkNicknameBtn.addEventListener('click', async () => {
-        const nick = loginNicknameInput.value.trim();
-        if (!NICKNAME_REGEX.test(nick)) {
-          isNicknameChecked = false;
-          setNicknameStatus('한글 또는 영문만 1~10자 이내로 입력해 주세요. (공백·특수문자 불가)', false);
-          return;
-        }
-        checkNicknameBtn.disabled = true;
-        checkNicknameBtn.textContent = '확인 중...';
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/check-nickname?nickname=${encodeURIComponent(nick)}`);
-          const data = await res.json();
-          if (res.ok && (data.available === true || data.exists === false)) {
-            isNicknameChecked = true;
-            checkedNicknameValue = nick;
-            setNicknameStatus('✅ 사용 가능한 별명입니다.', true);
-          } else {
-            isNicknameChecked = false;
-            setNicknameStatus(data.error || '❌ 이미 사용 중인 별명입니다.', false);
-          }
-        } catch (err) {
-          isNicknameChecked = false;
-          setNicknameStatus('⚠️ 서버 연결에 실패했습니다.', false);
-        } finally {
-          checkNicknameBtn.disabled = false;
-          checkNicknameBtn.textContent = '중복확인';
-        }
-      });
-
-      loginPhoneInput.addEventListener('input', (e) => {
-        const d = e.target.value.replace(/\D/g, '').slice(0, 8);
-        e.target.value = d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d;
-      });
-      loginPinInput.addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-      });
-
-      document.getElementById('authForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        authErrorMsg.classList.add('hidden');
-        const digits = loginPhoneInput.value.replace(/\D/g, '');
-        const pin = loginPinInput.value.trim();
-        const nick = loginNicknameInput.value.trim();
-
-        if (isRegisterMode) {
-          if (!NICKNAME_REGEX.test(nick)) {
-            authErrorMsg.textContent = '별명은 한글 또는 영문 1~10자 이내로 입력해 주세요.';
-            authErrorMsg.classList.remove('hidden');
-            loginNicknameInput.focus();
-            return;
-          }
-          if (!isNicknameChecked || checkedNicknameValue !== nick) {
-            authErrorMsg.textContent = '별명 중복확인을 먼저 완료해 주세요.';
-            authErrorMsg.classList.remove('hidden');
-            return;
-          }
-        }
-
-        if (digits.length !== 8 || pin.length !== 4) {
-          authErrorMsg.textContent = '휴대폰 번호 8자리와 숫자 비밀번호 4자리를 정확히 입력해 주세요.';
-          authErrorMsg.classList.remove('hidden');
-          return;
-        }
-
-        const fullId = `010-${digits.slice(0, 4)}-${digits.slice(4)}`;
-        const endpoint = isRegisterMode ? '/api/register' : '/api/login';
-        const payload = isRegisterMode
-          ? { username: fullId, password: pin, nickname: nick, gameId: 'hero_clicker_v1' }
-          : { username: fullId, password: pin, gameId: 'hero_clicker_v1' };
-
-        try {
-          const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (res.ok && data.token) {
-            authToken = data.token;
-            currentUsername = data.username || fullId;
-            currentNickname = data.nickname || (isRegisterMode ? nick : null);
-            isVipUser = Boolean(data.isVip);
-            isAdminUser = Boolean(data.isAdmin);
-            syncAuthStorage(authToken, currentUsername, isVipUser, currentNickname);
-            updateHeaderAuthBtn();
-            syncVipModalState();
-            authModal.classList.add('hidden');
-            loginPinInput.value = '';
-            loginNicknameInput.value = '';
-            isNicknameChecked = false;
-            checkedNicknameValue = '';
-            nicknameStatusMsg.classList.add('hidden');
-            showToast(isVipUser ? `👑 ${currentNickname || ''} VIP 로그인 완료!` : `✅ ${currentNickname ? currentNickname + '님 ' : ''}로그인되었습니다!`);
-            syncFavoritesFromServer();
-            redirectBackIfNeeded();
-          } else {
-            authErrorMsg.textContent = data.error || '처리에 실패했습니다.';
-            authErrorMsg.classList.remove('hidden');
-          }
-        } catch (err) {
-          authErrorMsg.textContent = '서버 연결에 실패했습니다.';
-          authErrorMsg.classList.remove('hidden');
-        }
-      });
-
-      // ==========================================
-      // 💳 Android WebView (AndroidBilling) 결제 콜백
-      // ==========================================
-      let pendingAndroidVip = null;
-
-      function resetVipPayButton() {
-        vipPaySubmitBtn.disabled = false;
-        vipPaySubmitBtnText.textContent = 'Google Play로 7,000원 결제하기';
-      }
-
-      window.onAndroidBillingSuccess = async (productId, purchaseToken) => {
-        const reqInfo = pendingAndroidVip;
-        pendingAndroidVip = null;
-        if (!reqInfo) {
-          resetVipPayButton();
-          return;
-        }
-        vipPaySubmitBtnText.textContent = '결제 영수증 확인 중...';
-        try {
-          const verifyRes = await fetch(`${API_BASE_URL}/api/vip/google-verify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              username: reqInfo.fullPhoneId,
-              pin: reqInfo.pin,
-              nickname: reqInfo.vipNick,
-              productId: productId || GOOGLE_PLAY_SKU,
-              purchaseToken: purchaseToken
-            })
-          });
-
-          const data = await verifyRes.json().catch(() => ({}));
-          if (verifyRes.ok && data.token) {
-            authToken = data.token;
-            currentUsername = reqInfo.fullPhoneId;
-            currentNickname = data.nickname || reqInfo.vipNick;
-            isVipUser = true;
-            syncAuthStorage(authToken, currentUsername, true, currentNickname);
-            updateHeaderAuthBtn();
-            syncVipModalState();
-            renderList(searchInput.value);
-            vipModal.classList.add('hidden');
-            showToast('👑 Google Play 결제 완료! VIP가 즉시 적용되었습니다!');
-            redirectBackIfNeeded();
-          } else {
-            showToast(data.message || '⚠️ 결제 검증에 실패했습니다.');
-          }
-        } catch (err) {
-          showToast('⚠️ 서버 영수증 검증 중 오류가 발생했습니다.');
-        } finally {
-          resetVipPayButton();
-        }
-      };
-
-      window.onAndroidBillingCancel = () => {
-        pendingAndroidVip = null;
-        resetVipPayButton();
-        showToast('결제가 취소되었습니다.');
-      };
-
-      window.onAndroidBillingError = (msg) => {
-        pendingAndroidVip = null;
-        resetVipPayButton();
-        showToast(msg || '⚠️ 결제 처리 중 오류가 발생했습니다.');
-      };
-
-      vipPaySubmitBtn.addEventListener('click', async () => {
-        const vipNick = vipNicknameInput.value.trim();
-        const rawDigits = phoneInput.value.replace(/\D/g, '');
-        const pin = pinInput.value.trim();
-
-        if (!NICKNAME_REGEX.test(vipNick)) {
-          showToast('⚠️ 별명은 한글 또는 영문 1~10자 이내로 입력해 주세요.');
-          vipNicknameInput.focus();
-          return;
-        }
-        if (!isVipNicknameChecked || checkedVipNicknameValue !== vipNick) {
-          showToast('⚠️ 별명 중복확인을 먼저 완료해 주세요.');
-          vipNicknameInput.focus();
-          return;
-        }
-        if (rawDigits.length !== 8) {
-          showToast('⚠️ 휴대폰 번호 뒷 8자리를 입력해 주세요.');
-          phoneInput.focus();
-          return;
-        }
-        if (!/^\d{4}$/.test(pin)) {
-          showToast('⚠️ 비밀번호 숫자 4자리를 입력해 주세요.');
-          pinInput.focus();
-          return;
-        }
-
-        const fullPhoneId = `010-${rawDigits.slice(0, 4)}-${rawDigits.slice(4)}`;
-
-        // 1) Android WebView 앱 환경 (AndroidBilling 브릿지)
-        if (window.AndroidBilling && typeof window.AndroidBilling.startVipPurchase === 'function') {
-          pendingAndroidVip = { fullPhoneId, pin, vipNick };
-          vipPaySubmitBtn.disabled = true;
-          vipPaySubmitBtnText.textContent = 'Google Play 결제창 여는 중...';
-          try {
-            window.AndroidBilling.startVipPurchase(GOOGLE_PLAY_SKU);
-          } catch (err) {
-            pendingAndroidVip = null;
-            resetVipPayButton();
-            showToast('⚠️ 결제창을 여는 중 오류가 발생했습니다.');
-          }
-          return;
-        }
-
-        // 2) TWA 환경 폴백
-        if (!('getDigitalGoodsService' in window)) {
-          showToast('⚠️ Google Play 스토어에서 설치한 앱에서만 결제가 가능합니다.');
-          return;
-        }
-
-        vipPaySubmitBtn.disabled = true;
-        vipPaySubmitBtnText.textContent = 'Google Play 결제창 여는 중...';
-
-        try {
-          const service = await window.getDigitalGoodsService('https://play.google.com/billing');
-          if (!service) throw new Error('Google Play Billing 서비스를 사용할 수 없습니다.');
-
-          const details = await service.getDetails([GOOGLE_PLAY_SKU]);
-          if (!details || details.length === 0) {
-            showToast('⚠️ Google Play 콘솔에 상품(vip_lifetime_pass)이 아직 등록/활성화되지 않았습니다.');
-            return;
-          }
-
-          const itemInfo = details[0];
-          const request = new PaymentRequest(
-            [{ supportedMethods: 'https://play.google.com/billing', data: { sku: GOOGLE_PLAY_SKU } }],
-            {
-              total: {
-                label: itemInfo.title || 'AI게임장 모든게임 VIP 패키지',
-                amount: itemInfo.price || { currency: 'KRW', value: String(VIP_PRICE) }
-              }
-            }
-          );
-          const paymentResponse = await request.show();
-          const { purchaseToken } = paymentResponse.details;
-
-          const verifyRes = await fetch(`${API_BASE_URL}/api/vip/google-verify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              username: fullPhoneId,
-              pin: pin,
-              nickname: vipNick,
-              productId: GOOGLE_PLAY_SKU,
-              purchaseToken: purchaseToken
-            })
-          });
-
-          const data = await verifyRes.json().catch(() => ({}));
-          if (verifyRes.ok && data.token) {
-            await paymentResponse.complete('success');
-            authToken = data.token;
-            currentUsername = fullPhoneId;
-            currentNickname = data.nickname || vipNick;
-            isVipUser = true;
-            syncAuthStorage(authToken, currentUsername, true, currentNickname);
-            updateHeaderAuthBtn();
-            syncVipModalState();
-            renderList(searchInput.value);
-            vipModal.classList.add('hidden');
-            showToast('👑 Google Play 결제 완료! VIP가 즉시 적용되었습니다!');
-            redirectBackIfNeeded();
-          } else {
-            await paymentResponse.complete('fail');
-            showToast(data.message || '⚠️ 결제 검증에 실패했습니다.');
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') showToast('결제가 취소되었습니다.');
-          else showToast('⚠️ Google Play 스토어 앱 환경인지 확인해 주세요.');
-        } finally {
-          resetVipPayButton();
-        }
-      });
-
-      async function checkLoginVipStatus() {
-        if (!authToken) return;
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/load?gameId=hero_clicker_v1`, {
-            headers: { 'Authorization': `Bearer ${authToken}` }
-          });
-          if (res.status === 401 || res.status === 403) {
-            performLogout();
-            return;
-          }
-          if (res.ok) {
-            const data = await res.json();
-            isVipUser = Boolean(data.isVip);
-            isAdminUser = Boolean(data.isAdmin);
-            if (data.nickname) {
-              currentNickname = data.nickname;
-              ALL_NICK_KEYS.forEach((k) => { try { localStorage.setItem(k, currentNickname); } catch (e) {} });
-            }
-            try { localStorage.setItem(VIP_KEY, String(isVipUser)); } catch (e) {}
-            updateHeaderAuthBtn();
-          }
-        } catch (e) {}
-      }
-
-      function refreshLobbyAuthFromStorage() {
-        let t = null, u = null, n = null, v = false;
-        try {
-          for (const k of ALL_TOKEN_KEYS) { const val = localStorage.getItem(k); if (val) { t = val; break; } }
-          for (const k of ALL_USER_KEYS) { const val = localStorage.getItem(k); if (val) { u = val; break; } }
-          for (const k of ALL_NICK_KEYS) { const val = localStorage.getItem(k); if (val) { n = val; break; } }
-          v = localStorage.getItem(VIP_KEY) === 'true';
-        } catch (e) {}
-
-        if (t !== authToken || u !== currentUsername || n !== currentNickname || v !== isVipUser) {
-          authToken = t;
-          currentUsername = u;
-          currentNickname = n;
-          isVipUser = Boolean(t && v);
-          if (!t) isAdminUser = false;
-          updateHeaderAuthBtn();
-          syncVipModalState();
-          if (authToken) checkLoginVipStatus();
-          syncFavoritesFromServer();
-        }
-      }
-
-      window.addEventListener('pageshow', refreshLobbyAuthFromStorage);
-      window.addEventListener('focus', refreshLobbyAuthFromStorage);
-      window.addEventListener('storage', refreshLobbyAuthFromStorage);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') refreshLobbyAuthFromStorage();
-      });
-
-      // ==========================================
-      // 🔑 관리자 전용 비밀번호 초기화 모달 로직
-      // ==========================================
-      const adminResetModal = document.getElementById('adminResetModal');
-      const adminResetCloseBtn = document.getElementById('adminResetCloseBtn');
-      const adminResetForm = document.getElementById('adminResetForm');
-      const resetTargetPhone = document.getElementById('resetTargetPhone');
-      const resetNewPin = document.getElementById('resetNewPin');
-      const adminResetMsg = document.getElementById('adminResetMsg');
-      const adminResetSubmitBtn = document.getElementById('adminResetSubmitBtn');
-
-      adminResetPwBtn.addEventListener('click', () => {
-        adminResetMsg.classList.add('hidden');
-        resetTargetPhone.value = '';
-        resetNewPin.value = '';
-        adminResetModal.classList.remove('hidden');
-        setTimeout(() => resetTargetPhone.focus(), 50);
-      });
-
-      adminResetCloseBtn.addEventListener('click', () => adminResetModal.classList.add('hidden'));
-      adminResetModal.addEventListener('click', (e) => {
-        if (e.target === adminResetModal) adminResetModal.classList.add('hidden');
-      });
-
-      resetTargetPhone.addEventListener('input', (e) => {
-        const d = e.target.value.replace(/\D/g, '').slice(0, 8);
-        e.target.value = d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d;
-      });
-      resetNewPin.addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-      });
-
-      adminResetForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        adminResetMsg.classList.add('hidden');
-
-        const digits = resetTargetPhone.value.replace(/\D/g, '');
-        const newPin = resetNewPin.value.trim();
-
-        if (digits.length !== 8 || !/^\d{4}$/.test(newPin)) {
-          adminResetMsg.textContent = '전화번호 8자리와 숫자 비밀번호 4자리를 정확히 입력해 주세요.';
-          adminResetMsg.className = 'text-xs font-semibold text-rose-400';
-          adminResetMsg.classList.remove('hidden');
-          return;
-        }
-
-        const targetUsername = `010-${digits.slice(0, 4)}-${digits.slice(4)}`;
-        adminResetSubmitBtn.disabled = true;
-        adminResetSubmitBtn.textContent = '변경 중...';
-
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/admin/reset-password`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${authToken}`
-            },
-            body: JSON.stringify({ targetUsername, newPassword: newPin })
-          });
-          const data = await res.json();
-
-          if (res.ok && data.success) {
-            adminResetModal.classList.add('hidden');
-            showToast(`🔑 ${targetUsername} 비밀번호 변경 완료!`);
-          } else {
-            adminResetMsg.textContent = data.error || '비밀번호 변경에 실패했습니다.';
-            adminResetMsg.className = 'text-xs font-semibold text-rose-400';
-            adminResetMsg.classList.remove('hidden');
-          }
-        } catch (err) {
-          adminResetMsg.textContent = '서버 연결에 실패했습니다.';
-          adminResetMsg.className = 'text-xs font-semibold text-rose-400';
-          adminResetMsg.classList.remove('hidden');
-        } finally {
-          adminResetSubmitBtn.disabled = false;
-          adminResetSubmitBtn.textContent = '변경';
-        }
-      });
-
-      updateHeaderAuthBtn();
-      renderList('');
-      checkLoginVipStatus();
-      fetchPlayCounts();
-      syncFavoritesFromServer();
-
-      // 🔗 각 게임에서 통합 로그인/회원가입/VIP 링크로 넘어온 경우 자동 처리
-      if (requestedAuthAction) {
-        clearAuthQueryParams();
-        if (requestedAuthAction === 'vip') {
-          openVipModal();
-        } else if (requestedAuthAction === 'register') {
-          if (authToken && currentUsername && safeReturnTo) {
-            window.location.replace(safeReturnTo);
-          } else {
-            openAuthModal(true);
-          }
-        } else if (requestedAuthAction === 'login') {
-          if (authToken && currentUsername && safeReturnTo) {
-            window.location.replace(safeReturnTo);
-          } else {
-            openAuthModal(false);
-          }
-        }
-      }
-    })();
-  </script>
+  // 테스트용 훅
+  window.__YUT = { S, walk, legalMoves, doMove, doThrow, rollSticks, onThrowLanded, enterMovePhase };
+})();
+</script>
 </body>
 </html>
