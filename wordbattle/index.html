@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#3a2a8a" />
+<title>영단어 퀴즈 배틀</title>
+<link rel="icon" type="image/png" href="./icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&family=Russo+One&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: radial-gradient(ellipse at 50% -10%, #7a5aff, transparent 55%), linear-gradient(#24185a, #0c0820); --hd1: #3a2a8a; --hd2: #1c1250; --hdt: #fff; --acc: #ffd54a; --glow: rgba(140,110,255,.6);
+    --panel: linear-gradient(#ffffff, #eeeaff); --pb: #b8a8ff; --ps: #5a4aa8; --pt: #1c1250; --m1: #7a5aff; --m2: #4a2ad8; --b1: #4a3aa8; --b2: #261a6a; --herot: #fff; --rt: #e8e4ff; --tfont: 'Black Han Sans', 'Noto Sans KR', sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; color: var(--ink, #2b1d14); min-height: 100vh; overflow-x: hidden; background: var(--bg); }
+  button { font-family: inherit; cursor: pointer; border: 0; }
+  .ttl { font-family: var(--tfont, 'Noto Serif KR', serif); }
+  header { position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--hd1), var(--hd2)); color: var(--hdt, #f6e7c8); box-shadow: 0 3px 12px rgba(0,0,0,.4); border-bottom: 2px solid var(--acc); }
+  .hbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: 1120px; margin: 0 auto; }
+  .hbar h1 { margin: 0; font-size: 26px; line-height: 1; letter-spacing: 1px; white-space: nowrap; font-weight: 900; }
+  .hbar h1 small { font-size: 11px; opacity: .75; margin-left: 5px; font-weight: 700; letter-spacing: 0; }
+  .sp { flex: 1; }
+  .hbtn { background: rgba(255,255,255,.12); color: inherit; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .hbtn.vip { background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; border-color: #ffe9a8; font-weight: 900; box-shadow: 0 0 10px rgba(255,200,60,.45); }
+  .hbtn:active, .btn:active { transform: scale(.96); }
+
+  .view { display: none; }
+  .view.on { display: block; }
+  .lobby { max-width: 720px; margin: 0 auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .hero { text-align: center; color: var(--herot, #fff); padding: 6px 0 2px; }
+  .hero h2 { margin: 0; font-size: 44px; line-height: 1.05; text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 22px var(--glow, rgba(255,200,80,.35)); }
+  .hero p { margin: 4px 0 0; font-size: 13px; font-weight: 700; opacity: .85; }
+  .panel { background: var(--panel); border: 2px solid var(--pb); border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 0 var(--ps), 0 10px 24px rgba(0,0,0,.3); color: var(--pt, #2b1d14); }
+  .prof { display: flex; gap: 14px; align-items: center; }
+  .badge { flex: none; width: 86px; height: 86px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 2px 2px rgba(0,0,0,.35); box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 4px 10px rgba(0,0,0,.25); }
+  .badge b { font-size: 24px; line-height: 1; font-weight: 900; }
+  .badge small { font-size: 10px; font-weight: 900; margin-top: 4px; opacity: .95; }
+  .pinfo { flex: 1; min-width: 0; }
+  .pinfo .nick { font-size: 19px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pinfo .rec { font-size: 13px; font-weight: 700; opacity: .85; margin: 3px 0 7px; }
+  .bar { height: 13px; border-radius: 999px; background: rgba(0,0,0,.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f3c34e, #e08a1c); border-radius: 999px; transition: width .6s; }
+  .bartxt { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: .8; margin-top: 3px; }
+  .lbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { padding: 15px 10px; border-radius: 14px; font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(var(--b1, #5a3a22), var(--b2, #36210f)); border: 2px solid rgba(255,255,255,.35); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 16px rgba(0,0,0,.25); }
+  .btn small { display: block; font-size: 11px; font-weight: 700; opacity: .88; margin-top: 3px; }
+  .btn.big { grid-column: span 2; font-size: 26px; background: linear-gradient(var(--m1), var(--m2)); border-color: var(--acc); }
+  .btn.big small { font-size: 12px; }
+  .btn.gold { grid-column: span 2; background: linear-gradient(135deg, #f1cd62, #a6720f); color: #2a1700; }
+  details.rules { color: var(--rt, #f3e2bf); font-size: 12px; line-height: 1.7; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 9px 12px; }
+  details.rules summary { cursor: pointer; font-weight: 900; }
+
+  .stage { max-width: 1120px; margin: 0 auto; padding: 10px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .side { width: min(600px, calc(100vw - 20px)); max-width: 330px; flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; }
+  .pbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.16); color: var(--hdt, #f3e2bf); }
+  .pbar.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--glow, rgba(255,200,80,.35)); }
+  .pbar .nm { font-weight: 900; font-size: 14px; white-space: nowrap; }
+  .pbar .sc { font-size: 12px; font-weight: 700; opacity: .85; }
+  .pbar .rgt { margin-left: auto; font-weight: 900; font-size: 13px; }
+  .think { font-size: 11px; font-weight: 900; color: var(--acc); display: none; }
+  .pbar.thinking .think { display: inline; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .msg { font-weight: 900; font-size: 15px; min-height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; }
+  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .btns button { padding: 10px 2px; border-radius: 10px; font-weight: 900; font-size: 13px; background: rgba(255,255,255,.75); color: var(--pt, #3a2210); border: 2px solid var(--pb); box-shadow: 0 2px 0 var(--ps); }
+  .btns button:disabled { opacity: .4; }
+  .btns .red { background: #b3261e; color: #fff; border-color: #7a160f; }
+
+  .modal { position: fixed; inset: 0; background: rgba(10,5,2,.7); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; overflow-y: auto; }
+  .modal.show { display: flex; }
+  .mbox { width: min(430px, 100%); background: var(--panel); border: 3px solid var(--acc); border-radius: 18px; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.5); margin: auto; position: relative; color: var(--pt, #2b1d14); }
+  .mbox h2 { margin: 0 0 10px; text-align: center; font-size: 34px; line-height: 1.1; }
+  .xbtn { position: absolute; right: 10px; top: 8px; background: none; font-size: 20px; font-weight: 900; color: inherit; padding: 4px 8px; opacity: .7; }
+  .lb { font-size: 12px; font-weight: 900; opacity: .8; margin: 10px 0 5px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 72px; padding: 10px 4px; border-radius: 10px; font-weight: 900; font-size: 13px; background: rgba(255,255,255,.8); color: var(--pt, #3a2210); border: 2px solid var(--pb); }
+  .seg button.on { background: var(--m2); color: #fff; border-color: var(--acc); }
+  .seg button small { display: block; font-size: 10px; opacity: .8; font-weight: 700; }
+  .start { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; font-size: 22px; font-weight: 900; color: #fff; background: linear-gradient(var(--m1), var(--m2)); border: 2px solid var(--acc); box-shadow: 0 4px 0 rgba(0,0,0,.35); letter-spacing: 1px; }
+  .endT { font-size: 58px !important; }
+  .rchg { text-align: center; font-weight: 900; margin-top: 6px; line-height: 1.6; }
+  .up { color: #16803c; } .dn { color: #b3261e; }
+
+  .rlist { max-height: 56vh; overflow-y: auto; border-radius: 12px; background: rgba(255,255,255,.4); }
+  .rrow { display: grid; grid-template-columns: 32px 1fr 70px 78px; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,.08); font-size: 13px; font-weight: 700; }
+  .rrow.me { background: rgba(255,210,90,.4); }
+  .rrow .no { font-weight: 900; font-size: 16px; text-align: center; opacity: .8; }
+  .rrow .no.t1 { color: #c48a06; opacity: 1; } .rrow .no.t2 { color: #7a8698; opacity: 1; } .rrow .no.t3 { color: #a0561e; opacity: 1; }
+  .rrow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rrow .tier { font-size: 12px; font-weight: 900; text-align: center; border-radius: 8px; padding: 3px 0; color: #fff; }
+  .rrow .wl { font-size: 11px; text-align: right; opacity: .85; }
+  .rme { margin-top: 8px; font-size: 13px; font-weight: 900; text-align: center; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 900; background: rgba(255,255,255,.8); color: var(--pt, #3a2210); border: 2px solid var(--pb); }
+  .tabs button.on { background: var(--m2); color: #fff; border-color: var(--acc); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 58vh; overflow-y: auto; padding: 2px; }
+  .item { background: rgba(255,255,255,.75); border: 2px solid var(--pb); border-radius: 14px; padding: 6px; text-align: center; cursor: pointer; position: relative; }
+  .item.on { border-color: var(--m2); box-shadow: 0 0 0 3px var(--glow, rgba(255,200,80,.4)); }
+  .item canvas { width: 100%; display: block; border-radius: 10px; }
+  .item .t { font-weight: 900; font-size: 13px; margin-top: 4px; }
+  .item .s { font-size: 11px; font-weight: 700; opacity: .7; }
+  .item .tag { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; }
+  .item .tag.free { background: #e4e0d8; color: #555; }
+  .item .use { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--m2); color: #fff; }
+  .vipnote { text-align: center; font-size: 12px; font-weight: 700; margin-top: 8px; }
+  .vipnote button { margin-top: 6px; padding: 9px 18px; border-radius: 10px; font-weight: 900; background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; border: 2px solid #a6720f; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(15,8,3,.92); color: #fbefd5; padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; z-index: 80; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  canvas.game { display: block; touch-action: none; }
+  @media (max-width: 700px) {
+    .hbar h1 { font-size: 21px; } .hbar h1 small { display: none; }
+    .hbtn { padding: 6px 7px; font-size: 11px; }
+    .side { max-width: none; }
+    .hero h2 { font-size: 34px; }
+    .badge { width: 74px; height: 74px; } .badge b { font-size: 20px; }
+    .stage { padding: 8px; gap: 10px; }
+  }
+
+  .hero h2 { font-size: 46px; }
+  .lvsel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 2px 0 12px; }
+  .lvsel button { border: 0; border-radius: 14px; padding: 12px 4px; font: 900 15px 'Noto Sans KR'; color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); cursor: pointer; }
+  .lvsel button small { display: block; font-size: 11px; opacity: .75; font-weight: 700; }
+  .lvsel button.on { background: linear-gradient(#ffd54a, #e8a21a); color: #2a1700; box-shadow: 0 0 18px rgba(255,213,74,.6); }
+  .emb { width: 74px; height: 74px; flex: none; border-radius: 22px; display: grid; place-items: center; font: 34px serif; position: relative; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.3); }
+  .emb b { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); background: #1c1250; color: #fff; font: 900 11px 'Noto Sans KR'; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+  .tbar { height: 10px; background: rgba(0,0,0,.12); border-radius: 6px; overflow: hidden; margin-top: 6px; } .tbar i { display: block; height: 100%; background: linear-gradient(90deg, #7a5aff, #ff7ad0); border-radius: 6px; }
+
+  /* 배틀 */
+  #game .arena { width: min(760px, 100vw); height: calc(100vh - 56px); margin: 0 auto; display: flex; flex-direction: column; padding: 10px 12px 14px; gap: 10px; position: relative; }
+  .arena[data-th] { border-radius: 0; }
+  .fighters { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .fg { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.32); border-radius: 18px; padding: 8px 12px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); }
+  .fg.r { flex-direction: row-reverse; text-align: right; }
+  .ava { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font: 38px serif; background: radial-gradient(circle at 35% 30%, #fff8, transparent 60%), var(--ac, #7a5aff); box-shadow: 0 0 0 3px #fff, 0 0 22px var(--ac, #7a5aff); flex: none; transition: transform .15s; }
+  .ava.hit { animation: hit .4s; } .ava.atk { animation: atk .35s; }
+  @keyframes hit { 0%,100% { transform: none; filter: none } 20% { transform: translateX(-8px) rotate(-8deg); filter: brightness(2) saturate(0) } 50% { transform: translateX(8px) rotate(6deg) } }
+  @keyframes atk { 50% { transform: scale(1.25) } }
+  .fi { flex: 1; min-width: 0; } .fi .nm { color: #fff; font: 900 15px 'Noto Sans KR'; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fi .sub { color: #c8bfff; font: 700 11px 'Noto Sans KR'; }
+  .hp { height: 14px; background: rgba(0,0,0,.5); border-radius: 8px; overflow: hidden; margin-top: 5px; position: relative; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); }
+  .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#7affa0, #1ec85a); border-radius: 8px; transition: width .45s cubic-bezier(.3,1.4,.5,1); }
+  .hp i.lo { background: linear-gradient(#ffd54a, #e8a21a); } .hp i.cr { background: linear-gradient(#ff7a6a, #d8301a); }
+  .hp u { position: absolute; inset: 0 auto 0 0; background: #fff; opacity: .5; text-decoration: none; transition: width 1s .3s; border-radius: 8px; }
+  .fg.r .hp i, .fg.r .hp u { inset: 0 0 0 auto; }
+  .vs { font: 28px 'Russo One'; color: #ffd54a; text-shadow: 0 0 14px #ff7ad0; }
+  .qinfo { display: flex; justify-content: space-between; color: #d8d0ff; font: 800 13px 'Noto Sans KR'; padding: 0 4px; }
+  .qinfo .cb { color: #ffd54a; }
+  .qcard { flex: 1; min-height: 150px; border-radius: 26px; background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.2), 0 20px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; backdrop-filter: blur(4px); }
+  .qcard .kind { position: absolute; top: 12px; left: 16px; font: 800 12px 'Noto Sans KR'; color: #c8bfff; background: rgba(0,0,0,.3); padding: 4px 10px; border-radius: 10px; }
+  .qcard .word { font: clamp(36px, 9vw, 64px) 'Russo One', 'Black Han Sans'; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.3), 0 0 30px var(--glow); letter-spacing: 1px; text-align: center; padding: 0 16px; word-break: keep-all; }
+  .qcard .word.kr { font-family: 'Black Han Sans'; }
+  .qcard .say { margin-top: 10px; border: 0; background: rgba(255,255,255,.18); color: #fff; font: 800 14px 'Noto Sans KR'; padding: 8px 16px; border-radius: 20px; cursor: pointer; }
+  .timer { height: 12px; border-radius: 8px; background: rgba(0,0,0,.4); overflow: hidden; } .timer i { display: block; height: 100%; background: linear-gradient(90deg, #ff5a6a, #ffd54a, #7affa0); background-size: 100vw 100%; border-radius: 8px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ch { border: 0; border-radius: 18px; min-height: 68px; padding: 10px; font: 900 clamp(16px, 4.2vw, 21px) 'Noto Sans KR'; color: #1c1250; background: linear-gradient(#fff, #e4defc); box-shadow: 0 6px 0 #9a8ae0, 0 10px 18px rgba(0,0,0,.3); cursor: pointer; transition: transform .08s; position: relative; word-break: keep-all; }
+  .ch.en { font-family: 'Russo One', 'Noto Sans KR'; font-weight: 400; }
+  .ch:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a8ae0; }
+  .ch.ok { background: linear-gradient(#9affb8, #2ed870); box-shadow: 0 6px 0 #18a050, 0 0 26px #5aff9a; color: #053a18; }
+  .ch.no { background: linear-gradient(#ffb0a8, #ff5a4a); box-shadow: 0 6px 0 #b02a1a; color: #fff; animation: shake .35s; }
+  .ch.dim { opacity: .45; }
+  .ch .ai { position: absolute; top: -10px; right: -6px; font: 22px serif; filter: drop-shadow(0 2px 2px #0006); }
+  @keyframes shake { 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+  .fx { position: absolute; pointer-events: none; z-index: 30; font: 900 30px 'Russo One'; color: #fff; text-shadow: 0 3px 0 #0008; }
+  .dmg { animation: dmg 1s forwards; } @keyframes dmg { 0% { transform: scale(.4); opacity: 0 } 15% { transform: scale(1.4); opacity: 1 } 100% { transform: translateY(-60px) scale(1); opacity: 0 } }
+  .shot { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#fff, #ffd54a 40%, #ff7ad0 70%, transparent 72%); box-shadow: 0 0 30px #ff7ad0; transition: left .32s cubic-bezier(.5,0,1,.6), top .32s cubic-bezier(.5,0,1,.6); }
+  .bigfx { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); font: 64px 'Black Han Sans'; color: #ffd54a; text-shadow: 0 6px 0 #4a2ad8, 0 0 40px #ff7ad0; pointer-events: none; z-index: 40; white-space: nowrap; animation: bigp 1.1s forwards; }
+  @keyframes bigp { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0 } 15% { transform: translate(-50%,-50%) scale(1.15); opacity: 1 } 80% { opacity: 1 } 100% { transform: translate(-50%,-70%) scale(1); opacity: 0 } }
+  .wrong { max-height: 220px; overflow: auto; text-align: left; margin: 10px 0; background: #f4f1ff; border-radius: 14px; padding: 8px 12px; font: 700 14px 'Noto Sans KR'; }
+  .wrong div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #d4ccff; } .wrong b { font-family: 'Russo One'; font-weight: 400; color: #4a2ad8; cursor: pointer; }
+  /* 아레나 테마 */
+  .arena[data-th=space] { background: radial-gradient(ellipse at 30% 20%, #3a5aff55, transparent 50%), radial-gradient(ellipse at 80% 70%, #ff3a9a44, transparent 50%), #05051a; }
+  .arena[data-th=castle] { background: linear-gradient(rgba(40,20,5,.5), rgba(10,5,0,.85)), repeating-linear-gradient(0deg, #5a4030 0 38px, #3a2818 38px 41px), #3a2818; }
+  .arena[data-th=ocean] { background: radial-gradient(ellipse at 50% 0, #6ae0ff88, transparent 55%), linear-gradient(#0a6a9a, #02203a); }
+  .arena[data-th=sakura] { background: radial-gradient(ellipse at 50% 0, #ffd8ec, transparent 60%), linear-gradient(#e86aa8, #5a1a4a); }
+  .arena[data-th=gold] { background: radial-gradient(ellipse at 50% 0, #fff2a8aa, transparent 55%), linear-gradient(#8a5a0a, #2a1800); }
+  @media (max-width: 520px) { .ava { width: 46px; height: 46px; font-size: 28px; } .fg { padding: 6px 8px; gap: 6px; } .vs { font-size: 20px; } .ch { min-height: 60px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <button class="hbtn" id="exitBtn">◀ 나가기</button>
+    <h1 class="ttl">영단어 배틀<small>WORD BATTLE</small></h1>
+    <div class="sp"></div>
+    <button class="hbtn vip" id="shopBtn">👑 VIP상점</button>
+    <button class="hbtn" id="rankBtn">🏆 RANK</button>
+    <button class="hbtn" id="fsBtn">⛶</button>
+    <button class="hbtn" id="soundBtn">🔊</button>
+    <button class="hbtn" id="authBtn">로그인</button>
+  </div>
+</header>
+<section class="view on" id="lobby"><div class="lobby">
+  <div class="hero"><h2 class="ttl">⚔️ 영단어 퀴즈 배틀</h2><p>빨리 맞힐수록 큰 데미지! 라이벌을 단어로 쓰러뜨려라</p></div>
+  <div class="panel prof">
+    <div class="emb" id="myEmb"></div>
+    <div class="pinfo" style="flex:1"><div class="nick" id="myNick">손님</div><div class="rec" id="myRec"></div><div class="tbar"><i id="myBar"></i></div><div class="rec" id="myNext" style="margin:4px 0 0;font-size:12px"></div></div>
+  </div>
+  <div class="lvsel" id="lvSel">
+    <button data-lv="e">초등<small>99단어</small></button><button data-lv="m">중등<small>95단어</small></button><button data-lv="h">고등<small>92단어</small></button><button data-lv="t">토익<small>91단어</small></button>
+  </div>
+  <div class="lbtns">
+    <button class="btn big ttl" id="goPlay">배틀 시작!<small id="goSub">내 티어에 맞는 라이벌과 10문제 대결</small></button>
+    <button class="btn" id="goRankList">🏆 RANK<small>티어 순위</small></button>
+    <button class="btn" id="goShop2" style="background:linear-gradient(135deg,#f1cd62,#a6720f);color:#2a1700">👑 VIP 상점<small>우주·성·바다·벚꽃·황금 아레나</small></button>
+  </div>
+  <details class="rules"><summary>ⓘ 하는 법</summary>
+    영어 단어 → 뜻, 뜻 → 영어 단어 문제가 번갈아 나와요 · 정답이면 라이벌에게 데미지, <b>빠를수록·연속 정답일수록</b> 더 세게!<br>
+    라이벌도 동시에 풀어요 · 10문제 뒤 HP가 많은 쪽 승리 · 승리 +20점(퍼펙트 +5), 패배 -10점 · 중간에 나가면 패배<br>
+    티어: 브론즈 → 실버(200) → 골드(400) → 플래티넘(600) → 다이아(800) → 마스터(1000) → 그랜드마스터(1300)
+  </details>
+</div></section>
+
+<section class="view" id="game"><div class="arena" id="arena">
+  <div class="fighters">
+    <div class="fg"><div class="ava" id="meAva">🧑‍🎓</div><div class="fi"><div class="nm" id="meNm">나</div><div class="sub" id="meSub"></div><div class="hp"><u id="meU"></u><i id="meHp"></i></div></div></div>
+    <div class="vs">VS</div>
+    <div class="fg r"><div class="ava" id="opAva">🤖</div><div class="fi"><div class="nm" id="opNm"></div><div class="sub" id="opSub"></div><div class="hp"><u id="opU"></u><i id="opHp"></i></div></div></div>
+  </div>
+  <div class="qinfo"><span id="qNo">1 / 10</span><span class="cb" id="qCombo"></span></div>
+  <div class="qcard"><span class="kind" id="qKind">뜻 고르기</span><div class="word" id="qWord">apple</div><button class="say" id="sayBtn">🔊 발음 듣기</button></div>
+  <div class="timer"><i id="tBar"></i></div>
+  <div class="choices" id="choices"></div>
+</div></section>
+
+<div class="modal" id="endModal" data-lock="1"><div class="mbox" style="text-align:center"><h2 class="ttl endT" id="endTitle">승리!</h2><div id="endInfo" style="font-weight:800"></div><div class="rchg" id="endChg"></div><div class="wrong" id="wrongList"></div><button class="start ttl" id="againBtn">한 판 더!</button><button class="start" id="toLobbyBtn" style="background:linear-gradient(#6a6a8a,#3a3a5a);margin-top:8px;font-size:16px">대기실</button></div></div>
+<div class="modal" id="rankModal"><div class="mbox"><button class="xbtn" data-close="rankModal">✕</button><h2 class="ttl" id="rankTitle">RANK</h2><div class="rlist" id="rankList"></div><div class="rme" id="rankMe"></div></div></div>
+<div class="modal" id="shopModal"><div class="mbox" style="width:min(480px,100%)"><button class="xbtn" data-close="shopModal">✕</button><h2 class="ttl">👑 VIP 상점</h2><div class="tabs" id="shopTabs"></div><div class="grid" id="shopGrid"></div><div class="vipnote" id="vipNote"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const WORDS = (() => {
+  const raw = {
+    e: `apple|사과,banana|바나나,bear|곰,bird|새,book|책,box|상자,boy|소년,bread|빵,brother|형제,bus|버스,cake|케이크,cat|고양이,chair|의자,chicken|닭,city|도시,cloud|구름,cold|추운,color|색깔,cook|요리하다,cow|소,cup|컵,dance|춤추다,desk|책상,dog|개,doll|인형,door|문,dream|꿈,drink|마시다,duck|오리,ear|귀,egg|달걀,eye|눈(신체),face|얼굴,family|가족,farm|농장,fast|빠른,father|아버지,fish|물고기,flower|꽃,fly|날다,foot|발,friend|친구,frog|개구리,garden|정원,girl|소녀,glass|유리잔,green|초록색,hand|손,happy|행복한,hat|모자,head|머리,horse|말(동물),hot|뜨거운,house|집,ice|얼음,jump|뛰다,key|열쇠,king|왕,kitchen|부엌,lion|사자,milk|우유,monkey|원숭이,moon|달,morning|아침,mother|어머니,mouth|입,music|음악,night|밤,nose|코,orange|오렌지,park|공원,pencil|연필,pig|돼지,queen|여왕,rabbit|토끼,rain|비,red|빨간색,river|강,run|달리다,school|학교,sea|바다,sing|노래하다,sister|자매,sleep|자다,small|작은,snow|눈(날씨),star|별,sun|태양,swim|수영하다,table|탁자,teacher|선생님,tiger|호랑이,tree|나무,umbrella|우산,water|물,window|창문,winter|겨울,yellow|노란색,zoo|동물원`,
+    m: `accept|받아들이다,advice|충고,afraid|두려워하는,agree|동의하다,allow|허락하다,ancient|고대의,angry|화난,answer|대답,arrive|도착하다,avoid|피하다,borrow|빌리다,brave|용감한,breathe|숨쉬다,build|짓다,careful|조심스러운,celebrate|축하하다,century|세기,choose|선택하다,climate|기후,collect|모으다,common|흔한,compare|비교하다,complete|완성하다,courage|용기,culture|문화,curious|호기심 많은,danger|위험,decide|결정하다,delicious|맛있는,describe|묘사하다,destroy|파괴하다,difficult|어려운,discover|발견하다,disease|질병,enemy|적,energy|에너지,environment|환경,escape|탈출하다,event|행사,experience|경험,explain|설명하다,famous|유명한,favorite|가장 좋아하는,festival|축제,foreign|외국의,forget|잊다,future|미래,gather|모이다,gift|선물,goal|목표,guess|추측하다,habit|습관,health|건강,history|역사,honest|정직한,imagine|상상하다,important|중요한,improve|개선하다,invent|발명하다,journey|여행,knowledge|지식,language|언어,lonely|외로운,machine|기계,memory|기억,mistake|실수,neighbor|이웃,ocean|대양,opinion|의견,patient|참을성 있는,peace|평화,popular|인기 있는,prepare|준비하다,protect|보호하다,proud|자랑스러운,quiet|조용한,reason|이유,remember|기억하다,repeat|반복하다,result|결과,save|구하다,secret|비밀,serious|심각한,similar|비슷한,solve|해결하다,strange|이상한,succeed|성공하다,suddenly|갑자기,support|지지하다,surprise|놀라게 하다,travel|여행하다,village|마을,weather|날씨,wonder|궁금해하다,worry|걱정하다`,
+    h: `abandon|버리다,abundant|풍부한,accomplish|성취하다,accurate|정확한,adapt|적응하다,adequate|충분한,advocate|옹호하다,ambiguous|애매한,analyze|분석하다,anticipate|예상하다,arbitrary|임의의,assume|가정하다,attribute|~탓으로 돌리다,authority|권위,bias|편견,capable|유능한,coherent|일관성 있는,collapse|붕괴하다,compensate|보상하다,comprehensive|포괄적인,conceal|숨기다,consequence|결과,considerable|상당한,constitute|구성하다,contradict|모순되다,controversy|논란,crucial|결정적인,deceive|속이다,deliberate|고의적인,diminish|줄어들다,distinguish|구별하다,diverse|다양한,dominate|지배하다,eliminate|제거하다,emerge|나타나다,emphasize|강조하다,enhance|향상시키다,essential|필수적인,evaluate|평가하다,evident|명백한,exaggerate|과장하다,exceed|초과하다,exploit|착취하다,fragile|깨지기 쉬운,fundamental|근본적인,genuine|진짜의,hypothesis|가설,identical|동일한,illusion|환상,implement|실행하다,implication|함축,inevitable|불가피한,inherent|타고난,innovation|혁신,interpret|해석하다,intrinsic|본질적인,legitimate|합법적인,manipulate|조작하다,marginal|미미한,mutual|상호의,neglect|방치하다,notion|개념,obscure|모호한,obstacle|장애물,obtain|얻다,phenomenon|현상,plausible|그럴듯한,precise|정밀한,predominant|우세한,prejudice|편견,preserve|보존하다,profound|심오한,prominent|저명한,pursue|추구하다,reluctant|꺼리는,resemble|닮다,resolve|해결하다,restrict|제한하다,scarce|부족한,scrutiny|정밀 조사,simultaneous|동시의,sophisticated|정교한,spontaneous|자발적인,subsequent|그 후의,substantial|상당한,subtle|미묘한,sustain|지속하다,tedious|지루한,thrive|번성하다,undermine|약화시키다,vulnerable|취약한,welfare|복지`,
+    t: `agenda|안건,allocate|할당하다,amendment|수정안,applicant|지원자,appraisal|평가,audit|회계 감사,authorize|승인하다,beverage|음료,brochure|안내 책자,budget|예산,candidate|후보자,clearance|재고 정리,colleague|동료,commute|통근하다,compliance|준수,confidential|기밀의,consensus|합의,contractor|계약자,deadline|마감일,deduct|공제하다,defective|결함 있는,delegate|위임하다,deposit|예금하다,dividend|배당금,duplicate|사본,eligible|자격 있는,endorse|지지하다,enroll|등록하다,estimate|견적,expedite|신속히 처리하다,expenditure|지출,fiscal|회계의,fluctuate|변동하다,forecast|예측,freight|화물,headquarters|본사,incentive|장려책,inquiry|문의,installment|할부,inventory|재고,invoice|송장,itinerary|여행 일정표,landlord|집주인,liability|법적 책임,logistics|물류,merger|합병,negotiate|협상하다,outsource|외주를 주다,overdue|기한이 지난,overhead|간접비,patron|단골 고객,payroll|급여 대장,personnel|직원들,premises|구내,procurement|조달,proficient|능숙한,promotion|승진,proposal|제안서,prospective|장래의,quota|할당량,receipt|영수증,recruit|채용하다,refund|환불,reimburse|상환하다,renovation|보수 공사,requisition|요청서,retail|소매,revenue|수익,shareholder|주주,shipment|선적,stationery|문구류,subsidiary|자회사,subscription|구독,surplus|흑자,tariff|관세,tenant|세입자,turnover|이직률,vacancy|공석,vendor|판매 업체,venue|장소,voucher|상품권,warehouse|창고,warranty|품질 보증서,wholesale|도매,workforce|노동력,workshop|연수회,yield|수익을 내다,adjacent|인접한,complimentary|무료의,tentative|잠정적인,unanimous|만장일치의`
+  };
+  const out = {}; for (const k in raw) out[k] = raw[k].split(',').map((s) => { const [w, m] = s.split('|'); return { w: w.trim(), m: m.trim() }; });
+  return out;
+})();
+
+// ===== AI게임장 공통 (로그인 · 저장 · 랭킹 · VIP 상점 · 전체화면 · 소리) =====
+const AIG = (() => {
+  const API = 'https://02826k.duckdns.org', LOBBY = 'https://02826k.github.io/aigameroom/';
+  const TOKEN_KEYS = ['aigameroom_jwt_token', 'hero_clicker_jwt_token', 'abuse_jwt_token', 'sky2026_jwt_token'];
+  const NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'], VIP_KEY = 'hero_clicker_is_vip';
+  const $ = (id) => document.getElementById(id);
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lset = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const auth = () => { let t = null, n = null; for (const k of TOKEN_KEYS) if (!t) t = ls(k); for (const k of NICK_KEYS) if (!n) n = ls(k); return { t, n }; };
+  let vip = ls(VIP_KEY) === 'true';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  async function load(gameId) {
+    const { t } = auth(); if (!t) return null;
+    try {
+      const r = await fetch(`${API}/api/load?gameId=${gameId}`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return null;
+      const d = await r.json(); vip = Boolean(d.isVip); lset(VIP_KEY, String(vip));
+      if (d.nickname) for (const k of NICK_KEYS) lset(k, d.nickname);
+      return d;
+    } catch (e) { return null; }
+  }
+  async function save(gameId, score, saveData) {
+    const { t } = auth(); if (!t) return;
+    try { await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId, score: Math.round(score) || 0, saveData }), keepalive: true }); } catch (e) {}
+  }
+  // 로컬 기록 + 서버 동기화 (games 수가 많은 쪽을 믿음)
+  function store(key, defaults) {
+    let rec = Object.assign({}, defaults); try { rec = Object.assign(rec, JSON.parse(ls(key) || '{}')); } catch (e) {}
+    return rec;
+  }
+
+  let toastT = 0;
+  function toast(m) { const el = $('toast'); if (!el) return; el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2300); }
+
+  // ---------- 소리 ----------
+  let AC = null, soundOn = ls('aig_sound') !== 'off';
+  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
+  function noise(dur, freq, q, vol, when = 0, type = 'bandpass') {
+    const a = ac(); if (!a || !soundOn) return; const t = a.currentTime + when, n = Math.max(1, Math.floor(a.sampleRate * dur)), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = a.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+  }
+  function tone(freq, dur, type = 'sine', vol = .1, when = 0, slide = 0) {
+    const a = ac(); if (!a || !soundOn) return; const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  const chime = (notes, vol = .12, step = .1) => notes.forEach((f, i) => tone(f, .5, 'triangle', vol, i * step));
+  const win = () => chime([523, 659, 784, 1046], .14), lose = () => chime([392, 330, 262], .12, .16);
+  function setSound(on) { soundOn = on; lset('aig_sound', on ? 'on' : 'off'); const b = $('soundBtn'); if (b) b.textContent = on ? '🔊' : '🔇'; }
+
+  // ---------- 고해상도 캔버스 ----------
+  function hidpi(cv, W, H) {
+    const r = cv.getBoundingClientRect(); if (!r.width) return cv._dpr || 1;
+    const d = Math.min(3, Math.max(1, r.width / W * (window.devicePixelRatio || 1)));
+    if (!cv._dpr || Math.abs(d - cv._dpr) > .05 || cv.width !== Math.round(W * d)) { cv._dpr = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv._changed = true; }
+    return cv._dpr;
+  }
+  function mk(w, h, d = 2) { const c = document.createElement('canvas'); c.width = Math.round(w * d); c.height = Math.round(h * d); const g = c.getContext('2d'); g.scale(d, d); return [c, g]; }
+  const toLocal = (cv, e, W, H) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+
+  // ---------- 급수·단수 (18급 → 9단, 100점마다 승급) ----------
+  const MAX_LV = 26;
+  const lvOf = (rp) => Math.min(MAX_LV, Math.floor(Math.max(0, rp) / 100));
+  const lvName = (lv) => lv < 18 ? `${18 - lv}급` : `${lv - 17}단`;
+  const tierColor = (lv) => lv < 9 ? ['#a7774a', '#6e4a28'] : lv < 18 ? ['#6f8fb5', '#3a5578'] : lv < 22 ? ['#e8b33a', '#a8740e'] : ['#c43b6c', '#6b1a8a'];
+
+  // ---------- 랭킹 모달 ----------
+  // opts: { gameId, title, render(p) -> {tier, tierBg, wl}, sort(a,b) }
+  async function openRank(opts) {
+    const m = $('rankModal'); m.classList.add('show');
+    $('rankTitle').textContent = opts.title || 'RANK';
+    $('rankList').innerHTML = '<div style="padding:16px;text-align:center">불러오는 중…</div>'; $('rankMe').textContent = '';
+    const { t } = auth();
+    try {
+      const r = await fetch(`${API}/api/ranking?gameId=${opts.gameId}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} }); const d = await r.json();
+      const list = (d.rankings || []).slice().sort(opts.sort || ((a, b) => (b.honorLevel || 0) - (a.honorLevel || 0) || (b.wins || 0) - (a.wins || 0)));
+      list.forEach((p, i) => { p.rank = i + 1; });
+      $('rankList').innerHTML = list.length ? list.map((p) => { const v = opts.render(p); return `<div class="rrow ${p.isMe ? 'me' : ''}"><div class="no ${p.rank <= 3 ? 't' + p.rank : ''}">${p.rank}</div><div class="nm">${esc(p.maskedName)}${p.isMe ? ' (나)' : ''}</div><div class="tier" style="background:${v.tierBg}">${v.tier}</div><div class="wl">${v.wl}</div></div>`; }).join('') : '<div style="padding:16px;text-align:center">아직 기록이 없어요. 첫 랭커가 되어보세요!</div>';
+      const me = list.find((p) => p.isMe);
+      $('rankMe').textContent = d.myRank ? `내 순위: ${me ? me.rank : d.myRank.rank}위 / ${d.totalPlayers}명` : (t ? '게임을 하면 순위에 올라가요' : '로그인하면 순위에 올라가요');
+    } catch (e) { $('rankList').innerHTML = '<div style="padding:16px;text-align:center">순위를 불러오지 못했어요</div>'; }
+  }
+
+  // ---------- VIP 상점 ----------
+  // tabs: [{ key, label, items: {k:{name,sub}}, free: 'k', preview(k)->canvas, get(), set(k) }]
+  let SHOP = null, shopTab = 0;
+  function openShop(tabs) { SHOP = tabs; shopTab = 0; $('shopModal').classList.add('show'); renderShop(); }
+  function renderShop() {
+    const T = SHOP[shopTab];
+    $('shopTabs').innerHTML = SHOP.map((x, i) => `<button data-i="${i}" class="${i === shopTab ? 'on' : ''}">${x.label}</button>`).join('');
+    $('shopTabs').style.display = SHOP.length > 1 ? '' : 'none';
+    const grid = $('shopGrid'); grid.innerHTML = ''; const cur = T.get();
+    for (const k of Object.keys(T.items)) {
+      const free = k === T.free, d = document.createElement('div'); d.className = 'item' + (k === cur ? ' on' : ''); d.dataset.k = k;
+      d.innerHTML = `<span class="tag ${free ? 'free' : ''}">${free ? '기본' : (vip ? '👑 VIP' : '🔒 VIP')}</span>${k === cur ? '<span class="use">사용 중</span>' : ''}`;
+      d.appendChild(T.preview(k)); d.insertAdjacentHTML('beforeend', `<div class="t">${T.items[k].name}</div><div class="s">${T.items[k].sub || ''}</div>`); grid.appendChild(d);
+    }
+    $('vipNote').innerHTML = vip ? '👑 VIP 회원은 모든 스킨을 자유롭게 쓸 수 있어요' : 'VIP 회원은 모든 고급 스킨을 쓸 수 있어요<br><button id="vipJoin">👑 VIP 가입하기</button>';
+    const j = $('vipJoin'); if (j) j.onclick = () => { location.href = `${LOBBY}?auth=vip&returnTo=${encodeURIComponent(location.href)}`; };
+  }
+
+  // ---------- 공통 바인딩 ----------
+  function init(o = {}) {
+    const by = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+    by('soundBtn', () => setSound(!soundOn)); setSound(soundOn);
+    by('exitBtn', () => { if (o.beforeExit && o.beforeExit() === false) return; location.href = LOBBY; });
+    by('authBtn', () => { const { t } = auth(); if (t) { toast('AI게임장 메인에서 계정을 관리할 수 있어요'); return; } location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`; });
+    document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => $(b.dataset.close).classList.remove('show')));
+    document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m && !m.dataset.lock) m.classList.remove('show'); }));
+    const tabs = $('shopTabs'); if (tabs) tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; shopTab = +b.dataset.i; renderShop(); });
+    const grid = $('shopGrid'); if (grid) grid.addEventListener('click', (e) => {
+      const it = e.target.closest('.item'); if (!it || !SHOP) return; const T = SHOP[shopTab], k = it.dataset.k;
+      if (k !== T.free && !vip) { toast('👑 VIP 전용이에요! VIP 가입 후 사용할 수 있어요'); return; }
+      T.set(k); tone(1800, .05, 'triangle', .08); renderShop(); toast(`${T.items[k].name} 적용!`);
+    });
+    syncAuth();
+    window.addEventListener('focus', syncAuth);
+    initFullscreen();
+    document.addEventListener('pointerdown', () => ac(), { once: true });
+  }
+  function syncAuth() { const { t, n } = auth(); const b = $('authBtn'); if (b) b.textContent = t ? `👤 ${n || '내 계정'}` : '로그인'; }
+  function initFullscreen() {
+    const btn = $('fsBtn'); if (!btn) return; const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const inApp = !!(window.AndroidBilling || window.AndroidTTS) || /; wv\)/.test(navigator.userAgent) || navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
+    if (!req || inApp) { btn.style.display = 'none'; return; }
+    const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const upd = () => { btn.textContent = isFs() ? '⤡' : '⛶'; setTimeout(() => window.dispatchEvent(new Event('resize')), 60); };
+    btn.addEventListener('click', () => { try { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } } catch (e) {} });
+    document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd); upd();
+  }
+  function show(id) { document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === id)); window.scrollTo(0, 0); window.dispatchEvent(new Event('resize')); }
+
+  return { API, LOBBY, $, ls, lset, auth, get vip() { return vip; }, set vip(v) { vip = v; }, esc, load, save, store, toast, ac, noise, tone, chime, win, lose, get soundOn() { return soundOn; }, hidpi, mk, toLocal, MAX_LV, lvOf, lvName, tierColor, openRank, openShop, init, show, syncAuth };
+})();
+
+(() => {
+  const { $, toast, tone, noise } = AIG;
+  const GAME_ID = 'wordbattle_v1', REC_KEY = 'wordbattle_record_v1', PEND = 'wordbattle_pending';
+  const REC = AIG.store(REC_KEY, { rp: 0, wins: 0, losses: 0, lv: 'e', arena: 'neon', best: 0, learned: 0 });
+  const saveAll = () => { AIG.lset(REC_KEY, JSON.stringify(REC)); AIG.save(GAME_ID, REC.rp, { ...REC, honorLevel: REC.rp, gold: REC.losses }); };
+  const TIERS = [[0, '브론즈', '🥉', '#b0703a'], [200, '실버', '🥈', '#9aa8b8'], [400, '골드', '🥇', '#e8b020'], [600, '플래티넘', '💠', '#3ac8b0'], [800, '다이아', '💎', '#4a9aff'], [1000, '마스터', '🔮', '#b05aff'], [1300, '그랜드마스터', '👑', '#ff4a7a']];
+  const tierOf = (rp) => { let i = 0; while (i + 1 < TIERS.length && rp >= TIERS[i + 1][0]) i++; return i; };
+  const LVN = { e: '초등', m: '중등', h: '고등', t: '토익' };
+  const RIVALS = [['🐣', '병아리 리나', '#ffcf4a'], ['🦊', '여우 준호', '#ff8a3a'], ['🦉', '부엉이 박사', '#9a7aff'], ['🐯', '호랑이 태오', '#ff6a3a'], ['🐉', '용 사전', '#3ad89a'], ['🧙', '단어 마법사', '#7a5aff'], ['🤖', 'AI 렉시콘', '#ff4a9a']];
+  const ARENAS = { neon: { name: '네온 아레나', sub: '기본' }, space: { name: '우주 정거장', sub: '별빛 배틀' }, castle: { name: '고성의 서재', sub: '중세 도서관' }, ocean: { name: '심해 궁전', sub: '푸른 바다' }, sakura: { name: '벚꽃 정원', sub: '봄날의 결투' }, gold: { name: '황금 전당', sub: '챔피언 전용' } };
+  const ARENA_BG = { neon: '#7a5aff', space: '#3a5aff', castle: '#a8743a', ocean: '#1a9ad8', sakura: '#ff8ac0', gold: '#e8b020' };
+
+  // ---------- 사운드 / TTS ----------
+  const speak = (w) => { try { if (!AIG.soundOn || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} };
+  const sfx = { ok: () => { tone(880, .08, 'square', .12); tone(1320, .12, 'triangle', .15, .06); }, no: () => { tone(200, .2, 'sawtooth', .12, 0, .6); }, hit: () => { noise(.12, 900, 1, .5); tone(120, .15, 'sine', .3, 0, .4); }, tick: () => tone(1500, .03, 'square', .05) };
+
+  // ---------- 배틀 ----------
+  const B = { on: false, q: 0, N: 10, me: 100, op: 100, combo: 0, maxCombo: 0, wrong: [], cur: null, t0: 0, T: 8, locked: false, aiAt: 0, aiPick: -1, aiDone: false, rival: null, correct: 0, timer: 0 };
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function startBattle() {
+    const ti = tierOf(REC.rp), rv = RIVALS[Math.min(RIVALS.length - 1, ti)];
+    B.rival = { icon: rv[0], name: rv[1], col: rv[2], acc: Math.min(.93, .58 + ti * .06), speed: Math.max(1.8, 5.2 - ti * .5) };
+    Object.assign(B, { on: true, q: 0, me: 100, op: 100, combo: 0, maxCombo: 0, wrong: [], correct: 0, pool: shuffle([...WORDS[REC.lv]]) });
+    AIG.lset(PEND, '1');
+    $('arena').dataset.th = REC.arena; $('meAva').style.setProperty('--ac', ARENA_BG[REC.arena]);
+    const { n } = AIG.auth(); $('meNm').textContent = n || '나'; $('meSub').textContent = `${TIERS[ti][2]} ${TIERS[ti][1]} · ${REC.rp}점`;
+    $('opAva').textContent = rv[0]; $('opAva').style.setProperty('--ac', rv[2]); $('opNm').textContent = rv[1]; $('opSub').textContent = `정답률 ${Math.round(B.rival.acc * 100)}%`;
+    hp(); AIG.show('game'); bigText('FIGHT!'); setTimeout(nextQ, 900);
+  }
+  function hp() {
+    for (const [k, v] of [['me', B.me], ['op', B.op]]) { const i = $(k + 'Hp'); i.style.width = `${Math.max(0, v)}%`; i.className = v < 25 ? 'cr' : v < 50 ? 'lo' : ''; $(k + 'U').style.width = `${Math.max(0, v)}%`; }
+  }
+  function nextQ() {
+    if (!B.on) return;
+    if (B.q >= B.N || B.me <= 0 || B.op <= 0) return endBattle();
+    const w = B.pool[B.q % B.pool.length], rev = B.q % 2 === 1;
+    const others = shuffle(B.pool.filter((x) => x !== w)).slice(0, 3);
+    const opts = shuffle([w, ...others]);
+    B.cur = { w, rev, opts, ans: opts.indexOf(w) }; B.q++; B.locked = false; B.pendingNext = false;
+    $('qNo').textContent = `${B.q} / ${B.N}`; $('qCombo').textContent = B.combo >= 2 ? `🔥 ${B.combo} COMBO` : '';
+    $('qKind').textContent = rev ? '영어 단어 고르기' : '뜻 고르기';
+    const qw = $('qWord'); qw.textContent = rev ? w.m : w.w; qw.className = 'word' + (rev ? ' kr' : ''); $('sayBtn').style.display = rev ? 'none' : '';
+    $('choices').innerHTML = opts.map((o, i) => `<button class="ch${rev ? ' en' : ''}" data-i="${i}">${AIG.esc(rev ? o.w : o.m)}</button>`).join('');
+    if (!rev) speak(w.w);
+    B.T = Math.max(5, 8 - tierOf(REC.rp) * .35); B.t0 = performance.now();
+    const ai = B.rival; B.aiDone = false; B.aiAt = B.t0 + (ai.speed * (.6 + Math.random() * .8)) * 1000; B.aiPick = Math.random() < ai.acc ? B.cur.ans : [0, 1, 2, 3].filter((i) => i !== B.cur.ans)[Math.random() * 3 | 0];
+    cancelAnimationFrame(B.timer); B.lastTick = 0; tick();
+  }
+  function tick() {
+    const now = performance.now(), left = Math.max(0, B.T - (now - B.t0) / 1000);
+    $('tBar').style.width = `${left / B.T * 100}%`;
+    if (!B.locked && left < 3 && Math.ceil(left) !== B.lastTick) { B.lastTick = Math.ceil(left); sfx.tick(); }
+    if (!B.aiDone && now >= B.aiAt) { B.aiDone = true; aiAnswer(); }
+    if (!B.locked && left <= 0) { B.locked = true; playerAnswer(-1); }
+    if (B.on && (!B.locked || !B.aiDone)) B.timer = requestAnimationFrame(tick);
+  }
+  function aiAnswer() {
+    if (!B.on) return;
+    const btn = $('choices').children[B.aiPick]; if (btn) { const s = document.createElement('span'); s.className = 'ai'; s.textContent = B.rival.icon; btn.appendChild(s); }
+    if (B.aiPick === B.cur.ans) { const t = (B.aiAt - B.t0) / 1000, d = Math.round(8 + Math.max(0, 1 - t / B.T) * 10); attack('op', 'me', d); }
+    else if (B.locked) { /* 둘 다 끝 */ }
+    maybeNext();
+  }
+  function playerAnswer(i) {
+    const c = B.cur, t = (performance.now() - B.t0) / 1000, btns = [...$('choices').children];
+    btns.forEach((b, k) => { if (k === c.ans) b.classList.add('ok'); else if (k === i) b.classList.add('no'); else b.classList.add('dim'); });
+    if (i === c.ans) {
+      B.combo++; B.correct++; B.maxCombo = Math.max(B.maxCombo, B.combo); sfx.ok();
+      const sp = Math.max(0, 1 - t / B.T), d = Math.round((10 + sp * 12) * (1 + Math.min(4, B.combo - 1) * .15));
+      attack('me', 'op', d, sp > .75 ? '번개!' : B.combo >= 3 ? `${B.combo}콤보!` : '');
+    } else {
+      B.combo = 0; sfx.no(); B.wrong.push(c.w); if (i === -1) floatAt($('qWord'), '시간 초과!', '#ff7a6a');
+      if (navigator.vibrate) navigator.vibrate(80);
+    }
+    if (c.rev === false || i !== c.ans) speak(c.w.w);
+    // AI가 아직이면 바로 결정
+    if (!B.aiDone) { B.aiAt = Math.min(B.aiAt, performance.now() + 500); }
+    maybeNext();
+  }
+  function maybeNext() { if (B.on && B.locked && B.aiDone && !B.pendingNext) { B.pendingNext = true; setTimeout(nextQ, 1100); } }
+  function attack(from, to, d, label) {
+    const a = $(from + 'Ava'), b = $(to + 'Ava'), ar = $('arena').getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    a.classList.remove('atk'); void a.offsetWidth; a.classList.add('atk');
+    const s = document.createElement('div'); s.className = 'fx shot'; s.style.left = `${ra.left - ar.left + ra.width / 2 - 15}px`; s.style.top = `${ra.top - ar.top + ra.height / 2 - 15}px`; $('arena').appendChild(s);
+    requestAnimationFrame(() => requestAnimationFrame(() => { s.style.left = `${rb.left - ar.left + rb.width / 2 - 15}px`; s.style.top = `${rb.top - ar.top + rb.height / 2 - 15}px`; }));
+    setTimeout(() => {
+      s.remove(); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); sfx.hit();
+      if (to === 'op') B.op -= d; else B.me -= d; hp();
+      floatAt(b, `-${d}`, to === 'op' ? '#ffd54a' : '#ff6a5a');
+      if (label) bigText(label);
+      if (B.me <= 0 || B.op <= 0) { B.locked = true; B.aiDone = true; maybeNext(); }
+    }, 340);
+  }
+  function floatAt(el, txt, col) { const ar = $('arena').getBoundingClientRect(), r = el.getBoundingClientRect(), f = document.createElement('div'); f.className = 'fx dmg'; f.textContent = txt; f.style.color = col; f.style.left = `${r.left - ar.left + r.width / 2 - 30}px`; f.style.top = `${r.top - ar.top}px`; $('arena').appendChild(f); setTimeout(() => f.remove(), 1000); }
+  function bigText(t) { const f = document.createElement('div'); f.className = 'bigfx'; f.textContent = t; $('arena').appendChild(f); setTimeout(() => f.remove(), 1100); }
+  $('choices').addEventListener('click', (e) => { const b = e.target.closest('.ch'); if (!b || B.locked || !B.on) return; B.locked = true; AIG.ac(); playerAnswer(+b.dataset.i); });
+  $('sayBtn').onclick = () => { AIG.ac(); if (B.cur) speak(B.cur.w.w); };
+  function endBattle() {
+    if (!B.on) return; B.on = false; cancelAnimationFrame(B.timer); localStorage.removeItem(PEND);
+    const win = B.me > B.op || (B.me === B.op && B.correct >= B.N / 2), perfect = B.correct === B.q && B.q >= B.N;
+    const before = REC.rp, ti0 = tierOf(before);
+    if (win) { REC.wins++; REC.rp += 20 + (perfect ? 5 : 0); AIG.win(); } else { REC.losses++; REC.rp = Math.max(0, REC.rp - 10); AIG.lose(); }
+    REC.learned += B.correct; saveAll(); syncLobby();
+    const ti1 = tierOf(REC.rp);
+    $('endTitle').textContent = perfect ? 'PERFECT!' : win ? '승리!' : '패배…';
+    $('endInfo').innerHTML = `정답 ${B.correct} / ${B.q} · 최대 ${B.maxCombo}콤보 · <span style="color:#4a2ad8">${LVN[REC.lv]}</span>`;
+    const dv = REC.rp - before;
+    $('endChg').innerHTML = (dv > 0 ? `<span class="up">+${dv}점</span>` : dv < 0 ? `<span class="dn">${dv}점</span>` : '0점 아래로는 내려가지 않아요') + ` → ${TIERS[ti1][2]} ${TIERS[ti1][1]} ${REC.rp}점` + (ti1 > ti0 ? '<br><span class="up">🎉 티어 승급!</span>' : ti1 < ti0 ? '<br><span class="dn">강등…</span>' : '');
+    $('wrongList').innerHTML = B.wrong.length ? `<div style="border:0;font-weight:900;color:#1c1250">📒 오답 노트 (단어를 누르면 발음)</div>` + B.wrong.map((w) => `<div><b data-w="${AIG.esc(w.w)}">${AIG.esc(w.w)}</b><span>${AIG.esc(w.m)}</span></div>`).join('') : '<div style="border:0;justify-content:center">🌟 틀린 단어가 없어요!</div>';
+    $('endModal').classList.add('show');
+  }
+  $('wrongList').addEventListener('click', (e) => { const b = e.target.closest('b[data-w]'); if (b) speak(b.dataset.w); });
+
+  // ---------- 대기실 ----------
+  function syncLobby() {
+    const { t, n } = AIG.auth(), ti = tierOf(REC.rp), T = TIERS[ti], nx = TIERS[ti + 1];
+    $('myNick').textContent = t ? (n || '내 계정') : '손님';
+    $('myRec').textContent = `${REC.wins}승 ${REC.losses}패 · 맞힌 단어 ${REC.learned}개${t ? '' : ' · 로그인하면 저장돼요'}`;
+    const e = $('myEmb'); e.style.background = `radial-gradient(circle at 35% 25%, #fff8, transparent 55%), ${T[3]}`; e.innerHTML = `${T[2]}<b>${T[1]}</b>`;
+    $('myBar').style.width = nx ? `${(REC.rp - T[0]) / (nx[0] - T[0]) * 100}%` : '100%';
+    $('myNext').textContent = nx ? `${REC.rp}점 · ${nx[1]}까지 ${nx[0] - REC.rp}점` : `${REC.rp}점 · 최고 티어!`;
+    document.querySelectorAll('#lvSel button').forEach((b) => b.classList.toggle('on', b.dataset.lv === REC.lv));
+    const rv = RIVALS[Math.min(RIVALS.length - 1, ti)]; $('goSub').textContent = `${LVN[REC.lv]} 단어 · 라이벌 ${rv[0]} ${rv[1]}와 10문제 대결`;
+  }
+  $('lvSel').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; REC.lv = b.dataset.lv; AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); tone(700, .06, 'square', .08); };
+  $('goPlay').onclick = () => { AIG.ac(); startBattle(); };
+  $('againBtn').onclick = () => { $('endModal').classList.remove('show'); startBattle(); };
+  $('toLobbyBtn').onclick = () => { $('endModal').classList.remove('show'); AIG.show('lobby'); syncLobby(); };
+  const rankOpen = () => AIG.openRank({ gameId: GAME_ID, title: '단어 배틀 RANK', render: (p) => { const ti = tierOf(p.honorLevel || 0), T = TIERS[ti]; return { tier: `${T[2]} ${T[1]}`, tierBg: T[3], wl: `${p.honorLevel || 0}점 · ${p.wins || 0}승 ${p.gold || 0}패` }; } });
+  $('rankBtn').onclick = rankOpen; $('goRankList').onclick = rankOpen;
+  const shopOpen = () => AIG.openShop([{ label: '배틀 아레나', items: ARENAS, free: 'neon', get: () => REC.arena, set: (k) => { REC.arena = k; $('arena').dataset.th = k; saveAll(); },
+    preview: (k) => { const [c, g] = AIG.mk(200, 120); const cols = { neon: ['#7a5aff', '#0c0820'], space: ['#3a5aff', '#05051a'], castle: ['#8a6040', '#2a1808'], ocean: ['#6ae0ff', '#02203a'], sakura: ['#ffd8ec', '#5a1a4a'], gold: ['#fff2a8', '#2a1800'] }[k];
+      const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]); g.fillStyle = gr; g.fillRect(0, 0, 200, 120);
+      if (k === 'space') for (let i = 0; i < 40; i++) { g.fillStyle = '#fff'; g.fillRect(Math.random() * 200, Math.random() * 120, 1.5, 1.5); }
+      if (k === 'castle') { g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 120; y += 20) g.fillRect(0, y, 200, 2); }
+      if (k === 'sakura') for (let i = 0; i < 18; i++) { g.fillStyle = '#ffc0dc'; g.beginPath(); g.ellipse(Math.random() * 200, Math.random() * 120, 4, 2.5, Math.random() * 3, 0, 7); g.fill(); }
+      g.font = '34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🧑‍🎓', 50, 66); g.fillText('🤖', 150, 66); g.fillStyle = '#ffd54a'; g.font = "22px 'Russo One'"; g.fillText('VS', 100, 66); return c; } }]);
+  $('shopBtn').onclick = shopOpen; $('goShop2').onclick = shopOpen;
+  AIG.init({ beforeExit: () => { if (B.on) { if (!confirm('배틀 중에 나가면 패배로 기록돼요. 나갈까요?')) return false; B.on = false; localStorage.removeItem(PEND); REC.losses++; REC.rp = Math.max(0, REC.rp - 10); saveAll(); } return true; } });
+  if (AIG.ls(PEND)) { localStorage.removeItem(PEND); REC.losses++; REC.rp = Math.max(0, REC.rp - 10); AIG.lset(REC_KEY, JSON.stringify(REC)); setTimeout(() => toast('지난 배틀을 중간에 나가서 패배로 기록됐어요'), 600); }
+  if (!AIG.vip) REC.arena = 'neon';
+  (async () => { const d = await AIG.load(GAME_ID); if (d && d.saveData && typeof d.saveData.rp === 'number') { const s = d.saveData; if ((s.wins || 0) + (s.losses || 0) >= REC.wins + REC.losses) { Object.assign(REC, { rp: s.rp, wins: s.wins || 0, losses: s.losses || 0, learned: s.learned || 0 }); if (s.arena) REC.arena = s.arena; if (s.lv) REC.lv = s.lv; } }
+    if (!AIG.vip) REC.arena = 'neon'; AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); })();
+  syncLobby();
+  window.__T = { B, REC, startBattle, playerAnswer };
+})();
+</script>
+</body>
+</html>
