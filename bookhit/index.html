@@ -782,6 +782,7 @@
         }
       }
 
+      const COIN_TH = 4; // 동전 두께(쌓일 때 높이)
       class Coin {
         constructor(x, y, v, owner, face) {
           Object.assign(this, {
@@ -801,12 +802,31 @@
           else { this.vx = dx / dn * base * .3; this.vy = dy / dn * base * .3; }
           this.av = base * rnd(8, 11); this.moving = true;
         }
+        // 아래에 깔린 동전 위 높이 (동전 위에 올라타기)
+        ground(pz = this.z) {
+          let g = 0; this.lean = 0;
+          for (const o of G.coins) {
+            if (o === this || o.out) continue;
+            const d = Math.hypot(o.x - this.x, o.y - this.y), lim = o.r + this.r - 3;
+            if (d >= lim) continue;
+            if (o.z + COIN_TH > pz + 1.5) continue;           // 내 아래에 있는 동전만
+            const top = o.z + COIN_TH;
+            if (top > g) { g = top; this.lean = Math.max(0, Math.min(1, d / lim)); this.leanAng = Math.atan2(o.y - this.y, o.x - this.x); }
+          }
+          return g;
+        }
         update() {
-          if (!this.moving) return;
+          if (!this.moving) {
+            // 밑에 있던 동전이 빠져나가면 다시 떨어짐
+            if (this.z > 0 && this.ground() < this.z - .5) this.moving = true; else return;
+          }
+          const pz = this.z;
           this.x += this.vx; this.y += this.vy; this.z += this.vz; this.vz -= .48;
-          if (this.z > 0) { this.tilt += this.av; this.av *= .96; }
-          if (this.z <= 0) {
-            this.z = 0;
+          const gz = this.ground(pz);
+          this.g = gz;
+          if (this.z > gz) { this.tilt += this.av; this.av *= .96; }
+          if (this.z <= gz) {
+            this.z = gz;
             if (this.tilt > 0) { const n = this.tilt % 360; if (n >= 90 && n <= 270) { this.face = 1 - this.face; for (let i = 0; i < 7; i++) { const a = rnd(0, 6.283), s = rnd(1.5, 4); G.parts.push({ t: 'star', x: this.x, y: this.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 26, ml: 26, r: rnd(4, 8), c: ['#fff6c2', '#ffd45a', '#ffffff'][i % 3] }); } } this.tilt = 0; this.av = 0; }
             if (Math.abs(this.vz) > 1.2) { this.vz = -this.vz * .25; this.vx *= .6; this.vy *= .6; }
             else { this.vz = 0; this.vx *= .72; this.vy *= .72; if (Math.abs(this.vx) < .1 && Math.abs(this.vy) < .1) { this.vx = this.vy = 0; this.moving = false; } }
@@ -814,13 +834,17 @@
           if (!inBook(this.x, this.y)) this.out = true;
         }
         draw() {
-          const so = this.z * .35, sr = Math.max(8, this.r - this.z * .05);
-          const sa = Math.max(.12, .38 - this.z * .006);
+          const air = Math.max(0, this.z - (this.g || 0));
+          const so = air * .35 + (this.g ? 1.5 : 0), sr = Math.max(8, this.r - air * .05);
+          const sa = Math.max(.12, .38 - air * .006);
           ctx.fillStyle = `rgba(40,28,14,${sa * .5})`; ctx.beginPath(); ctx.ellipse(this.x + so + 1, this.y + so + 4, sr + 3, sr * .9 + 3, 0, 0, 7); ctx.fill();
           ctx.fillStyle = `rgba(40,28,14,${sa})`; ctx.beginPath(); ctx.ellipse(this.x + so, this.y + so + 3, sr, sr * .88, 0, 0, 7); ctx.fill();
-          const n = this.tilt % 360, air = this.tilt > 0, flip = air && n >= 90 && n <= 270;
+          const n = this.tilt % 360, flying = this.tilt > 0, flip = flying && n >= 90 && n <= 270;
           const df = flip ? 1 - this.face : this.face;
-          drawCoin(this.x, this.y - this.z * 1.1, this.r * (1 + this.z * .01), this.v, df, Math.max(.16, Math.abs(Math.cos(n * Math.PI / 180))), this.year);
+          let sy = Math.max(.16, Math.abs(Math.cos(n * Math.PI / 180)));
+          // 다른 동전에 걸쳐 있으면 살짝 기울어져 보이게
+          if (!flying && this.g > 0 && this.lean > .25) sy = Math.min(sy, 1 - this.lean * .16);
+          drawCoin(this.x, this.y - this.z * 1.1, this.r * (1 + air * .01), this.v, df, sy, this.year);
         }
       }
 
@@ -1561,7 +1585,9 @@
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.strokeStyle = s ? '#fff' : c; ctx.lineWidth = s ? 2.5 : 2; ctx.stroke();
           T(String(b.l), b.x, b.y + 1, s ? 16 : 14, s ? '#fff' : c);
         });
-        G.coins.forEach((c, i) => { c.draw(); if (G.state === 'SETUP' && i === 0 && !isAI()) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 4, 0, 7); ctx.strokeStyle = '#ffbe00'; ctx.lineWidth = 2; ctx.stroke(); } });
+        // 아래 동전 → 위 동전 순서로 그리기 (올라탄 동전이 위에 보이게)
+        [...G.coins].sort((a, b) => (a.z - b.z) || (a.y - b.y)).forEach(c => c.draw());
+        if (G.state === 'SETUP' && G.coins.length && !isAI()) { const c = G.coins[0]; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 4, 0, 7); ctx.strokeStyle = '#ffbe00'; ctx.lineWidth = 2; ctx.stroke(); }
         drawParts();
         if (G.state === 'READY' || G.state === 'MOVING') {
           let hx = G.hand[0], hy = G.hand[1]; const sl = G.anim > 0;
