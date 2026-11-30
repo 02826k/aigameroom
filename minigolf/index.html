@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#2a7a3a" />
+<title>미니골프 — 9홀 챌린지</title>
+<link rel="icon" type="image/png" href="./icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: radial-gradient(ellipse at 50% -20%, #d8f8b0, transparent 55%), linear-gradient(#4aa85a, #14502a); --hd1: #2a7a3a; --hd2: #14502a; --hdt: #fff; --acc: #ffd54a; --glow: rgba(255,230,120,.5);
+    --panel: linear-gradient(#fbfff4, #e8f4d8); --pb: #9ac87a; --ps: #3a7a2a; --pt: #14301a; --m1: #ff7a3a; --m2: #c8401a; --b1: #3a8a4a; --b2: #1a5a2a; --herot: #fff; --rt: #eaffe0; --tfont: 'Jua', 'Noto Sans KR', sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; color: var(--ink, #2b1d14); min-height: 100vh; overflow-x: hidden; background: var(--bg); }
+  button { font-family: inherit; cursor: pointer; border: 0; }
+  .ttl { font-family: var(--tfont, 'Noto Serif KR', serif); }
+  header { position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--hd1), var(--hd2)); color: var(--hdt, #f6e7c8); box-shadow: 0 3px 12px rgba(0,0,0,.4); border-bottom: 2px solid var(--acc); }
+  .hbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: 1120px; margin: 0 auto; }
+  .hbar h1 { margin: 0; font-size: 26px; line-height: 1; letter-spacing: 1px; white-space: nowrap; font-weight: 900; }
+  .hbar h1 small { font-size: 11px; opacity: .75; margin-left: 5px; font-weight: 700; letter-spacing: 0; }
+  .sp { flex: 1; }
+  .hbtn { background: rgba(255,255,255,.12); color: inherit; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .hbtn.vip { background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; border-color: #ffe9a8; font-weight: 900; box-shadow: 0 0 10px rgba(255,200,60,.45); }
+  .hbtn:active, .btn:active { transform: scale(.96); }
+
+  .view { display: none; }
+  .view.on { display: block; }
+  .lobby { max-width: 720px; margin: 0 auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .hero { text-align: center; color: var(--herot, #fff); padding: 6px 0 2px; }
+  .hero h2 { margin: 0; font-size: 44px; line-height: 1.05; text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 22px var(--glow, rgba(255,200,80,.35)); }
+  .hero p { margin: 4px 0 0; font-size: 13px; font-weight: 700; opacity: .85; }
+  .panel { background: var(--panel); border: 2px solid var(--pb); border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 0 var(--ps), 0 10px 24px rgba(0,0,0,.3); color: var(--pt, #2b1d14); }
+  .prof { display: flex; gap: 14px; align-items: center; }
+  .badge { flex: none; width: 86px; height: 86px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 2px 2px rgba(0,0,0,.35); box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 4px 10px rgba(0,0,0,.25); }
+  .badge b { font-size: 24px; line-height: 1; font-weight: 900; }
+  .badge small { font-size: 10px; font-weight: 900; margin-top: 4px; opacity: .95; }
+  .pinfo { flex: 1; min-width: 0; }
+  .pinfo .nick { font-size: 19px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pinfo .rec { font-size: 13px; font-weight: 700; opacity: .85; margin: 3px 0 7px; }
+  .bar { height: 13px; border-radius: 999px; background: rgba(0,0,0,.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f3c34e, #e08a1c); border-radius: 999px; transition: width .6s; }
+  .bartxt { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: .8; margin-top: 3px; }
+  .lbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { padding: 15px 10px; border-radius: 14px; font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(var(--b1, #5a3a22), var(--b2, #36210f)); border: 2px solid rgba(255,255,255,.35); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 16px rgba(0,0,0,.25); }
+  .btn small { display: block; font-size: 11px; font-weight: 700; opacity: .88; margin-top: 3px; }
+  .btn.big { grid-column: span 2; font-size: 26px; background: linear-gradient(var(--m1), var(--m2)); border-color: var(--acc); }
+  .btn.big small { font-size: 12px; }
+  .btn.gold { grid-column: span 2; background: linear-gradient(135deg, #f1cd62, #a6720f); color: #2a1700; }
+  details.rules { color: var(--rt, #f3e2bf); font-size: 12px; line-height: 1.7; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 9px 12px; }
+  details.rules summary { cursor: pointer; font-weight: 900; }
+
+  .stage { max-width: 1120px; margin: 0 auto; padding: 10px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .side { width: min(600px, calc(100vw - 20px)); max-width: 330px; flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; }
+  .pbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.16); color: var(--hdt, #f3e2bf); }
+  .pbar.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--glow, rgba(255,200,80,.35)); }
+  .pbar .nm { font-weight: 900; font-size: 14px; white-space: nowrap; }
+  .pbar .sc { font-size: 12px; font-weight: 700; opacity: .85; }
+  .pbar .rgt { margin-left: auto; font-weight: 900; font-size: 13px; }
+  .think { font-size: 11px; font-weight: 900; color: var(--acc); display: none; }
+  .pbar.thinking .think { display: inline; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .msg { font-weight: 900; font-size: 15px; min-height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; }
+  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .btns button { padding: 10px 2px; border-radius: 10px; font-weight: 900; font-size: 13px; background: rgba(255,255,255,.75); color: var(--pt, #3a2210); border: 2px solid var(--pb); box-shadow: 0 2px 0 var(--ps); }
+  .btns button:disabled { opacity: .4; }
+  .btns .red { background: #b3261e; color: #fff; border-color: #7a160f; }
+
+  .modal { position: fixed; inset: 0; background: rgba(10,5,2,.7); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; overflow-y: auto; }
+  .modal.show { display: flex; }
+  .mbox { width: min(430px, 100%); background: var(--panel); border: 3px solid var(--acc); border-radius: 18px; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.5); margin: auto; position: relative; color: var(--pt, #2b1d14); }
+  .mbox h2 { margin: 0 0 10px; text-align: center; font-size: 34px; line-height: 1.1; }
+  .xbtn { position: absolute; right: 10px; top: 8px; background: none; font-size: 20px; font-weight: 900; color: inherit; padding: 4px 8px; opacity: .7; }
+  .lb { font-size: 12px; font-weight: 900; opacity: .8; margin: 10px 0 5px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 72px; padding: 10px 4px; border-radius: 10px; font-weight: 900; font-size: 13px; background: rgba(255,255,255,.8); color: var(--pt, #3a2210); border: 2px solid var(--pb); }
+  .seg button.on { background: var(--m2); color: #fff; border-color: var(--acc); }
+  .seg button small { display: block; font-size: 10px; opacity: .8; font-weight: 700; }
+  .start { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; font-size: 22px; font-weight: 900; color: #fff; background: linear-gradient(var(--m1), var(--m2)); border: 2px solid var(--acc); box-shadow: 0 4px 0 rgba(0,0,0,.35); letter-spacing: 1px; }
+  .endT { font-size: 58px !important; }
+  .rchg { text-align: center; font-weight: 900; margin-top: 6px; line-height: 1.6; }
+  .up { color: #16803c; } .dn { color: #b3261e; }
+
+  .rlist { max-height: 56vh; overflow-y: auto; border-radius: 12px; background: rgba(255,255,255,.4); }
+  .rrow { display: grid; grid-template-columns: 32px 1fr 70px 78px; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,.08); font-size: 13px; font-weight: 700; }
+  .rrow.me { background: rgba(255,210,90,.4); }
+  .rrow .no { font-weight: 900; font-size: 16px; text-align: center; opacity: .8; }
+  .rrow .no.t1 { color: #c48a06; opacity: 1; } .rrow .no.t2 { color: #7a8698; opacity: 1; } .rrow .no.t3 { color: #a0561e; opacity: 1; }
+  .rrow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rrow .tier { font-size: 12px; font-weight: 900; text-align: center; border-radius: 8px; padding: 3px 0; color: #fff; }
+  .rrow .wl { font-size: 11px; text-align: right; opacity: .85; }
+  .rme { margin-top: 8px; font-size: 13px; font-weight: 900; text-align: center; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 900; background: rgba(255,255,255,.8); color: var(--pt, #3a2210); border: 2px solid var(--pb); }
+  .tabs button.on { background: var(--m2); color: #fff; border-color: var(--acc); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 58vh; overflow-y: auto; padding: 2px; }
+  .item { background: rgba(255,255,255,.75); border: 2px solid var(--pb); border-radius: 14px; padding: 6px; text-align: center; cursor: pointer; position: relative; }
+  .item.on { border-color: var(--m2); box-shadow: 0 0 0 3px var(--glow, rgba(255,200,80,.4)); }
+  .item canvas { width: 100%; display: block; border-radius: 10px; }
+  .item .t { font-weight: 900; font-size: 13px; margin-top: 4px; }
+  .item .s { font-size: 11px; font-weight: 700; opacity: .7; }
+  .item .tag { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; }
+  .item .tag.free { background: #e4e0d8; color: #555; }
+  .item .use { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--m2); color: #fff; }
+  .vipnote { text-align: center; font-size: 12px; font-weight: 700; margin-top: 8px; }
+  .vipnote button { margin-top: 6px; padding: 9px 18px; border-radius: 10px; font-weight: 900; background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; border: 2px solid #a6720f; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(15,8,3,.92); color: #fbefd5; padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; z-index: 80; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  canvas.game { display: block; touch-action: none; }
+  @media (max-width: 700px) {
+    .hbar h1 { font-size: 21px; } .hbar h1 small { display: none; }
+    .hbtn { padding: 6px 7px; font-size: 11px; }
+    .side { max-width: none; }
+    .hero h2 { font-size: 34px; }
+    .badge { width: 74px; height: 74px; } .badge b { font-size: 20px; }
+    .stage { padding: 8px; gap: 10px; }
+  }
+
+  .mwrap { height: min(calc(100vh - 70px), calc((100vw - 16px) * 720 / 400)); aspect-ratio: 400 / 720; max-width: calc(100vw - 16px); }
+  .mwrap canvas { width: 100%; height: 100%; border-radius: 16px; box-shadow: 0 14px 30px rgba(0,0,0,.4); touch-action: none; }
+  .hero h2 { font-size: 50px; }
+  .card { width: 100%; border-collapse: collapse; font: 800 13px 'Noto Sans KR'; margin: 8px 0; }
+  .card td, .card th { border: 1px solid var(--pb); padding: 4px 2px; text-align: center; } .card th { background: rgba(0,0,0,.06); }
+  .card .u { color: #c8401a; } .card .dn { color: #1a7a3a; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <button class="hbtn" id="exitBtn">◀ 나가기</button>
+    <h1 class="ttl">미니골프<small>9 HOLES</small></h1>
+    <div class="sp"></div>
+    <button class="hbtn vip" id="shopBtn">👑 VIP상점</button>
+    <button class="hbtn" id="rankBtn">🏆 RANK</button>
+    <button class="hbtn" id="fsBtn">⛶</button>
+    <button class="hbtn" id="soundBtn">🔊</button>
+    <button class="hbtn" id="authBtn">로그인</button>
+  </div>
+</header>
+<section class="view on" id="lobby"><div class="lobby">
+  <div class="hero"><h2 class="ttl">⛳ 미니골프</h2><p>풍차, 연못, 범퍼를 피해서 홀컵에 쏙! 9홀 최저타 도전</p></div>
+  <div class="panel prof">
+    <div class="badge" style="background:linear-gradient(160deg,#ff7a3a,#c8401a)"><b id="myBest">-</b><small>최저타</small></div>
+    <div class="pinfo"><div class="nick" id="myNick">손님</div><div class="rec" id="myRec"></div></div>
+  </div>
+  <div class="lbtns">
+    <button class="btn big ttl" id="goPlay">티샷!<small>9홀 · 파 26 · 홀인원 노려보기</small></button>
+    <button class="btn" id="goRankList">🏆 RANK<small>최저타 순위</small></button>
+    <button class="btn" id="goShop2" style="background:linear-gradient(135deg,#f1cd62,#a6720f);color:#2a1700">👑 VIP 상점<small>사막·설원·네온·캔디 코스 & 공</small></button>
+  </div>
+  <details class="rules"><summary>ⓘ 하는 법</summary>
+    공 근처를 누르고 <b>뒤로 당겼다 놓으면</b> 샷 (새총처럼) · 당긴 길이 = 힘 · 점선이 예상 방향<br>
+    💧 물에 빠지면 1타 벌타 + 원래 자리 · 🏖️ 모래는 공이 확 느려져요 · 홀당 최대 8타
+  </details>
+</div></section>
+
+<section class="view" id="game"><div class="stage" style="align-items:center;padding:6px"><div class="mwrap"><canvas class="game" id="cv" width="400" height="720"></canvas></div></div></section>
+
+<div class="modal" id="endModal" data-lock="1"><div class="mbox" style="text-align:center"><h2 class="ttl endT" id="endTitle">라운드 종료</h2><div class="ttl" id="endScore" style="font-size:54px;color:#c8401a;line-height:1"></div><table class="card" id="endCard"></table><div class="rchg" id="endBest"></div><button class="start ttl" id="againBtn">다시 라운드!</button><button class="start" id="toLobbyBtn" style="background:linear-gradient(#5a7a5a,#2a4a2a);margin-top:8px;font-size:16px">대기실</button></div></div>
+<div class="modal" id="rankModal"><div class="mbox"><button class="xbtn" data-close="rankModal">✕</button><h2 class="ttl" id="rankTitle">RANK</h2><div class="rlist" id="rankList"></div><div class="rme" id="rankMe"></div></div></div>
+<div class="modal" id="shopModal"><div class="mbox" style="width:min(480px,100%)"><button class="xbtn" data-close="shopModal">✕</button><h2 class="ttl">👑 VIP 상점</h2><div class="tabs" id="shopTabs"></div><div class="grid" id="shopGrid"></div><div class="vipnote" id="vipNote"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== AI게임장 공통 (로그인 · 저장 · 랭킹 · VIP 상점 · 전체화면 · 소리) =====
+const AIG = (() => {
+  const API = 'https://02826k.duckdns.org', LOBBY = 'https://02826k.github.io/aigameroom/';
+  const TOKEN_KEYS = ['aigameroom_jwt_token', 'hero_clicker_jwt_token', 'abuse_jwt_token', 'sky2026_jwt_token'];
+  const NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'], VIP_KEY = 'hero_clicker_is_vip';
+  const $ = (id) => document.getElementById(id);
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lset = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const auth = () => { let t = null, n = null; for (const k of TOKEN_KEYS) if (!t) t = ls(k); for (const k of NICK_KEYS) if (!n) n = ls(k); return { t, n }; };
+  let vip = ls(VIP_KEY) === 'true';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  async function load(gameId) {
+    const { t } = auth(); if (!t) return null;
+    try {
+      const r = await fetch(`${API}/api/load?gameId=${gameId}`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return null;
+      const d = await r.json(); vip = Boolean(d.isVip); lset(VIP_KEY, String(vip));
+      if (d.nickname) for (const k of NICK_KEYS) lset(k, d.nickname);
+      return d;
+    } catch (e) { return null; }
+  }
+  async function save(gameId, score, saveData) {
+    const { t } = auth(); if (!t) return;
+    try { await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId, score: Math.round(score) || 0, saveData }), keepalive: true }); } catch (e) {}
+  }
+  // 로컬 기록 + 서버 동기화 (games 수가 많은 쪽을 믿음)
+  function store(key, defaults) {
+    let rec = Object.assign({}, defaults); try { rec = Object.assign(rec, JSON.parse(ls(key) || '{}')); } catch (e) {}
+    return rec;
+  }
+
+  let toastT = 0;
+  function toast(m) { const el = $('toast'); if (!el) return; el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2300); }
+
+  // ---------- 소리 ----------
+  let AC = null, soundOn = ls('aig_sound') !== 'off';
+  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
+  function noise(dur, freq, q, vol, when = 0, type = 'bandpass') {
+    const a = ac(); if (!a || !soundOn) return; const t = a.currentTime + when, n = Math.max(1, Math.floor(a.sampleRate * dur)), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = a.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+  }
+  function tone(freq, dur, type = 'sine', vol = .1, when = 0, slide = 0) {
+    const a = ac(); if (!a || !soundOn) return; const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  const chime = (notes, vol = .12, step = .1) => notes.forEach((f, i) => tone(f, .5, 'triangle', vol, i * step));
+  const win = () => chime([523, 659, 784, 1046], .14), lose = () => chime([392, 330, 262], .12, .16);
+  function setSound(on) { soundOn = on; lset('aig_sound', on ? 'on' : 'off'); const b = $('soundBtn'); if (b) b.textContent = on ? '🔊' : '🔇'; }
+
+  // ---------- 고해상도 캔버스 ----------
+  function hidpi(cv, W, H) {
+    const r = cv.getBoundingClientRect(); if (!r.width) return cv._dpr || 1;
+    const d = Math.min(3, Math.max(1, r.width / W * (window.devicePixelRatio || 1)));
+    if (!cv._dpr || Math.abs(d - cv._dpr) > .05 || cv.width !== Math.round(W * d)) { cv._dpr = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv._changed = true; }
+    return cv._dpr;
+  }
+  function mk(w, h, d = 2) { const c = document.createElement('canvas'); c.width = Math.round(w * d); c.height = Math.round(h * d); const g = c.getContext('2d'); g.scale(d, d); return [c, g]; }
+  const toLocal = (cv, e, W, H) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+
+  // ---------- 급수·단수 (18급 → 9단, 100점마다 승급) ----------
+  const MAX_LV = 26;
+  const lvOf = (rp) => Math.min(MAX_LV, Math.floor(Math.max(0, rp) / 100));
+  const lvName = (lv) => lv < 18 ? `${18 - lv}급` : `${lv - 17}단`;
+  const tierColor = (lv) => lv < 9 ? ['#a7774a', '#6e4a28'] : lv < 18 ? ['#6f8fb5', '#3a5578'] : lv < 22 ? ['#e8b33a', '#a8740e'] : ['#c43b6c', '#6b1a8a'];
+
+  // ---------- 랭킹 모달 ----------
+  // opts: { gameId, title, render(p) -> {tier, tierBg, wl}, sort(a,b) }
+  async function openRank(opts) {
+    const m = $('rankModal'); m.classList.add('show');
+    $('rankTitle').textContent = opts.title || 'RANK';
+    $('rankList').innerHTML = '<div style="padding:16px;text-align:center">불러오는 중…</div>'; $('rankMe').textContent = '';
+    const { t } = auth();
+    try {
+      const r = await fetch(`${API}/api/ranking?gameId=${opts.gameId}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} }); const d = await r.json();
+      const list = (d.rankings || []).slice().sort(opts.sort || ((a, b) => (b.honorLevel || 0) - (a.honorLevel || 0) || (b.wins || 0) - (a.wins || 0)));
+      list.forEach((p, i) => { p.rank = i + 1; });
+      $('rankList').innerHTML = list.length ? list.map((p) => { const v = opts.render(p); return `<div class="rrow ${p.isMe ? 'me' : ''}"><div class="no ${p.rank <= 3 ? 't' + p.rank : ''}">${p.rank}</div><div class="nm">${esc(p.maskedName)}${p.isMe ? ' (나)' : ''}</div><div class="tier" style="background:${v.tierBg}">${v.tier}</div><div class="wl">${v.wl}</div></div>`; }).join('') : '<div style="padding:16px;text-align:center">아직 기록이 없어요. 첫 랭커가 되어보세요!</div>';
+      const me = list.find((p) => p.isMe);
+      $('rankMe').textContent = d.myRank ? `내 순위: ${me ? me.rank : d.myRank.rank}위 / ${d.totalPlayers}명` : (t ? '게임을 하면 순위에 올라가요' : '로그인하면 순위에 올라가요');
+    } catch (e) { $('rankList').innerHTML = '<div style="padding:16px;text-align:center">순위를 불러오지 못했어요</div>'; }
+  }
+
+  // ---------- VIP 상점 ----------
+  // tabs: [{ key, label, items: {k:{name,sub}}, free: 'k', preview(k)->canvas, get(), set(k) }]
+  let SHOP = null, shopTab = 0;
+  function openShop(tabs) { SHOP = tabs; shopTab = 0; $('shopModal').classList.add('show'); renderShop(); }
+  function renderShop() {
+    const T = SHOP[shopTab];
+    $('shopTabs').innerHTML = SHOP.map((x, i) => `<button data-i="${i}" class="${i === shopTab ? 'on' : ''}">${x.label}</button>`).join('');
+    $('shopTabs').style.display = SHOP.length > 1 ? '' : 'none';
+    const grid = $('shopGrid'); grid.innerHTML = ''; const cur = T.get();
+    for (const k of Object.keys(T.items)) {
+      const free = k === T.free, d = document.createElement('div'); d.className = 'item' + (k === cur ? ' on' : ''); d.dataset.k = k;
+      d.innerHTML = `<span class="tag ${free ? 'free' : ''}">${free ? '기본' : (vip ? '👑 VIP' : '🔒 VIP')}</span>${k === cur ? '<span class="use">사용 중</span>' : ''}`;
+      d.appendChild(T.preview(k)); d.insertAdjacentHTML('beforeend', `<div class="t">${T.items[k].name}</div><div class="s">${T.items[k].sub || ''}</div>`); grid.appendChild(d);
+    }
+    $('vipNote').innerHTML = vip ? '👑 VIP 회원은 모든 스킨을 자유롭게 쓸 수 있어요' : 'VIP 회원은 모든 고급 스킨을 쓸 수 있어요<br><button id="vipJoin">👑 VIP 가입하기</button>';
+    const j = $('vipJoin'); if (j) j.onclick = () => { location.href = `${LOBBY}?auth=vip&returnTo=${encodeURIComponent(location.href)}`; };
+  }
+
+  // ---------- 공통 바인딩 ----------
+  function init(o = {}) {
+    const by = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+    by('soundBtn', () => setSound(!soundOn)); setSound(soundOn);
+    by('exitBtn', () => { if (o.beforeExit && o.beforeExit() === false) return; location.href = LOBBY; });
+    by('authBtn', () => { const { t } = auth(); if (t) { toast('AI게임장 메인에서 계정을 관리할 수 있어요'); return; } location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`; });
+    document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => $(b.dataset.close).classList.remove('show')));
+    document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m && !m.dataset.lock) m.classList.remove('show'); }));
+    const tabs = $('shopTabs'); if (tabs) tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; shopTab = +b.dataset.i; renderShop(); });
+    const grid = $('shopGrid'); if (grid) grid.addEventListener('click', (e) => {
+      const it = e.target.closest('.item'); if (!it || !SHOP) return; const T = SHOP[shopTab], k = it.dataset.k;
+      if (k !== T.free && !vip) { toast('👑 VIP 전용이에요! VIP 가입 후 사용할 수 있어요'); return; }
+      T.set(k); tone(1800, .05, 'triangle', .08); renderShop(); toast(`${T.items[k].name} 적용!`);
+    });
+    syncAuth();
+    window.addEventListener('focus', syncAuth);
+    initFullscreen();
+    document.addEventListener('pointerdown', () => ac(), { once: true });
+  }
+  function syncAuth() { const { t, n } = auth(); const b = $('authBtn'); if (b) b.textContent = t ? `👤 ${n || '내 계정'}` : '로그인'; }
+  function initFullscreen() {
+    const btn = $('fsBtn'); if (!btn) return; const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const inApp = !!(window.AndroidBilling || window.AndroidTTS) || /; wv\)/.test(navigator.userAgent) || navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
+    if (!req || inApp) { btn.style.display = 'none'; return; }
+    const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const upd = () => { btn.textContent = isFs() ? '⤡' : '⛶'; setTimeout(() => window.dispatchEvent(new Event('resize')), 60); };
+    btn.addEventListener('click', () => { try { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } } catch (e) {} });
+    document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd); upd();
+  }
+  function show(id) { document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === id)); window.scrollTo(0, 0); window.dispatchEvent(new Event('resize')); }
+
+  return { API, LOBBY, $, ls, lset, auth, get vip() { return vip; }, set vip(v) { vip = v; }, esc, load, save, store, toast, ac, noise, tone, chime, win, lose, get soundOn() { return soundOn; }, hidpi, mk, toLocal, MAX_LV, lvOf, lvName, tierColor, openRank, openShop, init, show, syncAuth };
+})();
+
+(() => {
+  const { $, toast, tone, noise } = AIG;
+  const GAME_ID = 'minigolf_v1', REC_KEY = 'minigolf_record_v1';
+  const REC = AIG.store(REC_KEY, { best: 0, games: 0, aces: 0, course: 'green', ball: 'white' });
+  const saveAll = () => { AIG.lset(REC_KEY, JSON.stringify(REC)); const h = REC.best ? 200 - REC.best : 0; AIG.save(GAME_ID, h, { ...REC, honorLevel: h }); };
+  const COURSES = { green: { name: '그린 파크', sub: '기본', g: ['#5ac85a', '#3a9a3a'], rail: ['#b07a4a', '#6a4a2a'], out: '#2a6a3a' }, desert: { name: '사막 오아시스', sub: '모래 언덕', g: ['#e8c878', '#c8a050'], rail: ['#8a5a2a', '#5a3a1a'], out: '#d8a860' }, snow: { name: '설원 코스', sub: '눈꽃 그린', g: ['#e8f4ff', '#c0d8f0'], rail: ['#5a7aa8', '#2a4a7a'], out: '#a8c0e0' }, neon: { name: '네온 나이트', sub: '야광 골프', g: ['#2a1a5a', '#140a30'], rail: ['#ff3ab0', '#a01a7a'], out: '#0a0418', glow: 1 }, candy: { name: '캔디 랜드', sub: '달콤 코스', g: ['#ffc0e0', '#ff90c8'], rail: ['#ffffff', '#e0e0ff'], out: '#a8e8ff', candy: 1 } };
+  const BALLS = { white: { name: '화이트', sub: '기본', c: ['#fff', '#d8d8d8'] }, orange: { name: '형광 오렌지', sub: '잘 보여요', c: ['#ffd0a0', '#ff6a1a'] }, pink: { name: '핑크', sub: '러블리', c: ['#ffe0f0', '#ff5aa8'] }, gold: { name: '골드', sub: '챔피언', c: ['#fff6b0', '#e0a820'] }, rainbow: { name: '무지개', sub: '반짝반짝', c: ['#fff', '#8a5aff'], rb: 1 } };
+  // ---------- 코스 ----------
+  const R = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const HOLES = [
+    { par: 2, poly: R(120, 90, 160, 560), tee: [200, 590], cup: [200, 150] },
+    { par: 2, poly: R(80, 90, 240, 560), tee: [200, 590], cup: [200, 150], blocks: [[160, 340, 80, 36]] },
+    { par: 3, poly: [[60, 650], [180, 650], [180, 240], [340, 240], [340, 90], [60, 90]], tee: [120, 600], cup: [290, 160] },
+    { par: 3, poly: R(70, 90, 260, 560), tee: [200, 600], cup: [140, 150], water: [[70, 320, 190, 80]], sand: [[200, 170, 90, 56]] },
+    { par: 3, poly: R(110, 90, 180, 560), tee: [200, 600], cup: [200, 140], blocks: [[110, 360, 52, 22], [238, 360, 52, 22]], mill: [200, 371, 74, 1.6] },
+    { par: 3, poly: R(60, 90, 280, 560), tee: [200, 600], cup: [200, 140], bump: [[130, 300, 24], [270, 300, 24], [200, 400, 24], [200, 220, 20], [110, 470, 16], [290, 470, 16]] },
+    { par: 3, poly: R(60, 90, 280, 560), tee: [300, 600], cup: [100, 140], blocks: [[60, 250, 210, 24], [130, 440, 210, 24]] },
+    { par: 3, poly: R(60, 90, 280, 560), tee: [200, 600], cup: [200, 140], water: [[60, 210, 118, 100], [222, 210, 118, 100]], sand: [[150, 420, 100, 50]] },
+    { par: 4, poly: R(60, 90, 280, 560), tee: [200, 610], cup: [200, 140], mill: [200, 270, 90, 2.2], sand: [[110, 400, 180, 46]], bump: [[100, 520, 18], [300, 520, 18]], water: [[60, 330, 60, 60], [280, 330, 60, 60]] }
+  ];
+  const PAR = HOLES.reduce((s, h) => s + h.par, 0);
+  const BR = 8, CUPR = 12;
+  const G = { over: true, hole: 0, strokes: [], cur: 0, ball: null, last: null, drag: null, phase: 'idle', segs: [], t: 0, pops: [], sinkT: 0, trail: [] };
+  function segsOf(h) { const s = []; const add = (P) => P.forEach((p, i) => s.push([p, P[(i + 1) % P.length]])); add(h.poly); (h.blocks || []).forEach((b) => add(R(...b))); return s; }
+  function newGame() { Object.assign(G, { over: false, hole: 0, strokes: [], pops: [] }); startHole(); AIG.show('game'); }
+  function startHole() { const h = HOLES[G.hole]; G.segs = segsOf(h); G.cur = 0; G.ball = { x: h.tee[0], y: h.tee[1], vx: 0, vy: 0, sunk: false, sc: 1 }; G.last = [h.tee[0], h.tee[1]]; G.phase = 'aim'; G.trail = []; BG = null; pop(`${G.hole + 1}번 홀 · 파 ${h.par}`, '#fff', 1); }
+  const inR = (x, y, [rx, ry, rw, rh]) => x > rx && x < rx + rw && y > ry && y < ry + rh;
+  function millSeg(h, t) { const [x, y, L, sp] = h.mill, a = t * sp; return [[x - Math.cos(a) * L, y - Math.sin(a) * L], [x + Math.cos(a) * L, y + Math.sin(a) * L], a]; }
+  function collideSeg(b, a, c, vel) {
+    const ex = c[0] - a[0], ey = c[1] - a[1], L2 = ex * ex + ey * ey; let u = ((b.x - a[0]) * ex + (b.y - a[1]) * ey) / L2; u = Math.max(0, Math.min(1, u));
+    const px = a[0] + ex * u, py = a[1] + ey * u, dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
+    if (d >= BR || d === 0) return false; const nx = dx / d, ny = dy / d; b.x = px + nx * BR; b.y = py + ny * BR;
+    let rvx = b.vx - (vel ? vel[0] : 0), rvy = b.vy - (vel ? vel[1] : 0); const vn = rvx * nx + rvy * ny;
+    if (vn < 0) { rvx -= 1.78 * vn * nx; rvy -= 1.78 * vn * ny; b.vx = rvx + (vel ? vel[0] : 0); b.vy = rvy + (vel ? vel[1] : 0); if (Math.abs(vn) > 40) { noise(.04, 1200, 2, Math.min(.5, Math.abs(vn) / 900)); tone(500, .03, 'square', .03); } }
+    return true;
+  }
+  function step(dt) {
+    const b = G.ball, h = HOLES[G.hole]; if (b.sunk) return;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    const sp = Math.hypot(b.vx, b.vy), sand = (h.sand || []).some((r) => inR(b.x, b.y, r)), dec = (sand ? 620 : 150) * dt;
+    if (sp <= dec) { b.vx = 0; b.vy = 0; } else { b.vx -= b.vx / sp * dec; b.vy -= b.vy / sp * dec; }
+    for (const [a, c] of G.segs) collideSeg(b, a, c);
+    if (h.mill) { const [a, c, ang] = millSeg(h, G.t); const mx = (b.x - h.mill[0]), my = (b.y - h.mill[1]); collideSeg(b, a, c, [-my * h.mill[3], mx * h.mill[3]]); }
+    for (const [x, y, r] of h.bump || []) { const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy); if (d < r + BR) { const nx = dx / d, ny = dy / d; b.x = x + nx * (r + BR); b.y = y + ny * (r + BR); const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2.3 * vn * nx; b.vy -= 2.3 * vn * ny; tone(880, .08, 'triangle', .15); tone(1320, .06, 'sine', .1, .03); G.bumpFx = { x, y, t: performance.now() }; } } }
+    if ((h.water || []).some((r) => inR(b.x, b.y, r))) { noise(.4, 600, 1, .5); tone(300, .3, 'sine', .15, 0, .4); pop('풍덩! +1벌타', '#7ad8ff'); G.cur++; b.x = G.last[0]; b.y = G.last[1]; b.vx = b.vy = 0; }
+    const dx = h.cup[0] - b.x, dy = h.cup[1] - b.y, d = Math.hypot(dx, dy), v = Math.hypot(b.vx, b.vy);
+    if (d < CUPR) { if (v < 430) { b.sunk = true; b.vx = b.vy = 0; sink(); } else { b.vx += dx * 4; b.vy += dy * 4; } }
+    else if (d < CUPR + 10 && v < 120) { b.vx += dx / d * 140 * dt; b.vy += dy / d * 140 * dt; }
+  }
+  function sink() {
+    const h = HOLES[G.hole], n = G.cur, diff = n - h.par; G.strokes.push(n); G.sinkT = performance.now(); G.phase = 'sink';
+    tone(400, .1, 'sine', .3); noise(.15, 900, 1, .3, .05);
+    const name = n === 1 ? '홀인원!!' : diff <= -2 ? '이글!' : diff === -1 ? '버디!' : diff === 0 ? '파' : diff === 1 ? '보기' : diff === 2 ? '더블 보기' : `+${diff}`;
+    pop(name, n === 1 ? '#ffd54a' : diff < 0 ? '#7affb0' : diff === 0 ? '#fff' : '#ffb08a', 1);
+    if (n === 1) { REC.aces++; AIG.chime([523, 659, 784, 1046, 1318, 1568], .16, .07); } else if (diff < 0) AIG.win(); else AIG.chime([523, 659], .1, .08);
+    setTimeout(() => { G.hole++; if (G.hole >= HOLES.length) return finish(); startHole(); }, 1700);
+  }
+  function finish() {
+    G.over = true; G.phase = 'idle'; const tot = G.strokes.reduce((a, b) => a + b, 0), diff = tot - PAR; REC.games++; const nb = !REC.best || tot < REC.best; if (nb) REC.best = tot; saveAll(); syncLobby();
+    $('endTitle').textContent = diff < 0 ? '언더파!' : diff === 0 ? '이븐파!' : '라운드 종료'; $('endScore').textContent = `${tot}타 (${diff > 0 ? '+' : ''}${diff})`;
+    $('endCard').innerHTML = `<tr><th>홀</th>${HOLES.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr><tr><th>파</th>${HOLES.map((h) => `<td>${h.par}</td>`).join('')}</tr><tr><th>타</th>${G.strokes.map((s, i) => `<td class="${s < HOLES[i].par ? 'dn' : s > HOLES[i].par ? 'u' : ''}">${s}</td>`).join('')}</tr>`;
+    $('endBest').innerHTML = nb ? '<span class="up">🎉 최저타 갱신!</span>' : `최저타 ${REC.best}타`; $('endModal').classList.add('show');
+  }
+  function pop(txt, col, big) { G.pops.push({ txt, col, big, t0: performance.now() }); }
+
+  // ---------- 그리기 ----------
+  const W = 400, H = 720, cv = $('cv'), ctx = cv.getContext('2d'); let BG = null, last = 0;
+  function path(g, P) { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+  function buildBG(d) {
+    const [c, g] = AIG.mk(W, H, d), C = COURSES[REC.course], h = HOLES[G.hole];
+    g.fillStyle = C.out; g.fillRect(0, 0, W, H);
+    if (C.candy) for (let i = 0; i < 40; i++) { g.fillStyle = ['#fff', '#ffd0f0', '#d0f0ff'][i % 3]; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 3 + Math.random() * 6, 0, 7); g.fill(); }
+    else if (C.glow) for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .7})`; g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+    else for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .08})`; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 4, 0, 7); g.fill(); }
+    // 레일 그림자 + 레일
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.strokeStyle = C.rail[1]; g.lineWidth = 18; g.lineJoin = 'round'; path(g, h.poly); g.stroke(); g.restore();
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, C.g[0]); gr.addColorStop(1, C.g[1]); g.fillStyle = gr; path(g, h.poly); g.fill();
+    g.save(); path(g, h.poly); g.clip(); for (let y = 0; y < H; y += 28) { g.fillStyle = (y / 28) % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)'; g.fillRect(0, y, W, 28); }
+    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,40,0'},${Math.random() * .08})`; g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); } g.restore();
+    g.strokeStyle = C.rail[0]; g.lineWidth = 10; g.lineJoin = 'round'; path(g, h.poly); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; path(g, h.poly); g.stroke();
+    if (C.glow) { g.save(); g.shadowColor = C.rail[0]; g.shadowBlur = 18; g.strokeStyle = C.rail[0]; g.lineWidth = 3; path(g, h.poly); g.stroke(); g.restore(); }
+    for (const [x, y, w, hh] of h.sand || []) { g.fillStyle = '#ecd89a'; g.beginPath(); g.roundRect(x, y, w, hh, 18); g.fill(); g.fillStyle = 'rgba(160,120,60,.35)'; for (let i = 0; i < 80; i++) g.fillRect(x + 6 + Math.random() * (w - 12), y + 6 + Math.random() * (hh - 12), 1.5, 1.5); }
+    for (const b of h.blocks || []) { const [x, y, w, hh] = b; g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const bg = g.createLinearGradient(0, y, 0, y + hh); bg.addColorStop(0, C.rail[0]); bg.addColorStop(1, C.rail[1]); g.fillStyle = bg; g.beginPath(); g.roundRect(x, y, w, hh, 5); g.fill(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1.5; g.strokeRect(x + 2, y + 2, w - 4, hh - 4); }
+    // 티 매트
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.roundRect(h.tee[0] - 22, h.tee[1] - 12, 44, 24, 6); g.fill();
+    // 홀컵
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(h.cup[0], h.cup[1], CUPR + 7, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(h.cup[0], h.cup[1], CUPR, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    return c;
+  }
+  function render(now) {
+    requestAnimationFrame(render);
+    if (!$('game').classList.contains('on')) { last = now; return; }
+    const dt = Math.min(.033, (now - last) / 1000 || 0); last = now; G.t += dt;
+    const h = HOLES[G.hole] || HOLES[8];
+    if (G.phase === 'roll') { for (let i = 0; i < 6; i++) step(dt / 6); const b = G.ball; G.trail.push([b.x, b.y]); if (G.trail.length > 18) G.trail.shift(); if (!b.sunk && !b.vx && !b.vy) { G.phase = 'aim'; G.last = [b.x, b.y]; G.trail = []; if (G.cur >= 8) { pop('최대 타수', '#ffb08a'); G.cur = 8; b.sunk = true; sink(); } } }
+    const d = AIG.hidpi(cv, W, H); if (cv._changed) { cv._changed = false; BG = null; } if (!BG && !G.over) BG = buildBG(d);
+    ctx.setTransform(d, 0, 0, d, 0, 0); if (BG) ctx.drawImage(BG, 0, 0, W, H);
+    // 물
+    for (const [x, y, w, hh] of h.water || []) { const gr = ctx.createLinearGradient(x, y, x + w, y + hh); gr.addColorStop(0, '#5ac8ff'); gr.addColorStop(1, '#1a6ad8'); ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(x, y, w, hh, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); for (let k = 0; k <= w - 20; k += 6) ctx.lineTo(x + 10 + k, y + hh * (.3 + i * .22) + Math.sin(k * .08 + G.t * 3 + i) * 2.5); ctx.stroke(); } }
+    // 범퍼
+    for (const [x, y, r] of h.bump || []) { const hit = G.bumpFx && G.bumpFx.x === x && G.bumpFx.y === y && now - G.bumpFx.t < 200; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(x + 3, y + 4, r, 0, 7); ctx.fill(); const gr = ctx.createRadialGradient(x - r * .3, y - r * .3, 2, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.3, hit ? '#fff07a' : '#ff5a8a'); gr.addColorStop(1, hit ? '#e8a020' : '#a01a4a'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r * (hit ? 1.12 : 1), 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * .55, 0, 7); ctx.stroke(); }
+    // 공
+    const b = G.ball;
+    if (b) {
+      G.trail.forEach(([x, y], i) => { ctx.fillStyle = `rgba(255,255,255,${i / G.trail.length * .35})`; ctx.beginPath(); ctx.arc(x, y, BR * i / G.trail.length, 0, 7); ctx.fill(); });
+      let s = 1; if (b.sunk) s = Math.max(0, 1 - (now - G.sinkT) / 300);
+      if (s > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(b.x + 2, b.y + 3, BR * s, 0, 7); ctx.fill(); const B = BALLS[REC.ball], gr = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, BR * s); if (B.rb) { gr.addColorStop(0, '#fff'); gr.addColorStop(.4, `hsl(${G.t * 200 % 360},90%,65%)`); gr.addColorStop(1, `hsl(${(G.t * 200 + 120) % 360},90%,45%)`); } else { gr.addColorStop(0, B.c[0]); gr.addColorStop(1, B.c[1]); } ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(b.x, b.y, BR * s, 0, 7); ctx.fill(); }
+    }
+    // 깃발
+    ctx.strokeStyle = '#eee'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(h.cup[0], h.cup[1]); ctx.lineTo(h.cup[0], h.cup[1] - 52); ctx.stroke(); const wv = Math.sin(G.t * 4) * 4; ctx.fillStyle = '#ff3a3a'; ctx.beginPath(); ctx.moveTo(h.cup[0], h.cup[1] - 52); ctx.quadraticCurveTo(h.cup[0] + 16, h.cup[1] - 50 + wv, h.cup[0] + 30, h.cup[1] - 44 + wv); ctx.lineTo(h.cup[0], h.cup[1] - 34); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = "12px 'Jua'"; ctx.textAlign = 'center'; ctx.fillText(G.hole + 1, h.cup[0] + 11, h.cup[1] - 42 + wv * .5);
+    // 풍차
+    if (h.mill) { const [a, c] = millSeg(h, G.t); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a[0] + 3, a[1] + 5); ctx.lineTo(c[0] + 3, c[1] + 5); ctx.stroke(); const gr = ctx.createLinearGradient(a[0], a[1], c[0], c[1]); gr.addColorStop(0, '#fff'); gr.addColorStop(.5, '#e0403a'); gr.addColorStop(1, '#fff'); ctx.strokeStyle = gr; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(h.mill[0], h.mill[1], 9, 0, 7); ctx.fill(); ctx.fillStyle = '#8a5a1a'; ctx.beginPath(); ctx.arc(h.mill[0], h.mill[1], 4, 0, 7); ctx.fill(); }
+    // 조준
+    if (G.phase === 'aim' && b && !b.sunk) {
+      if (G.drag) { const dx = G.drag.sx - G.drag.x, dy = G.drag.sy - G.drag.y, len = Math.min(170, Math.hypot(dx, dy)), a = Math.atan2(dy, dx), k = len / 170;
+        ctx.strokeStyle = `hsl(${120 - k * 120},90%,55%)`; ctx.lineWidth = 4; ctx.setLineDash([3, 7]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + Math.cos(a) * (40 + len * 1.3), b.y + Math.sin(a) * (40 + len * 1.3)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - Math.cos(a) * len * .6, b.y - Math.sin(a) * len * .6); ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.roundRect(W / 2 - 60, H - 44, 120, 14, 7); ctx.fill(); ctx.fillStyle = `hsl(${120 - k * 120},90%,55%)`; ctx.beginPath(); ctx.roundRect(W / 2 - 60, H - 44, 120 * k, 14, 7); ctx.fill(); }
+      else { const p = .5 + .5 * Math.sin(now / 200); ctx.strokeStyle = `rgba(255,255,255,${.4 + p * .5})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, BR + 8 + p * 4, 0, 7); ctx.stroke(); }
+    }
+    // HUD
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.roundRect(10, 10, W - 20, 54, 14); ctx.fill();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = "26px 'Jua'"; ctx.fillText(`${Math.min(9, G.hole + 1)}번 홀`, 24, 38); ctx.fillStyle = '#ffd54a'; ctx.font = "16px 'Jua'"; ctx.fillText(`파 ${h.par}`, 118, 39);
+    const tot = G.strokes.reduce((a, b2) => a + b2, 0), parSoFar = HOLES.slice(0, G.strokes.length).reduce((s, x) => s + x.par, 0), df = tot - parSoFar;
+    ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = "22px 'Jua'"; ctx.fillText(`${G.cur}타`, W - 100, 38); ctx.fillStyle = df < 0 ? '#7affb0' : df > 0 ? '#ffb08a' : '#fff'; ctx.font = "18px 'Jua'"; ctx.fillText(`합계 ${tot} (${df > 0 ? '+' : ''}${df})`, W - 22, 39);
+    G.pops = G.pops.filter((q) => now - q.t0 < 1400);
+    for (const q of G.pops) { const t = (now - q.t0) / 1400, s = t < .12 ? .4 + t / .12 * .8 : 1.2 - (t - .12) * .15; ctx.save(); ctx.globalAlpha = Math.min(1, (1 - t) * 2.5); ctx.translate(W / 2, H / 2 - 20 - t * 30); ctx.scale(s, s); ctx.font = `${q.big ? 46 : 30}px 'Jua'`; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(10,40,10,.75)'; ctx.strokeText(q.txt, 0, 0); ctx.fillStyle = q.col; ctx.fillText(q.txt, 0, 0); ctx.restore(); }
+  }
+  cv.addEventListener('pointerdown', (e) => { AIG.ac(); if (G.phase !== 'aim' || G.over) return; const [x, y] = AIG.toLocal(cv, e, W, H); G.drag = { sx: x, sy: y, x, y }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (!G.drag) return; const [x, y] = AIG.toLocal(cv, e, W, H); G.drag.x = x; G.drag.y = y; });
+  cv.addEventListener('pointerup', () => { const D = G.drag; G.drag = null; if (!D) return; const dx = D.sx - D.x, dy = D.sy - D.y, len = Math.min(170, Math.hypot(dx, dy)); if (len < 8) return; const a = Math.atan2(dy, dx), v = 60 + len / 170 * 880; G.ball.vx = Math.cos(a) * v; G.ball.vy = Math.sin(a) * v; G.cur++; G.phase = 'roll'; tone(300 + len * 2, .05, 'square', .12); noise(.04, 3000, 2, .3); });
+
+  // ---------- UI ----------
+  function syncLobby() { const { t, n } = AIG.auth(); $('myNick').textContent = t ? (n || '내 계정') : '손님'; $('myBest').textContent = REC.best || '-'; $('myRec').textContent = `${REC.games}라운드 · 홀인원 ${REC.aces}번${t ? '' : ' · 로그인하면 저장돼요'}`; }
+  $('goPlay').onclick = () => { AIG.ac(); newGame(); };
+  $('againBtn').onclick = () => { $('endModal').classList.remove('show'); newGame(); };
+  $('toLobbyBtn').onclick = () => { $('endModal').classList.remove('show'); AIG.show('lobby'); syncLobby(); };
+  const rankOpen = () => AIG.openRank({ gameId: GAME_ID, title: '미니골프 RANK', render: (p) => ({ tier: p.honorLevel ? `${200 - p.honorLevel}타` : '-', tierBg: 'linear-gradient(160deg,#ff7a3a,#c8401a)', wl: '' }) });
+  $('rankBtn').onclick = rankOpen; $('goRankList').onclick = rankOpen;
+  const shopOpen = () => AIG.openShop([
+    { label: '코스', items: COURSES, free: 'green', get: () => REC.course, set: (k) => { REC.course = k; BG = null; saveAll(); }, preview: (k) => { const C = COURSES[k], [c, g] = AIG.mk(200, 120); g.fillStyle = C.out; g.fillRect(0, 0, 200, 120); const gr = g.createLinearGradient(0, 0, 200, 120); gr.addColorStop(0, C.g[0]); gr.addColorStop(1, C.g[1]); g.fillStyle = gr; g.beginPath(); g.roundRect(30, 14, 140, 92, 10); g.fill(); g.strokeStyle = C.rail[0]; g.lineWidth = 6; g.stroke(); g.fillStyle = '#111'; g.beginPath(); g.arc(140, 40, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(70, 80, 5, 0, 7); g.fill(); return c; } },
+    { label: '골프공', items: BALLS, free: 'white', get: () => REC.ball, set: (k) => { REC.ball = k; saveAll(); }, preview: (k) => { const B = BALLS[k], [c, g] = AIG.mk(200, 120); g.fillStyle = '#4aa85a'; g.fillRect(0, 0, 200, 120); const gr = g.createRadialGradient(92, 52, 3, 100, 60, 26); if (B.rb) { gr.addColorStop(0, '#fff'); gr.addColorStop(.5, '#ff5aa8'); gr.addColorStop(1, '#5a8aff'); } else { gr.addColorStop(0, B.c[0]); gr.addColorStop(1, B.c[1]); } g.fillStyle = gr; g.beginPath(); g.arc(100, 60, 26, 0, 7); g.fill(); return c; } }
+  ]);
+  $('shopBtn').onclick = shopOpen; $('goShop2').onclick = shopOpen;
+  AIG.init({ beforeExit: () => true });
+  if (!AIG.vip) { REC.course = 'green'; REC.ball = 'white'; }
+  (async () => { const d = await AIG.load(GAME_ID); if (d && d.saveData && typeof d.saveData.games === 'number') { const s = d.saveData; if (s.best && (!REC.best || s.best < REC.best)) REC.best = s.best; REC.games = Math.max(REC.games, s.games || 0); REC.aces = Math.max(REC.aces, s.aces || 0); if (s.course) REC.course = s.course; if (s.ball) REC.ball = s.ball; }
+    if (!AIG.vip) { REC.course = 'green'; REC.ball = 'white'; } AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); })();
+  syncLobby(); requestAnimationFrame(render);
+  window.__T = { G, HOLES, startHole };
+})();
+</script>
+</body>
+</html>
