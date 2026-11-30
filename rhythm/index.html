@@ -127,6 +127,13 @@
   .song .art { width: 54px; height: 54px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 28px; }
   .song b { font: 20px 'Black Han Sans'; display: block; } .song small { font: 700 12px 'Noto Sans KR'; opacity: .8; }
   .song .sc { margin-left: auto; text-align: right; font: 15px 'Russo One'; color: #ffd54a; } .song .sc small { display: block; color: #fff; font-size: 10px; }
+  .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cats button { border-radius: 12px; padding: 9px 4px; font: 900 14px 'Noto Sans KR'; color: #fff; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16); }
+  .cats button.on { background: linear-gradient(90deg, #ff3ab0, #6a2ad8); box-shadow: 0 0 14px rgba(255,58,176,.45); }
+  .cats button small { font-size: 11px; opacity: .8; margin-left: 3px; }
+  .songs { max-height: 46vh; overflow-y: auto; padding-right: 2px; }
+  @media (min-width: 700px) { .songs { grid-template-columns: 1fr 1fr; } }
+  .song .pdt { display: inline-block; font: 800 9px 'Noto Sans KR'; background: #2ec870; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; vertical-align: 2px; }
   .diff { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .diff button { border-radius: 12px; padding: 10px; font: 16px 'Russo One'; color: #fff; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); }
   .diff button.on[data-d="0"] { background: #2ec870; } .diff button.on[data-d="1"] { background: #f0a020; } .diff button.on[data-d="2"] { background: #ff3a5a; }
@@ -152,6 +159,7 @@
     <div class="badge" style="background:linear-gradient(160deg,#ff3ab0,#6a2ad8)"><b id="myRt">0</b><small>레이팅</small></div>
     <div class="pinfo"><div class="nick" id="myNick">손님</div><div class="rec" id="myRec"></div></div>
   </div>
+  <div class="cats" id="cats"></div>
   <div class="songs" id="songs"></div>
   <div class="diff" id="diff"><button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button></div>
   <div class="lbtns">
@@ -173,6 +181,43 @@
 <div class="toast" id="toast"></div>
 
 <script>
+// 저작권이 끝난 곡(퍼블릭 도메인)만 — 멜로디 음표를 직접 입력하고 게임이 직접 연주
+// 형식: "음이름옥타브[:박자]" (박자 생략 = 1박), R = 쉼표, # = 반음 올림
+// cat: kids(동요·외국 민요) / folk(전통 민요) / classic(클래식)
+const PD_SONGS = [
+  { name: '반짝반짝 작은별', sub: '프랑스 민요', cat: 'kids', key: 'C', bpm: 100, bar: 4, art: '⭐', mel: 'C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 G5 G5 F5 F5 E5 E5 D5:2 G5 G5 F5 F5 E5 E5 D5:2 C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2' },
+  { name: '떴다 떴다 비행기', sub: '외국 민요 (Mary Had a Little Lamb)', cat: 'kids', key: 'C', bpm: 108, bar: 4, art: '✈️', mel: 'E5 D5 C5 D5 E5 E5 E5:2 D5 D5 D5:2 E5 G5 G5:2 E5 D5 C5 D5 E5 E5 E5:2 D5 D5 E5 D5 C5:4' },
+  { name: '나비야', sub: '독일 민요', cat: 'kids', key: 'C', bpm: 108, bar: 4, art: '🦋', mel: 'G5 E5 E5:2 F5 D5 D5:2 C5 D5 E5 F5 G5 G5 G5:2 G5 E5 E5:2 F5 D5 D5:2 C5 E5 G5 G5 E5 E5 E5:2 D5 D5 D5 D5 D5 E5 F5:2 E5 E5 E5 E5 E5 F5 G5:2 G5 E5 E5:2 F5 D5 D5:2 C5 E5 G5 G5 C5:4' },
+  { name: '생일 축하합니다', sub: '미국 (퍼블릭 도메인)', cat: 'kids', key: 'C', bpm: 96, bar: 3, art: '🎂', mel: 'G4:.75 G4:.25 A4 G4 C5 B4:2 G4:.75 G4:.25 A4 G4 D5 C5:2 G4:.75 G4:.25 G5 E5 C5 B4 A4:2 F5:.75 F5:.25 E5 C5 D5 C5:3' },
+  { name: '징글벨', sub: '제임스 피어폰트 (1857)', cat: 'kids', key: 'C', bpm: 120, bar: 4, art: '🔔', mel: 'E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 E5 D5 D5 E5 D5:2 G5:2 E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 G5 G5 F5 D5 C5:4' },
+  { name: '고요한 밤', sub: '프란츠 그루버 (1818)', cat: 'kids', key: 'C', bpm: 150, bar: 6, soft: 1, art: '🌙', mel: 'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5:1.5 G4:.5 E4 G4:1.5 F4:.5 D4 C4:6' },
+  { name: '런던 브리지', sub: '영국 민요', cat: 'kids', key: 'C', bpm: 112, bar: 4, art: '🌉', mel: 'G5:1.5 A5:.5 G5 F5 E5 F5 G5:2 D5 E5 F5:2 E5 F5 G5:2 G5:1.5 A5:.5 G5 F5 E5 F5 G5:2 D5:2 G5:2 E5 C5:3' },
+  { name: '노를 저어라', sub: '미국 민요 (Row Your Boat)', cat: 'kids', key: 'C', bpm: 170, bar: 6, art: '🚣', mel: 'C5:3 C5:3 C5:2 D5 E5:3 E5:2 D5 E5:2 F5 G5:6 C6 C6 C6 G5 G5 G5 E5 E5 E5 C5 C5 C5 G5:2 F5 E5:2 D5 C5:6' },
+  { name: '자크 형제', sub: '프랑스 민요 (Frère Jacques)', cat: 'kids', key: 'C', bpm: 112, bar: 4, art: '🔔', mel: 'C5 D5 E5 C5 C5 D5 E5 C5 E5 F5 G5:2 E5 F5 G5:2 G5:.5 A5:.5 G5:.5 F5:.5 E5 C5 G5:.5 A5:.5 G5:.5 F5:.5 E5 C5 C5 G4 C5:2 C5 G4 C5:2' },
+  { name: '맥도날드 할아버지', sub: '미국 민요', cat: 'kids', key: 'C', bpm: 120, bar: 4, art: '🐮', mel: 'C5 C5 C5 G4 A4 A4 G4:2 E5 E5 D5 D5 C5:3 G4 C5 C5 C5 G4 A4 A4 G4:2 E5 E5 D5 D5 C5:3 G4:.5 G4:.5 C5 C5 C5 G4:.5 G4:.5 C5 C5 C5:2 C5:.5 C5:.5 C5 C5:.5 C5:.5 C5 C5:.5 C5:.5 C5:.5 C5:.5 C5 C5 C5 C5 C5 G4 A4 A4 G4:2 E5 E5 D5 D5 C5:4' },
+  { name: '오 수재너', sub: '스티븐 포스터 (1848)', cat: 'kids', key: 'C', bpm: 120, bar: 4, art: '🪕', mel: 'C5:.5 D5:.5 E5 G5 G5:1.5 A5:.5 G5 E5 C5:1.5 D5:.5 E5 E5 D5 C5 D5:3 C5:.5 D5:.5 E5 G5 G5:1.5 A5:.5 G5 E5 C5:1.5 D5:.5 E5 E5 D5 D5 C5:3 F5:2 A5:2 A5 G5:2 G5 E5 C5 D5:3 C5:.5 D5:.5 E5 G5 G5:1.5 A5:.5 G5 E5 C5:1.5 D5:.5 E5 E5 D5 D5 C5:4' },
+  { name: '어메이징 그레이스', sub: '미국 찬송 선율 (1829)', cat: 'kids', key: 'C', bpm: 84, bar: 3, soft: 1, art: '🕊️', mel: 'G4 C5:2 E5:.5 C5:.5 E5:2 D5 C5:2 A4 G4:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 G5:3 G5:2 E5 G5:1.5 E5:.5 C5 E5:2 D5 C5:2 A4 G4:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 C5:3' },
+  { name: '그린슬리브스', sub: '영국 민요 (16세기)', cat: 'kids', key: 'Am', bpm: 120, bar: 3, soft: 1, art: '🍃', mel: 'A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:2 A4 A4:1.5 G#4:.5 A4 B4:2 G#4 E4:2 A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:1.5 B4:.5 A4 G#4:1.5 F#4:.5 G#4 A4:3' },
+  { name: '아리랑', sub: '한국 전통 민요', cat: 'folk', key: 'C', bpm: 92, bar: 3, art: '🏞️', mel: 'G4:1.5 A4:.5 G4:.5 A4:.5 C5:1.5 D5:.5 C5:.5 D5:.5 E5:.5 D5:.5 C5:.5 A4:.5 G4:.5 A4:.5 G4:1.5 E4:.5 G4:.5 A4:.5 C5:1.5 D5:.5 C5:.5 D5:.5 E5:.5 D5:.5 C5:.5 A4:.5 G4:.5 A4:.5 C5:3 E5:1.5 E5:.5 E5:.5 E5:.5 E5:.5 D5:.5 C5:.5 A4:.5 G4:.5 A4:.5 G4:1.5 E4:.5 G4:.5 A4:.5 C5:1.5 D5:.5 C5:.5 D5:.5 E5:.5 D5:.5 C5:.5 A4:.5 G4:.5 A4:.5 C5:3' },
+  { name: '환희의 송가', sub: '베토벤 교향곡 9번', cat: 'classic', key: 'C', bpm: 116, bar: 4, art: '🎶', mel: 'E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 E5:1.5 D5:.5 D5:2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5:1.5 C5:.5 C5:2 D5 D5 E5 C5 D5 E5:.5 F5:.5 E5 C5 D5 E5:.5 F5:.5 E5 D5 C5 D5 G4:2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5:1.5 C5:.5 C5:2' },
+  { name: '엘리제를 위하여', sub: '베토벤', cat: 'classic', key: 'Am', bpm: 120, bar: 3, art: '🎹', mel: 'E6:.5 D#6:.5 E6:.5 D#6:.5 E6:.5 B5:.5 D6:.5 C6:.5 A5:1.5 C5:.5 E5:.5 A5:.5 B5:1.5 E5:.5 G#5:.5 B5:.5 C6:1.5 E5:.5 E6:.5 D#6:.5 E6:.5 D#6:.5 E6:.5 B5:.5 D6:.5 C6:.5 A5:1.5 C5:.5 E5:.5 A5:.5 B5:1.5 E5:.5 C6:.5 B5:.5 A5:3' },
+  { name: '터키 행진곡', sub: '모차르트', cat: 'classic', key: 'Am', bpm: 132, bar: 2, art: '🥁', mel: 'B4:.5 A4:.5 G#4:.5 A4:.5 C5:2 D5:.5 C5:.5 B4:.5 C5:.5 E5:2 F5:.5 E5:.5 D#5:.5 E5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 C6:2 A5 C6 B5:.5 A5:.5 G5:.5 A5:.5 B5:.5 A5:.5 G5:.5 A5:.5 B5:.5 A5:.5 G5:.5 F#5:.5 E5:2' },
+  { name: '캐논', sub: '파헬벨', cat: 'classic', key: 'D', bpm: 76, bar: 4, soft: 1, art: '🎻', mel: 'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2 D5 C#5 D5 D4 C#4 A4 E4 F#4 D4 D5 C#5 B4 C#5 F#5 A5 B5 G5 F#5 E5 G5 F#5 E5 D5 C#5 B4 A4 G4 F#4 E4 G4 F#4 E4' },
+  { name: '사계 중 봄', sub: '비발디', cat: 'classic', key: 'E', bpm: 104, bar: 4, art: '🌸', mel: 'E5 G#5 G#5 G#5 F#5:.5 E5:.5 B5:3 B5:.5 A5:.5 G#5 G#5 G#5 F#5:.5 E5:.5 B5:3 B5:.5 A5:.5 G#5 A5:.5 B5:.5 A5 G#5 F#5:2 E5 G#5 G#5 G#5 F#5:.5 E5:.5 B5:3 B5:.5 A5:.5 G#5 G#5 G#5 F#5:.5 E5:.5 B5:3 B5:.5 A5:.5 G#5 A5:.5 B5:.5 A5 G#5 F#5:2' },
+  { name: '캉캉', sub: '오펜바흐 「천국과 지옥」', cat: 'classic', key: 'C', bpm: 144, bar: 2, art: '💃', mel: 'C5:2 D5:.5 F5:.5 E5:.5 D5:.5 G5 G5 G5:.5 A5:.5 E5:.5 F5:.5 D5 D5 D5:.5 F5:.5 E5:.5 D5:.5 C5:.5 C6:.5 B5:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:.5 C5:2 D5:.5 F5:.5 E5:.5 D5:.5 G5 G5 G5:.5 A5:.5 E5:.5 F5:.5 D5 D5 D5:.5 G5:.5 D5:.5 E5:.5 C5:2' },
+  { name: '윌리엄 텔 서곡', sub: '로시니', cat: 'classic', key: 'C', bpm: 140, bar: 2, art: '🐎', mel: 'G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 E5:.5 E5:.25 D5:.25 B4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:.5 C5:.5 E5:.5 G5:1.5 F5:.5 E5:.5 D5:.5 C5:1' },
+  { name: '브람스 자장가', sub: '브람스', cat: 'classic', key: 'C', bpm: 84, bar: 3, soft: 1, art: '👶', mel: 'E4:.5 E4:.5 G4:2 E4:.5 E4:.5 G4:2 E4:.5 G4:.5 C5 B4:1.5 A4:.5 A4 G4 D4:.5 E4:.5 F4 D4 D4:.5 E4:.5 F4:2 D4:.5 F4:.5 B4 A4 G4 B4 C5:2 C4:.5 C4:.5 C5:2 A4:.5 F4:.5 G4:2 E4:.5 C4:.5 F4 G4 A4 G4:2 C4:.5 C4:.5 C5:2 A4:.5 F4:.5 G4:2 E4:.5 C4:.5 F4 E4 D4 C4:3' },
+  { name: '위풍당당 행진곡', sub: '엘가', cat: 'classic', key: 'C', bpm: 80, bar: 4, art: '👑', mel: 'E5:2 D5 C5 D5:2 G4:2 C5:2 B4 A4 B4:4 E5:2 D5 C5 D5:2 G4:2 C5:2 B4 A4 G4:4' },
+  { name: '산중 마왕의 궁전에서', sub: '그리그 「페르 귄트」', cat: 'classic', key: 'Am', bpm: 120, bar: 4, art: '👹', mel: 'A4:.5 B4:.5 C5:.5 D5:.5 E5:.5 C5:.5 E5 D#5:.5 B4:.5 D#5 D5:.5 A#4:.5 D5 A4:.5 B4:.5 C5:.5 D5:.5 E5:.5 C5:.5 E5:.5 A5:.5 G5:.5 E5:.5 C5:.5 E5:.5 G5:2 A4:.5 B4:.5 C5:.5 D5:.5 E5:.5 C5:.5 E5 D#5:.5 B4:.5 D#5 D5:.5 A#4:.5 D5 A4:.5 B4:.5 C5:.5 D5:.5 E5:.5 C5:.5 E5:.5 A5:.5 G5:.5 E5:.5 C5:.5 E5:.5 A5:2' },
+  { name: '아침', sub: '그리그 「페르 귄트」', cat: 'classic', key: 'C', bpm: 132, bar: 6, soft: 1, art: '🌅', mel: 'G5 E5 D5 C5 D5 E5 G5 E5 D5 C5 D5:.5 E5:.5 D5:.5 E5:.5 G5 E5 G5 A5 E5 A5 G5 E5 D5 C5:4' },
+  { name: '결혼 행진곡', sub: '바그너 「로엔그린」', cat: 'classic', key: 'C', bpm: 76, bar: 4, soft: 1, art: '💍', mel: 'G4 C5:1.5 C5:.5 C5:2 G4 D5:1.5 B4:.5 C5:2 G4 C5:1.5 F5:.5 F5 E5:1.5 D5:.5 C5:1.5 B4:.5 C5:3' },
+  { name: '아름답고 푸른 도나우', sub: '요한 슈트라우스 2세', cat: 'classic', key: 'D', bpm: 160, bar: 3, art: '🌊', mel: 'D4 D4 F#4 A4:2 R A5:2 R F#5:2 R F#5:2 R D4 D4 F#4 A4:2 R A5:2 R G5:2 R G5:2 R C#4 C#4 E4 B4:2 R B5:2 R G5:2 R G5:2 R C#4 C#4 E4 B4:2 R B5:2 R F#5:2 R F#5:2 R' },
+  { name: '투우사의 노래', sub: '비제 「카르멘」', cat: 'classic', key: 'F', bpm: 100, bar: 4, art: '🐂', mel: 'C5 D5:.75 C5:.25 A4 A4 A4 G4:.75 A4:.25 A#4:2 A#4 G4:.75 A#4:.25 A4 F4 D4 G4:.75 C4:.25 F4:2' },
+  { name: '미뉴에트 G장조', sub: '페촐트 (바흐 노트북)', cat: 'classic', key: 'G', bpm: 112, bar: 3, art: '🎼', mel: 'D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 F#4 G4:.5 A4:.5 B4:.5 G4:.5 A4:3' },
+  { name: '아이네 클라이네', sub: '모차르트', cat: 'classic', key: 'G', bpm: 120, bar: 4, art: '🎻', mel: 'G5:1.5 D5:.5 G5:1.5 D5:.5 G5:.5 D5:.5 G5:.5 B5:.5 D6:2 C6:1.5 A5:.5 C6:1.5 A5:.5 C6:.5 A5:.5 F#5:.5 A5:.5 D5:2' },
+  { name: '운명 교향곡', sub: '베토벤 교향곡 5번', cat: 'classic', key: 'Cm', bpm: 108, bar: 2, art: '⚡', mel: 'R:.5 G4:.5 G4:.5 G4:.5 D#4:4 R:.5 F4:.5 F4:.5 F4:.5 D4:4 R:.5 G4:.5 G4:.5 G4:.5 D#4:.5 G#4:.5 G#4:.5 G#4:.5 G4:.5 D#5:.5 D#5:.5 D#5:.5 C5:3' }
+];
+
 // ===== AI게임장 공통 (로그인 · 저장 · 랭킹 · VIP 상점 · 전체화면 · 소리) =====
 const AIG = (() => {
   const API = 'https://02826k.duckdns.org', LOBBY = 'https://02826k.github.io/aigameroom/';
@@ -325,9 +370,57 @@ const AIG = (() => {
     { name: '사이버 장구', sub: '국악 퓨전 · 140 BPM', bpm: 140, root: 62, scale: [0, 2, 5, 7, 9], prog: [0, 3, 0, 4], seed: 37, art: '🥁', col: 'linear-gradient(135deg,#ff8a2a,#a01a1a)', lead: 'square', style: 2 },
     { name: 'Sakura Drop', sub: '퓨처베이스 · 150 BPM', bpm: 150, root: 64, scale: [0, 2, 4, 5, 7, 9, 11], prog: [3, 4, 2, 5], seed: 53, art: '🌸', col: 'linear-gradient(135deg,#ffb0d8,#d83a8a)', lead: 'sawtooth', style: 3 }
   ];
+  SONGS.forEach((x) => { x.cat = 'orig'; });
+  const CATCOL = { kids: 'linear-gradient(135deg,#ffd54a,#ff8a3a)', folk: 'linear-gradient(135deg,#5ad8a0,#1a7a5a)', classic: 'linear-gradient(135deg,#c8a8ff,#5a3ab8)' };
+  const CATLEAD = { kids: 'square', folk: 'triangle', classic: 'triangle' };
+  PD_SONGS.forEach((x) => SONGS.push(Object.assign({ col: CATCOL[x.cat], lead: CATLEAD[x.cat], pd: 1 }, x, { sub: `${x.sub} · ${x.bpm} BPM` })));
+  const CATS = [['orig', '⚡ 오리지널'], ['kids', '🧸 동요·민요'], ['classic', '🎻 클래식']];
+  const catOf = (sg) => sg.cat === 'folk' ? 'kids' : sg.cat;
   const DN = ['EASY', 'NORMAL', 'HARD'];
   function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function parseMel(str) { let b = 0; const out = []; for (const tok of str.trim().split(/\s+/)) { const [n, dd] = tok.split(':'); const d = dd ? parseFloat(dd) : 1; if (n !== 'R') { const m = n.match(/^([A-G])(#?)(\d)$/); out.push({ b, m: 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] ? 1 : 0), d }); } b += d; } return { notes: out, len: b }; }
+  function composeMel(song, diff) {
+    const spb = 60 / song.bpm, BAR = song.bar, P = parseMel(song.mel), barsN = Math.ceil(P.len / BAR - 1e-6), Lp = barsN * BAR;
+    const minor = /m$/.test(song.key), tonic = NOTE[song.key[0]] + (song.key[1] === '#' ? 1 : 0);
+    const CH = minor ? [[0, 3, 7], [5, 8, 0], [7, 11, 2], [8, 0, 3], [3, 7, 10]] : [[0, 4, 7], [5, 9, 0], [7, 11, 2], [9, 0, 4], [2, 5, 9]];
+    const chordOf = (k) => { const w = new Array(12).fill(0); for (const n of P.notes) { const a = Math.max(n.b, k * BAR), e = Math.min(n.b + n.d, (k + 1) * BAR); if (e > a) w[(n.m - tonic + 120) % 12] += e - a; } let best = 0, bs = -1; CH.forEach((c, i) => { const sc = c.reduce((s2, pc) => s2 + w[pc], 0) + (i === 0 ? .3 : 0); if (sc > bs) { bs = sc; best = i; } }); return CH[best]; };
+    const chords = Array.from({ length: barsN }, (_, k) => chordOf(k));
+    const dur = Lp * spb, reps = dur < 14 ? 3 : dur < 30 ? 2 : 1, t0 = 2, ev = [], notes = [];
+    for (let i = 0; i < BAR; i++) ev.push({ t: t0 + i * spb, k: 'hat', o: i === 0 });
+    const lo = Math.min(...P.notes.map((n) => n.m)), hi = Math.max(...P.notes.map((n) => n.m));
+    const lane = (m) => Math.min(3, Math.floor((m - lo) / (hi - lo + 1) * 4));
+    const MING = [Math.max(.45, spb * .9), .2, .1][diff];
+    let lastT = -9, lastLane = -1;
+    for (let r = 0; r < reps; r++) {
+      const base = BAR + r * Lp;
+      for (let k = 0; k < barsN; k++) {
+        const bt = t0 + (base + k * BAR) * spb, c = chords[k], root = 36 + ((tonic + c[0]) % 12);
+        ev.push({ t: bt, k: 'chord', ms: c.map((pc) => 60 + ((tonic + pc) % 12)), d: BAR * spb * .95 });
+        ev.push({ t: bt, k: 'bass', f: root, d: Math.min(BAR, 2) * spb * .9 });
+        if (BAR >= 4) ev.push({ t: bt + (BAR / 2) * spb, k: 'bass', f: root + 7, d: spb * 1.8 });
+        if (!song.soft) {
+          ev.push({ t: bt, k: 'kick' }); if (BAR === 4) ev.push({ t: bt + 2 * spb, k: 'kick' }); if (BAR === 6) ev.push({ t: bt + 3 * spb, k: 'kick' });
+          const sn = BAR === 4 ? [1, 3] : BAR === 2 ? [1] : BAR === 6 ? [3] : [1, 2];
+          sn.forEach((x) => ev.push({ t: bt + x * spb, k: BAR === 3 ? 'hat' : 'snare', o: BAR === 3 }));
+          const hs = r > 0 && spb > .35 ? .5 : 1; for (let x = 0; x < BAR; x += hs) ev.push({ t: bt + x * spb, k: 'hat', o: false });
+        } else if (r > 0) ev.push({ t: bt, k: 'hat', o: true });
+      }
+      for (const n of P.notes) {
+        const t = t0 + (base + n.b) * spb; ev.push({ t, k: 'lead', f: n.m, d: Math.max(.12, n.d * spb * .92) });
+        if (t - lastT < MING) continue;
+        let ln = lane(n.m); if (diff === 2 && ln === lastLane && Math.random() < .35) ln = (ln + 1 + (Math.random() * 3 | 0)) % 4;
+        const holdS = n.d * spb, len = (diff === 0 ? holdS >= 1.2 : n.d >= 1.5 && holdS >= .6) ? holdS * .85 : 0;
+        notes.push({ t, lane: ln, len, hit: 0 }); lastT = t + (len ? len * .6 : 0); lastLane = ln;
+        if (diff === 2 && (n.b % BAR) < 1e-6 && n.d >= 1) notes.push({ t, lane: 3 - ln === ln ? (ln + 2) % 4 : 3 - ln, len: 0, hit: 0 });
+      }
+      if (diff === 2 && !song.soft) for (let k = 0; k < barsN; k++) for (let x = 0; x < BAR; x += 1) { const t = t0 + (base + k * BAR + x) * spb; if (!notes.some((q) => Math.abs(q.t - t) < .09) && !notes.some((q) => q.len && t > q.t && t < q.t + q.len)) notes.push({ t, lane: x % 2 ? 0 : 3, len: 0, hit: 0 }); }
+    }
+    ev.sort((a, b) => a.t - b.t); notes.sort((a, b) => a.t - b.t);
+    return { ev, notes, end: t0 + (BAR + reps * Lp) * spb + 1.5 };
+  }
   function compose(song, diff) {
+    if (song.mel) return composeMel(song, diff);
     const R = rng(song.seed), spb = 60 / song.bpm, step = spb / 4, bars = 26, ev = [], notes = [];
     const motif = []; let deg = 0; for (let i = 0; i < 16; i++) { const on = [1, 0, .4, .6, 1, 0, .5, .3, .9, 0, .5, .6, 1, .2, .6, .4][i] > R() * .9; if (on) { deg = Math.max(-2, Math.min(9, deg + Math.round((R() - .5) * 4))); motif.push([i, deg, R() < .2 ? 2 : 1]); } }
     const motif2 = motif.map(([i, d, l]) => [i, d + (R() < .5 ? 2 : -1), l]);
@@ -380,7 +473,8 @@ const AIG = (() => {
       case 'tom': osc('sine', 260, t, .2, .4, 120); nz(t, .05, .1, 3000, 'bandpass'); break;
       case 'bass': osc(song.style === 0 ? 'sawtooth' : 'triangle', mtof(e.f), t, e.d, .32, 0, song.style === 0 ? 600 : 0); break;
       case 'pad': { const c = e.ch; [0, 2, 4].forEach((k) => { const i = c + k, f = song.root - 12 + song.scale[i % song.scale.length] + 12 * Math.floor(i / song.scale.length); osc('triangle', mtof(f), t, e.d, .045); }); break; }
-      case 'lead': osc(song.lead, mtof(e.f), t, e.d, song.lead === 'sawtooth' ? .09 : .14, 0, song.lead === 'sawtooth' ? 2800 : 0); if (song.style === 2) osc('sine', mtof(e.f + 12), t, e.d * .6, .05); break;
+      case 'chord': e.ms.forEach((m) => osc('triangle', mtof(m), t, e.d, song.soft ? .05 : .035)); break;
+      case 'lead': if (song.pd) { osc(song.lead, mtof(e.f), t, e.d, song.lead === 'square' ? .07 : .16, 0, song.lead === 'square' ? 2400 : 0); osc('sine', mtof(e.f + 12), t, e.d * .5, .035); break; } osc(song.lead, mtof(e.f), t, e.d, song.lead === 'sawtooth' ? .09 : .14, 0, song.lead === 'sawtooth' ? 2800 : 0); if (song.style === 2) osc('sine', mtof(e.f + 12), t, e.d * .6, .05); break;
     }
   }
   function hitSnd(j) { if (!AC || !AIG.soundOn) return; const t = AC.currentTime; nz(t, .03, j === 0 ? .18 : .1, 5000); }
@@ -497,10 +591,13 @@ const AIG = (() => {
   function syncLobby() {
     const { t, n } = AIG.auth(); $('myNick').textContent = t ? (n || '내 계정') : '손님'; $('myRt').textContent = rating();
     $('myRec').textContent = `${REC.plays}회 플레이${t ? '' : ' · 로그인하면 저장돼요'}`;
-    $('songs').innerHTML = SONGS.map((s, i) => `<button class="song${i === REC.song ? ' on' : ''}" data-i="${i}"><div class="art" style="background:${s.col}">${s.art}</div><div><b>${s.name}</b><small>${s.sub}</small></div><div class="sc">${(REC.bests[`${i}_${REC.diff}`] || 0).toLocaleString()}<small>BEST · ${DN[REC.diff]}</small></div></button>`).join('');
+    if (!REC.cat) { REC.cat = 'kids'; REC.song = SONGS.findIndex((x) => x.pd); }
+    $('cats').innerHTML = CATS.map(([k, l]) => `<button data-c="${k}" class="${REC.cat === k ? 'on' : ''}">${l}<small>${SONGS.filter((x) => catOf(x) === k).length}</small></button>`).join('');
+    $('songs').innerHTML = SONGS.map((s, i) => catOf(s) !== REC.cat ? '' : `<button class="song${i === REC.song ? ' on' : ''}" data-i="${i}"><div class="art" style="background:${s.col}">${s.art}</div><div><b>${s.name}</b>${s.pd ? '<span class="pdt">무료곡</span>' : ''}<small>${s.sub}</small></div><div class="sc">${(REC.bests[`${i}_${REC.diff}`] || 0).toLocaleString()}<small>BEST · ${DN[REC.diff]}</small></div></button>`).join('');
     document.querySelectorAll('#diff button').forEach((b) => b.classList.toggle('on', +b.dataset.d === REC.diff));
     $('goSub').textContent = `${SONGS[REC.song].name} · ${DN[REC.diff]}`;
   }
+  $('cats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; REC.cat = b.dataset.c; AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); };
   $('songs').onclick = (e) => { const b = e.target.closest('.song'); if (!b) return; REC.song = +b.dataset.i; AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); AIG.tone(660, .06, 'square', .06); };
   $('diff').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; REC.diff = +b.dataset.d; AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); };
   $('goPlay').onclick = () => { AIG.ac(); start(); };
