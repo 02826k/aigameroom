@@ -1198,7 +1198,7 @@
       });
 
       // ==========================================
-      // 💳 Android WebView (AndroidBilling) 결제 우선 진행 & 누락 방지 검증
+      // 💳 Android WebView (AndroidBilling) 결제 우선 진행 & 소비(consume) 처리
       // ==========================================
       let pendingAndroidVip = null;
 
@@ -1250,9 +1250,11 @@
         const data = await verifyRes.json().catch(() => ({}));
         if (verifyRes.ok && (data.ok || data.isVip || data.token)) {
           clearPendingPurchaseLocally();
+          if (window.AndroidBilling && typeof window.AndroidBilling.consumeVipPurchase === 'function') {
+            try { window.AndroidBilling.consumeVipPurchase(purchaseToken); } catch (e) {}
+          }
           if (data.token) authToken = data.token;
           currentUsername = data.username || resolvedUsername || currentUsername;
-          // 기존 별명이 이미 있으면 그대로 유지, 서버에서 내려준 별명이 있으면 반영
           currentNickname = currentNickname || data.nickname || null;
           isVipUser = true;
           syncAuthStorage(authToken, currentUsername, true, currentNickname);
@@ -1267,10 +1269,18 @@
             showToast(`👑 ${currentNickname}님 VIP 적용 완료!`);
             redirectBackIfNeeded();
           }
-          return true;
+          return { ok: true };
         }
 
-        return false;
+        if (verifyRes.status === 409) {
+          clearPendingPurchaseLocally();
+          if (window.AndroidBilling && typeof window.AndroidBilling.consumeVipPurchase === 'function') {
+            try { window.AndroidBilling.consumeVipPurchase(purchaseToken); } catch (e) {}
+          }
+          return { ok: false, message: '이미 사용된 결제 내역을 정리했습니다. 다시 결제하기를 눌러 주세요.' };
+        }
+
+        return { ok: false, message: data.message || data.error || '⚠️ 영수증 확인이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.' };
       }
 
       window.onAndroidBillingSuccess = async (productId, purchaseToken) => {
@@ -1287,9 +1297,9 @@
         vipPaySubmitBtnText.textContent = '결제 영수증 확인 중...';
 
         try {
-          const applied = await verifyAndApplyVipPurchase(productId, purchaseToken, reqInfo);
-          if (!applied) {
-            showToast('⚠️ 영수증 확인이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
+          const result = await verifyAndApplyVipPurchase(productId, purchaseToken, reqInfo);
+          if (!result.ok) {
+            showToast(result.message);
           }
         } catch (err) {
           showToast('⚠️ 네트워크가 불안정해 영수증이 저장되었습니다. 연결 후 다시 확인됩니다.');
@@ -1360,12 +1370,12 @@
             const { purchaseToken } = paymentResponse.details;
             savePendingPurchaseLocally(GOOGLE_PLAY_SKU, purchaseToken, reqInfo);
 
-            const applied = await verifyAndApplyVipPurchase(GOOGLE_PLAY_SKU, purchaseToken, reqInfo);
-            if (applied) {
+            const result = await verifyAndApplyVipPurchase(GOOGLE_PLAY_SKU, purchaseToken, reqInfo);
+            if (result.ok) {
               await paymentResponse.complete('success');
             } else {
               await paymentResponse.complete('fail');
-              showToast('⚠️ 결제 검증에 실패했습니다.');
+              showToast(result.message || '⚠️ 결제 검증에 실패했습니다.');
             }
           } catch (err) {
             if (err && err.name === 'AbortError') showToast('결제가 취소되었습니다.');
