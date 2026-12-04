@@ -180,6 +180,14 @@
   .olvs div small { display: block; font-size: 10px; opacity: .6; } .olvs .dim { opacity: .55; } .olvs i { font: 22px 'Black Han Sans'; font-style: normal; color: #d8301a; }
   .olmsg { text-align: center; font: 800 13px 'Noto Sans KR'; opacity: .8; }
   @media (min-width: 700px) { .hc.fl { width: 58px; height: 91px; } .fgrp .hc + .hc { margin-left: -38px; } .hc.mini { width: 26px; height: 41px; } .deckbox { width: 84px; } }
+  .flyc { position: fixed; z-index: 70; pointer-events: none; transform-style: preserve-3d; will-change: transform; border-radius: 6px; }
+  .flyc .fc { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #f6ead0; }
+  .flyc .fc img { width: 100%; height: 100%; display: block; }
+  .flyc .bk { transform: rotateY(180deg); background: radial-gradient(circle at 50% 50%, #f0c040 0 16%, transparent 17%), repeating-linear-gradient(45deg, #8a140e 0 4px, #c8281c 4px 8px); border: 2px solid #3a0a04; }
+  .dust { position: fixed; z-index: 69; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, rgba(255,240,200,.0) 35%, rgba(255,236,180,.55) 52%, rgba(255,236,180,0) 70%); }
+  .dust.sp { width: 5px; height: 5px; background: #ffe9a8; box-shadow: 0 0 6px #ffd54a; }
+  .hand .hc.can:hover { transform: translateY(-14px); }
+  .hand .hc.can:active { transform: translateY(-6px) scale(.97); }
 </style>
 </head>
 <body>
@@ -748,7 +756,7 @@ const AIG = (() => {
     if (!S || S.phase === 'over' || MODE !== 'ai') return;
     const who = S.pending ? S.pending.pi : S.turn;
     if (!S.players[who].ai) return;
-    aiTimer = setTimeout(() => aiMove(who), S.phase === 'play' ? 950 : 750);
+    aiTimer = setTimeout(() => { if (ANIM.busy) return scheduleAI(); aiMove(who); }, S.phase === 'play' ? 700 : 600);
   }
   function aiMove(pi) {
     if (!S || S.phase === 'over') return;
@@ -785,10 +793,9 @@ const AIG = (() => {
 
   function changed() {
     VIEW = viewFor(myIdx());
-    render();
+    present(VIEW);
     if (MODE === 'host' && NET.sock) NET.sock.emit('matgo_state', { view: viewFor(1) });
     if (S.phase === 'over') { lastWinner = S.result.winner; recordResult(VIEW); }
-    scheduleAI();
   }
 
   function startAI() {
@@ -861,8 +868,8 @@ const AIG = (() => {
   }
 
   let shownFlash = 0, lastSound = '';
-  function render() {
-    const v = VIEW; if (!v) return;
+  function render(v = ANIM.shown || VIEW) {
+    if (!v) return;
     const me = v.me, op = 1 - me, P = v.players[me], O = v.players[op];
     const myTurn = v.phase === 'play' && v.turn === me;
     $('oppBar').innerHTML = barHtml(O, false, v.turn === op && v.phase !== 'over');
@@ -874,7 +881,7 @@ const AIG = (() => {
     $('myBar').classList.toggle('on', v.turn === me && v.phase !== 'over');
 
     // 바닥: 같은 달끼리 묶어서
-    const byM = {}; v.floor.forEach((id) => { const m = CARD(id).m; (byM[m] = byM[m] || []).push(id); });
+    const byM = {}; dispFloor(v).forEach((id) => { const m = CARD(id).m; (byM[m] = byM[m] || []).push(id); });
     const matchable = new Set(myTurn ? P.hand.map((id) => CARD(id).m) : []);
     $('floor').innerHTML = Object.keys(byM).sort((a, b) => a - b).map((m) =>
       `<div class="fgrp${matchable.has(+m) ? ' hot' : ''}">${byM[m].map((id, i) => cardHtml(id, 'fl', `style="--i:${i}"`)).join('')}</div>`).join('') || '<div class="empty">바닥이 비었어요</div>';
@@ -901,6 +908,7 @@ const AIG = (() => {
     else if (v.turn === op) msg = `${O.ai ? 'AI' : '상대'} 차례…`;
     $('gmsg').textContent = msg;
 
+    if (v._anim) { $('chooseModal').classList.remove('show'); $('gostopModal').classList.remove('show'); return; }
     // 효과 글자
     const lk = L ? `${v.gid}:${L.played}:${L.flipped}` : '';
     if (v.flash && v.flash.k !== shownFlash) { shownFlash = v.flash.k; big(v.flash.t); tone(660, .12, 'triangle', .14); tone(990, .2, 'triangle', .12, .08); }
@@ -920,6 +928,181 @@ const AIG = (() => {
       $('gsGo').innerHTML = `고!<small>${P.go + 1}고 · 더 큰 점수 노리기</small>`;
     }
     if (v.phase === 'over' && v.result) showResult(v);
+  }
+
+
+  // ================= 패 움직임 연출 (타격감) =================
+  // 엔진은 한 번에 결과를 계산하고, 화면은 ① 낸 패 → 바닥 "딱!" ② 뒤집은 패 → 바닥 "딱!" ③ 먹은 패 스르륵 순서로 보여줘요
+  const ANIM = { q: [], busy: false, shown: null, tok: 0 };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const capsOf = (v) => v.players.flatMap((p) => p.cap);
+  function dispFloor(v) {
+    const L = v.last || {}, f = v.floor.slice(), seen = new Set([...f, ...capsOf(v), ...(v.players[v.me].hand || [])]);
+    [L.played, L.flipped].forEach((id) => { if (id != null && !seen.has(id)) { f.push(id); seen.add(id); } });
+    return f;
+  }
+  function present(v) { ANIM.q.push(v); if (!ANIM.busy) runQ(); }
+  async function runQ() {
+    ANIM.busy = true; const tok = ANIM.tok;
+    while (ANIM.q.length && tok === ANIM.tok) {
+      const v = ANIM.q.shift();
+      try { await animateView(ANIM.shown, v, tok); } catch (e) { console.warn(e); if (tok === ANIM.tok) render(v); }
+      if (tok !== ANIM.tok) break;
+      ANIM.shown = v;
+    }
+    if (tok === ANIM.tok) { ANIM.busy = false; scheduleAI(); }
+  }
+  function animReset() {
+    ANIM.tok++; ANIM.q = []; ANIM.shown = null; ANIM.busy = false;
+    document.querySelectorAll('.flyc,.dust').forEach((e) => e.remove());
+  }
+
+  const ZONES = '#hand,#floor,#myCap,#oppCap';
+  function snap() {
+    const m = new Map();
+    document.querySelectorAll('#hand .hc[data-id],#floor .hc[data-id],#myCap .hc[data-id],#oppCap .hc[data-id]').forEach((el) => {
+      m.set(+el.dataset.id, { r: el.getBoundingClientRect(), z: el.parentElement.closest(ZONES).id });
+    });
+    const oh = $('oppHand').lastElementChild, dk = $('deckBox').querySelector('.deck .hc');
+    m.opp = (oh || $('oppHand')).getBoundingClientRect();
+    m.deck = (dk || $('deckBox')).getBoundingClientRect();
+    return m;
+  }
+  const ctr = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+
+  // 소리: 딱! / 스르륵 / 촤르륵
+  const sndSlam = (big) => { noise(.05, 2400, 1.1, big ? .7 : .55); noise(.09, 380, .8, big ? .5 : .35, 0, 'lowpass'); tone(130, .1, 'sine', big ? .22 : .16, 0, .5); };
+  const sndSwish = (when = 0) => noise(.26, 1300, .5, .1, when);
+  const sndDeal = (when = 0) => noise(.06, 3200, .9, .16, when);
+
+  function flyClone(el, from, opt = {}) {
+    const to = el.getBoundingClientRect();
+    if (!to.width) return Promise.resolve();
+    el.style.visibility = 'hidden';
+    const cl = document.createElement('div');
+    cl.className = 'flyc';
+    cl.style.cssText = `left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px`;
+    const img = el.querySelector('img');
+    cl.innerHTML = `<div class="fc fr">${img ? `<img src="${img.src}" alt="">` : ''}</div><div class="fc bk"></div>`;
+    document.body.appendChild(cl);
+    const [fx, fy] = ctr(from), [tx, ty] = ctr(to), dx = fx - tx, dy = fy - ty;
+    const s0 = Math.max(.2, from.width / to.width), rot = (Math.random() * 2 - 1) * 7;
+    const P = 'perspective(700px) ';
+    let kf, dur;
+    if (opt.mode === 'slide') { // 먹은 패: 부드럽게 스르륵
+      const lift = Math.min(40, Math.hypot(dx, dy) * .12);
+      kf = [
+        { transform: `${P}translate(${dx}px,${dy}px) scale(${s0}) rotate(0deg)`, boxShadow: '0 2px 4px rgba(0,0,0,.4)' },
+        { offset: .45, transform: `${P}translate(${dx * .5}px,${dy * .5 - lift}px) scale(${(s0 + 1) / 2 * 1.08}) rotate(${rot}deg)`, boxShadow: '0 14px 18px rgba(0,0,0,.45)' },
+        { transform: `${P}translate(0,0) scale(1) rotate(0deg)`, boxShadow: '0 2px 3px rgba(0,0,0,.4)' }];
+      dur = 620;
+    } else if (opt.mode === 'deal') { // 패 돌리기
+      kf = [{ transform: `${P}translate(${dx}px,${dy}px) scale(${s0}) rotateY(${opt.flip ? 180 : 0}deg)` }, { transform: `${P}translate(0,0) scale(1) rotateY(0deg)` }];
+      dur = 420;
+    } else { // 바닥에 딱! (높이 들었다가 빠르게 내려침)
+      const y0 = opt.flip ? 180 : 0;
+      kf = [
+        { transform: `${P}translate(${dx}px,${dy}px) scale(${s0}) rotate(0deg) rotateY(${y0}deg)`, boxShadow: '0 3px 5px rgba(0,0,0,.4)', easing: 'cubic-bezier(.2,.75,.35,1)' },
+        { offset: .74, transform: `${P}translate(${dx * .1}px,${dy * .1 - 26}px) scale(1.34) rotate(${rot}deg) rotateY(0deg)`, boxShadow: '0 26px 26px rgba(0,0,0,.5)', easing: 'cubic-bezier(.7,0,1,.5)' },
+        { transform: `${P}translate(0,0) scale(1) rotate(0deg) rotateY(0deg)`, boxShadow: '0 1px 2px rgba(0,0,0,.6)' }];
+      dur = opt.flip ? 640 : 520;
+    }
+    const an = cl.animate(kf, { duration: dur, delay: opt.delay || 0, fill: 'both' });
+    return an.finished.catch(() => {}).then(() => {
+      cl.remove(); el.style.visibility = '';
+      if (opt.mode === 'slide') el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' });
+      else if (opt.mode !== 'deal') impact(el, opt.big);
+    });
+  }
+
+  function impact(el, big) {
+    sndSlam(big);
+    el.animate([{ transform: 'scale(1.12)' }, { transform: 'scale(.93)', offset: .45 }, { transform: 'scale(1)' }], { duration: 230, easing: 'ease-out' });
+    const r = el.getBoundingClientRect(), [x, y] = ctr(r);
+    const d = document.createElement('div'); d.className = 'dust';
+    d.style.cssText = `left:${x}px;top:${y}px;width:${r.width * 1.5}px;height:${r.width * 1.5}px`;
+    document.body.appendChild(d);
+    d.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.7)', opacity: 0 }], { duration: 420, easing: 'ease-out' }).finished.catch(() => {}).then(() => d.remove());
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement('div'); sp.className = 'dust sp';
+      sp.style.cssText = `left:${x}px;top:${y + r.height * .3}px`;
+      document.body.appendChild(sp);
+      const a = Math.PI * (1.05 + i / 5 * .9) , L = 22 + Math.random() * 18;
+      sp.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * L}px), calc(-50% + ${Math.sin(a) * L * .6}px))`, opacity: 0 }], { duration: 360, easing: 'ease-out' }).finished.catch(() => {}).then(() => sp.remove());
+    }
+    const tb = el.closest('.tablebox');
+    if (tb) tb.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${big ? 4 : 2.5}px)` }, { transform: 'translateY(-1px)' }, { transform: 'translateY(0)' }], { duration: 170 });
+  }
+
+  // 한 단계 그리기: 이전 위치 → 새 위치로 움직임
+  async function stage(view, old, opt = {}) {
+    render(view);
+    const jobs = []; let slideN = 0, slamN = 0;
+    document.querySelectorAll('#hand .hc[data-id],#floor .hc[data-id],#myCap .hc[data-id],#oppCap .hc[data-id]').forEach((el) => {
+      const id = +el.dataset.id, z = el.parentElement.closest(ZONES).id, o = old.get(id);
+      if (o && o.z === z) { // 같은 자리 안에서 밀리는 패: 스르륵 정리
+        const r = el.getBoundingClientRect(), dx = o.r.left - r.left, dy = o.r.top - r.top;
+        if (Math.abs(dx) + Math.abs(dy) > 1) {
+          const end = getComputedStyle(el).transform, e2 = end === 'none' ? '' : end;
+          el.animate([{ transform: `translate(${dx}px,${dy}px) ${e2}` }, { transform: e2 || 'none' }], { duration: 360, easing: 'cubic-bezier(.25,.8,.3,1)' });
+        }
+        return;
+      }
+      const toFloor = z === 'floor';
+      if (o) { // 다른 자리에서 옴 (손 → 바닥, 바닥 → 먹은 패, 피 뺏기)
+        if (toFloor) jobs.push(flyClone(el, o.r, { mode: 'slam', delay: slamN++ * 140 }));
+        else { jobs.push(flyClone(el, o.r, { mode: 'slide', delay: slideN * 90 })); sndSwish(slideN++ * .09); }
+      } else if (id === opt.flipped) {
+        jobs.push(flyClone(el, old.deck, { mode: 'slam', flip: true, big: opt.big }));
+      } else if (opt.oppPlay) {
+        jobs.push(flyClone(el, old.opp, { mode: 'slam', flip: true, delay: slamN++ * 140, big: opt.big }));
+      } else if (toFloor || z === 'myCap' || z === 'oppCap') {
+        jobs.push(flyClone(el, z === 'myCap' ? old.deck : old.opp, { mode: toFloor ? 'slam' : 'slide' }));
+      }
+    });
+    await Promise.all(jobs);
+  }
+
+  async function dealAnim(v) {
+    render(v);
+    const dk = $('deckBox').querySelector('.deck .hc'); if (!dk) return;
+    const from = dk.getBoundingClientRect(), jobs = [];
+    const els = [...document.querySelectorAll('#floor .hc[data-id]'), ...document.querySelectorAll('#hand .hc[data-id]')];
+    els.forEach((el, i) => { jobs.push(flyClone(el, from, { mode: 'deal', flip: el.closest('#hand'), delay: i * 55 })); sndDeal(i * .055); });
+    [...$('oppHand').children].forEach((el, i) => {
+      const r = el.getBoundingClientRect(), [fx, fy] = ctr(from), [tx, ty] = ctr(r);
+      el.animate([{ transform: `translate(${fx - tx}px,${fy - ty}px) scale(2.5)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: i * 40, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' });
+    });
+    await Promise.all(jobs); await sleep(150);
+  }
+
+  async function animateView(prev, v, tok) {
+    if (!prev || prev.gid !== v.gid || !$('game').classList.contains('on')) return dealAnim(v);
+    const L = v.last || {}, me = v.me;
+    const fp = dispFloor(prev), was = new Set([...fp, ...capsOf(prev)]);
+    const nowIds = [...dispFloor(v), ...capsOf(v)];
+    const flipNew = L.flipped != null && !was.has(L.flipped) && nowIds.includes(L.flipped) ? L.flipped : null;
+    const fromHand = nowIds.filter((id) => !was.has(id) && id !== flipNew);
+    const big = !!(v.flash && (!prev.flash || v.flash.k !== prev.flash.k));
+    const base = (floor) => ({ ...v, _anim: true, phase: 'anim', pending: null, result: null, last: prev.last, floor, players: v.players.map((p, i) => ({ ...p, cap: prev.players[i].cap })) });
+    let floor = fp;
+    if (fromHand.length) {
+      floor = [...fp, ...fromHand];
+      await stage(base(floor), snap(), { oppPlay: L.by !== me });
+      if (tok !== ANIM.tok) return;
+      await sleep(flipNew != null ? 170 : 260);
+    }
+    if (flipNew != null) {
+      floor = [...floor, flipNew];
+      await stage(base(floor), snap(), { flipped: flipNew, big });
+      if (tok !== ANIM.tok) return;
+      await sleep(300);
+    }
+    if (tok !== ANIM.tok) return;
+    lastSound = L ? `${v.gid}:${L.played}:${L.flipped}` : '';
+    const moved = capsOf(v).some((id) => !capsOf(prev).includes(id));
+    await stage(v, snap(), {});
+    if (moved) await sleep(160);
   }
 
   function big(t) { const e = document.createElement('div'); e.className = 'big5'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 1300); }
@@ -944,11 +1127,11 @@ const AIG = (() => {
 
   // ================= 입력 =================
   $('hand').addEventListener('click', (e) => {
-    const el = e.target.closest('.hc'); if (!el || !VIEW) return;
+    const el = e.target.closest('.hc'); if (!el || !VIEW || ANIM.busy) return;
     if (!(VIEW.phase === 'play' && VIEW.turn === VIEW.me)) return toast('상대 차례예요');
     myAct({ type: 'play', id: +el.dataset.id });
   });
-  $('chooseOpts').addEventListener('click', (e) => { const el = e.target.closest('.hc'); if (el) myAct({ type: 'choose', id: +el.dataset.id }); });
+  $('chooseOpts').addEventListener('click', (e) => { const el = e.target.closest('.hc'); if (el && !ANIM.busy) myAct({ type: 'choose', id: +el.dataset.id }); });
   $('gsGo').onclick = () => myAct({ type: 'gostop', go: true });
   $('gsStop').onclick = () => myAct({ type: 'gostop', go: false });
   $('rAgain').onclick = () => { $('resultModal').classList.remove('show'); if (MODE === 'host') startHostGame(); else startAI(); };
@@ -957,7 +1140,7 @@ const AIG = (() => {
 
   function leaveGame(ask) {
     if (ask && VIEW && VIEW.phase !== 'over' && !confirm('판을 그만두고 나갈까요? (기록되지 않아요)')) return;
-    clearTimeout(aiTimer);
+    clearTimeout(aiTimer); animReset();
     if (MODE === 'host' || MODE === 'guest') { netLeave(); AIG.show('online'); showOnlineMain(); }
     else { AIG.show('lobby'); syncLobby(); }
     S = null; VIEW = null; MODE = 'ai';
@@ -993,7 +1176,7 @@ const AIG = (() => {
       MODE = 'guest';
       if (!$('game').classList.contains('on')) enterGame();
       if (VIEW && VIEW.gid !== view.gid) $('resultModal').classList.remove('show'); // 방장이 새 판 시작
-      VIEW = view; render(); if (view.phase === 'over') recordResult(view);
+      VIEW = view; present(view); if (view.phase === 'over') recordResult(view);
     });
     sk.on('matgo_action', ({ a }) => { if (NET.role === 'host' && S && a) act(1, a); });
     sk.on('matgo_opponent_left', () => {
@@ -1097,7 +1280,7 @@ const AIG = (() => {
     AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby();
   })();
   syncLobby();
-  window.__T = { get S() { return S; }, act, evalCap, startAI, get VIEW() { return VIEW; }, NET, viewFor: (i) => viewFor(i), aiMove };
+  window.__T = { ANIM, get S() { return S; }, act, evalCap, startAI, get VIEW() { return VIEW; }, NET, viewFor: (i) => viewFor(i), aiMove };
 })();
 
 </script>
