@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#3a3a44" />
+<title>주차 탈출</title>
+<link rel="icon" type="image/png" href="./icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: radial-gradient(ellipse at 50% -10%, #ffd54a44, transparent 55%), linear-gradient(#3a3a44, #121216); --hd1: #2a2a34; --hd2: #121218; --hdt: #ffd54a; --acc: #ffd54a; --glow: rgba(255,213,74,.45);
+    --panel: linear-gradient(#ffffff, #f2f2f6); --pb: #c8c8d8; --ps: #5a5a6a; --pt: #1a1a24; --m1: #e8302a; --m2: #a01a10; --b1: #4a4a5a; --b2: #22222c; --herot: #fff; --rt: #e8e8f0; --tfont: 'Black Han Sans', 'Noto Sans KR', sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; color: var(--ink, #2b1d14); min-height: 100vh; overflow-x: hidden; background: var(--bg); }
+  button { font-family: inherit; cursor: pointer; border: 0; }
+  .ttl { font-family: var(--tfont, 'Noto Serif KR', serif); }
+  header { position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--hd1), var(--hd2)); color: var(--hdt, #f6e7c8); box-shadow: 0 3px 12px rgba(0,0,0,.4); border-bottom: 2px solid var(--acc); }
+  .hbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: 1120px; margin: 0 auto; }
+  .hbar h1 { margin: 0; font-size: 26px; line-height: 1; letter-spacing: 1px; white-space: nowrap; font-weight: 900; }
+  .hbar h1 small { font-size: 11px; opacity: .75; margin-left: 5px; font-weight: 700; letter-spacing: 0; }
+  .sp { flex: 1; }
+  .hbtn { background: rgba(255,255,255,.12); color: inherit; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .hbtn.vip { background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; border-color: #ffe9a8; font-weight: 900; box-shadow: 0 0 10px rgba(255,200,60,.45); }
+  .hbtn:active, .btn:active { transform: scale(.96); }
+
+  .view { display: none; }
+  .view.on { display: block; }
+  .lobby { max-width: 720px; margin: 0 auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .hero { text-align: center; color: var(--herot, #fff); padding: 6px 0 2px; }
+  .hero h2 { margin: 0; font-size: 44px; line-height: 1.05; text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 22px var(--glow, rgba(255,200,80,.35)); }
+  .hero p { margin: 4px 0 0; font-size: 13px; font-weight: 700; opacity: .85; }
+  .panel { background: var(--panel); border: 2px solid var(--pb); border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 0 var(--ps), 0 10px 24px rgba(0,0,0,.3); color: var(--pt, #2b1d14); }
+  .prof { display: flex; gap: 14px; align-items: center; }
+  .badge { flex: none; width: 86px; height: 86px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 2px 2px rgba(0,0,0,.35); box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 4px 10px rgba(0,0,0,.25); }
+  .badge b { font-size: 24px; line-height: 1; font-weight: 900; }
+  .badge small { font-size: 10px; font-weight: 900; margin-top: 4px; opacity: .95; }
+  .pinfo { flex: 1; min-width: 0; }
+  .pinfo .nick { font-size: 19px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pinfo .rec { font-size: 13px; font-weight: 700; opacity: .85; margin: 3px 0 7px; }
+  .bar { height: 13px; border-radius: 999px; background: rgba(0,0,0,.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f3c34e, #e08a1c); border-radius: 999px; transition: width .6s; }
+  .bartxt { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: .8; margin-top: 3px; }
+  .lbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { padding: 15px 10px; border-radius: 14px; font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(var(--b1, #5a3a22), var(--b2, #36210f)); border: 2px solid rgba(255,255,255,.35); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 16px rgba(0,0,0,.25); }
+  .btn small { display: block; font-size: 11px; font-weight: 700; opacity: .88; margin-top: 3px; }
+  .btn.big { grid-column: span 2; font-size: 26px; background: linear-gradient(var(--m1), var(--m2)); border-color: var(--acc); }
+  .btn.big small { font-size: 12px; }
+  .btn.gold { grid-column: span 2; background: linear-gradient(135deg, #f1cd62, #a6720f); color: #2a1700; }
+  details.rules { color: var(--rt, #f3e2bf); font-size: 12px; line-height: 1.7; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 9px 12px; }
+  details.rules summary { cursor: pointer; font-weight: 900; }
+
+  .stage { max-width: 1120px; margin: 0 auto; padding: 10px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .side { width: min(600px, calc(100vw - 20px)); max-width: 330px; flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; }
+  .pbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.16); color: var(--hdt, #f3e2bf); }
+  .pbar.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--glow, rgba(255,200,80,.35)); }
+  .pbar .nm { font-weight: 900; font-size: 14px; white-space: nowrap; }
+  .pbar .sc { font-size: 12px; font-weight: 700; opacity: .85; }
+  .pbar .rgt { margin-left: auto; font-weight: 900; font-size: 13px; }
+  .think { font-size: 11px; font-weight: 900; color: var(--acc); display: none; }
+  .pbar.thinking .think { display: inline; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .msg { font-weight: 900; font-size: 15px; min-height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.35; }
+  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .btns button { padding: 10px 2px; border-radius: 10px; font-weight: 900; font-size: 13px; background: rgba(255,255,255,.75); color: var(--pt, #3a2210); border: 2px solid var(--pb); box-shadow: 0 2px 0 var(--ps); }
+  .btns button:disabled { opacity: .4; }
+  .btns .red { background: #b3261e; color: #fff; border-color: #7a160f; }
+
+  .modal { position: fixed; inset: 0; background: rgba(10,5,2,.7); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; overflow-y: auto; }
+  .modal.show { display: flex; }
+  .mbox { width: min(430px, 100%); background: var(--panel); border: 3px solid var(--acc); border-radius: 18px; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.5); margin: auto; position: relative; color: var(--pt, #2b1d14); }
+  .mbox h2 { margin: 0 0 10px; text-align: center; font-size: 34px; line-height: 1.1; }
+  .xbtn { position: absolute; right: 10px; top: 8px; background: none; font-size: 20px; font-weight: 900; color: inherit; padding: 4px 8px; opacity: .7; }
+  .lb { font-size: 12px; font-weight: 900; opacity: .8; margin: 10px 0 5px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 72px; padding: 10px 4px; border-radius: 10px; font-weight: 900; font-size: 13px; background: rgba(255,255,255,.8); color: var(--pt, #3a2210); border: 2px solid var(--pb); }
+  .seg button.on { background: var(--m2); color: #fff; border-color: var(--acc); }
+  .seg button small { display: block; font-size: 10px; opacity: .8; font-weight: 700; }
+  .start { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; font-size: 22px; font-weight: 900; color: #fff; background: linear-gradient(var(--m1), var(--m2)); border: 2px solid var(--acc); box-shadow: 0 4px 0 rgba(0,0,0,.35); letter-spacing: 1px; }
+  .endT { font-size: 58px !important; }
+  .rchg { text-align: center; font-weight: 900; margin-top: 6px; line-height: 1.6; }
+  .up { color: #16803c; } .dn { color: #b3261e; }
+
+  .rlist { max-height: 56vh; overflow-y: auto; border-radius: 12px; background: rgba(255,255,255,.4); }
+  .rrow { display: grid; grid-template-columns: 32px 1fr 70px 78px; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,.08); font-size: 13px; font-weight: 700; }
+  .rrow.me { background: rgba(255,210,90,.4); }
+  .rrow .no { font-weight: 900; font-size: 16px; text-align: center; opacity: .8; }
+  .rrow .no.t1 { color: #c48a06; opacity: 1; } .rrow .no.t2 { color: #7a8698; opacity: 1; } .rrow .no.t3 { color: #a0561e; opacity: 1; }
+  .rrow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rrow .tier { font-size: 12px; font-weight: 900; text-align: center; border-radius: 8px; padding: 3px 0; color: #fff; }
+  .rrow .wl { font-size: 11px; text-align: right; opacity: .85; }
+  .rme { margin-top: 8px; font-size: 13px; font-weight: 900; text-align: center; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 900; background: rgba(255,255,255,.8); color: var(--pt, #3a2210); border: 2px solid var(--pb); }
+  .tabs button.on { background: var(--m2); color: #fff; border-color: var(--acc); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 58vh; overflow-y: auto; padding: 2px; }
+  .item { background: rgba(255,255,255,.75); border: 2px solid var(--pb); border-radius: 14px; padding: 6px; text-align: center; cursor: pointer; position: relative; }
+  .item.on { border-color: var(--m2); box-shadow: 0 0 0 3px var(--glow, rgba(255,200,80,.4)); }
+  .item canvas { width: 100%; display: block; border-radius: 10px; }
+  .item .t { font-weight: 900; font-size: 13px; margin-top: 4px; }
+  .item .s { font-size: 11px; font-weight: 700; opacity: .7; }
+  .item .tag { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; }
+  .item .tag.free { background: #e4e0d8; color: #555; }
+  .item .use { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--m2); color: #fff; }
+  .vipnote { text-align: center; font-size: 12px; font-weight: 700; margin-top: 8px; }
+  .vipnote button { margin-top: 6px; padding: 9px 18px; border-radius: 10px; font-weight: 900; background: linear-gradient(135deg, #f7d774, #c9921f); color: #3a2100; border: 2px solid #a6720f; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(15,8,3,.92); color: #fbefd5; padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; z-index: 80; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  canvas.game { display: block; touch-action: none; }
+  @media (max-width: 700px) {
+    .hbar h1 { font-size: 21px; } .hbar h1 small { display: none; }
+    .hbtn { padding: 6px 7px; font-size: 11px; }
+    .side { max-width: none; }
+    .hero h2 { font-size: 34px; }
+    .badge { width: 74px; height: 74px; } .badge b { font-size: 20px; }
+    .stage { padding: 8px; gap: 10px; }
+  }
+
+  .pwrap { height: min(calc(100vh - 70px), calc((100vw - 16px) * 760 / 540)); aspect-ratio: 540 / 760; max-width: calc(100vw - 16px); }
+  .pwrap canvas { width: 100%; height: 100%; border-radius: 18px; touch-action: none; }
+  .hero h2 { font-size: 50px; }
+  .lvgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-height: 40vh; overflow: auto; }
+  .lvgrid button { aspect-ratio: 1; border-radius: 10px; font: 900 15px 'Noto Sans KR'; background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); }
+  .lvgrid button small { display: block; font-size: 9px; color: #ffd54a; letter-spacing: -1px; }
+  .lvgrid button.lock { opacity: .3; } .lvgrid button.cur { background: #e8302a; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <button class="hbtn" id="exitBtn">◀ 나가기</button>
+    <h1 class="ttl">주차 탈출<small>PARKING JAM</small></h1>
+    <div class="sp"></div>
+    <button class="hbtn vip" id="shopBtn">👑 VIP상점</button>
+    <button class="hbtn" id="rankBtn">🏆 RANK</button>
+    <button class="hbtn" id="fsBtn">⛶</button>
+    <button class="hbtn" id="soundBtn">🔊</button>
+    <button class="hbtn" id="authBtn">로그인</button>
+  </div>
+</header>
+<section class="view on" id="lobby"><div class="lobby">
+  <div class="hero"><h2 class="ttl">🚗 주차 탈출</h2><p>앞뒤로만 움직이는 차들을 비켜서 빨간 차를 출구로!</p></div>
+  <div class="panel prof">
+    <div class="badge" style="background:linear-gradient(160deg,#e8302a,#a01a10)"><b id="myLv">0</b><small>클리어</small></div>
+    <div class="pinfo"><div class="nick" id="myNick">손님</div><div class="rec" id="myRec"></div></div>
+  </div>
+  <div class="lbtns"><button class="btn big ttl" id="goPlay">이어하기<small id="goSub"></small></button></div>
+  <div class="lvgrid" id="lvgrid"></div>
+  <div class="lbtns">
+    <button class="btn" id="goRankList">🏆 RANK<small>클리어 순위</small></button>
+    <button class="btn" id="goShop2" style="background:linear-gradient(135deg,#f1cd62,#a6720f);color:#2a1700">👑 VIP 상점<small>스포츠카·택시·장난감·황금차</small></button>
+  </div>
+  <details class="rules"><summary>ⓘ 하는 법</summary>
+    차를 끌어서 앞뒤로 움직여요 (옆으로는 못 가요) · <b>빨간 차</b>를 오른쪽 출구로 빼내면 클리어<br>
+    최소 이동 횟수에 가까울수록 ⭐ 3개 · 💡 힌트는 다음 한 수를 알려줘요 · 단계가 올라갈수록 꽉 막혀요
+  </details>
+</div></section>
+
+<section class="view" id="game"><div class="stage" style="align-items:center;padding:6px"><div class="pwrap"><canvas class="game" id="cv" width="540" height="760"></canvas></div></div></section>
+
+<div class="modal" id="endModal" data-lock="1"><div class="mbox" style="text-align:center"><h2 class="ttl endT" id="endTitle">탈출 성공!</h2><div id="endStars" style="font-size:44px;letter-spacing:4px"></div><div id="endInfo" style="font-weight:800"></div><button class="start ttl" id="againBtn">다음 단계 ▶</button><button class="start" id="toLobbyBtn" style="background:linear-gradient(#5a5a6a,#2a2a34);margin-top:8px;font-size:16px">단계 선택</button></div></div>
+<div class="modal" id="rankModal"><div class="mbox"><button class="xbtn" data-close="rankModal">✕</button><h2 class="ttl" id="rankTitle">RANK</h2><div class="rlist" id="rankList"></div><div class="rme" id="rankMe"></div></div></div>
+<div class="modal" id="shopModal"><div class="mbox" style="width:min(480px,100%)"><button class="xbtn" data-close="shopModal">✕</button><h2 class="ttl">👑 VIP 상점</h2><div class="tabs" id="shopTabs"></div><div class="grid" id="shopGrid"></div><div class="vipnote" id="vipNote"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PARK_LEVELS = [{"m": 3, "v": "222h412v103v322h342v002h402v152v022v142v522h422h112v"}, {"m": 3, "v": "212h412v322h302v342v003h532h042h103h253v132v"}, {"m": 3, "v": "202h252v022v332v412v142h542h303h442h"}, {"m": 4, "v": "212h332v013h112h132v522h302h402v053v412h343v"}, {"m": 4, "v": "202h113h023h333h513h053v312h422h"}, {"m": 4, "v": "212h152v042h422v243v412v452v432v203v012v"}, {"m": 5, "v": "202h032h052v303h442h512h023v332v012v"}, {"m": 5, "v": "202h023h122v302h512h322v342h053v402v"}, {"m": 5, "v": "212h403h522h012h242v542h132h253v312h112h052v102v"}, {"m": 6, "v": "202h313h422v102h352v042h022h152v402h502h132v"}, {"m": 6, "v": "212h012h412h003v343v142h452v042h252v522h322h113h"}, {"m": 6, "v": "202h022h243v233v042h222v403h532h"}, {"m": 7, "v": "212h523h142v312h042h442h402h032v152v103v232v"}, {"m": 7, "v": "212h132v242v102h042v022v312h533h402v422h512h253v"}, {"m": 7, "v": "212h012v323v412v203v243v022h332v352v042h002v152v132h"}, {"m": 8, "v": "212h012h402h233v053v242v002v122h323v042v532h"}, {"m": 8, "v": "202h422h142h452v313v342v122v522h023h232v"}, {"m": 8, "v": "202h132h102h023v313h353v432v442v032h402h002h"}, {"m": 8, "v": "202h423h232v012v302h352v242v412v132h"}, {"m": 9, "v": "202h342v402v312h422v142v353v022v032h012v"}, {"m": 9, "v": "202h022v342v033v512h532h422h312v042h142h302v"}, {"m": 9, "v": "202h142v332h003h432h102h152v522h312h032v042h452v"}, {"m": 9, "v": "212h122h302v513h232v032h252v012v422h442h003v542h312v"}, {"m": 10, "v": "222h342h302h422v112h052v442h532h332v043v013h"}, {"m": 10, "v": "212h302h233v323v032h102h442h052v532h012h252v142v502h"}, {"m": 10, "v": "222h312v043v442h012v532h252v512h202v032v402v422h"}, {"m": 10, "v": "202h422v442h013h322h142v153v502h042h432v103h542h"}, {"m": 11, "v": "222h203v322v542h332h112h522h433h053v212v012h142v412v"}, {"m": 11, "v": "202h422v252v112h312v442h143v502h052v013h"}, {"m": 11, "v": "202h133h242v012h253v512h222v402h032h542h002v422h"}, {"m": 11, "v": "212h242v232v253v032h402h122h432h102h322v522h542h"}, {"m": 12, "v": "222h153v143v432v323v442h402v003h032h"}, {"m": 12, "v": "202h012v023h142v152v342v232v412h122v522h303h452v"}, {"m": 12, "v": "212h142v442v152v032h022v302h102v012v422v332v342h"}, {"m": 12, "v": "232h542h153v323h432v442h302v012h502h042v112h212v"}, {"m": 13, "v": "202h423h232v242v132h053v012h222v102h312v032h542h513h302v"}, {"m": 13, "v": "212h442h043v232v422h412v203v153v542h012v022h522h"}, {"m": 13, "v": "202h132v252v042h452v532h302v243v422h222v103h512h"}, {"m": 13, "v": "222h352v152v042h032v242v332v312h112v202v022v532h"}, {"m": 14, "v": "212h132v432v042v053v022h322v442h412v"}, {"m": 15, "v": "222h503h112v442h003h043v102v402h322v332h053v"}, {"m": 15, "v": "202h132v243v252v532h302v422v002v313h022h042h"}, {"m": 15, "v": "202h542h243v312h252v422v002v133h232v303v"}, {"m": 15, "v": "202h442v032v042h012h313h303v102h242v142h422h252v"}, {"m": 16, "v": "212h102v153v332h432h312v512h043v113h322v013h302v"}, {"m": 16, "v": "202h122v052v252v142v433h023h322h302v012v132v532h503h"}, {"m": 16, "v": "202h132v152v542h143v432v312h422v032h303v003h"}, {"m": 17, "v": "202h132v123v503h002v023h442v252v242v142h432v412h302h"}, {"m": 18, "v": "202h002v342v012h122v332v403h303h253v032h532h"}, {"m": 22, "v": "202h342v132v122v003h422h402v032h353v102h322h523h142h"}, {"m": 25, "v": "212h143v052v533h202v422v112h032v002v412v312h252v012h"}];
+
+// ===== AI게임장 공통 (로그인 · 저장 · 랭킹 · VIP 상점 · 전체화면 · 소리) =====
+const AIG = (() => {
+  const API = 'https://02826k.duckdns.org', LOBBY = 'https://02826k.github.io/aigameroom/';
+  const TOKEN_KEYS = ['aigameroom_jwt_token', 'hero_clicker_jwt_token', 'abuse_jwt_token', 'sky2026_jwt_token'];
+  const NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'], VIP_KEY = 'hero_clicker_is_vip';
+  const $ = (id) => document.getElementById(id);
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lset = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const auth = () => { let t = null, n = null; for (const k of TOKEN_KEYS) if (!t) t = ls(k); for (const k of NICK_KEYS) if (!n) n = ls(k); return { t, n }; };
+  let vip = ls(VIP_KEY) === 'true';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  async function load(gameId) {
+    const { t } = auth(); if (!t) return null;
+    try {
+      const r = await fetch(`${API}/api/load?gameId=${gameId}`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return null;
+      const d = await r.json(); vip = Boolean(d.isVip); lset(VIP_KEY, String(vip));
+      if (d.nickname) for (const k of NICK_KEYS) lset(k, d.nickname);
+      return d;
+    } catch (e) { return null; }
+  }
+  async function save(gameId, score, saveData) {
+    const { t } = auth(); if (!t) return;
+    try { await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId, score: Math.round(score) || 0, saveData }), keepalive: true }); } catch (e) {}
+  }
+  // 로컬 기록 + 서버 동기화 (games 수가 많은 쪽을 믿음)
+  function store(key, defaults) {
+    let rec = Object.assign({}, defaults); try { rec = Object.assign(rec, JSON.parse(ls(key) || '{}')); } catch (e) {}
+    return rec;
+  }
+
+  let toastT = 0;
+  function toast(m) { const el = $('toast'); if (!el) return; el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2300); }
+
+  // ---------- 소리 ----------
+  let AC = null, soundOn = ls('aig_sound') !== 'off';
+  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
+  function noise(dur, freq, q, vol, when = 0, type = 'bandpass') {
+    const a = ac(); if (!a || !soundOn) return; const t = a.currentTime + when, n = Math.max(1, Math.floor(a.sampleRate * dur)), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = a.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+  }
+  function tone(freq, dur, type = 'sine', vol = .1, when = 0, slide = 0) {
+    const a = ac(); if (!a || !soundOn) return; const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  const chime = (notes, vol = .12, step = .1) => notes.forEach((f, i) => tone(f, .5, 'triangle', vol, i * step));
+  const win = () => chime([523, 659, 784, 1046], .14), lose = () => chime([392, 330, 262], .12, .16);
+  function setSound(on) { soundOn = on; lset('aig_sound', on ? 'on' : 'off'); const b = $('soundBtn'); if (b) b.textContent = on ? '🔊' : '🔇'; }
+
+  // ---------- 고해상도 캔버스 ----------
+  function hidpi(cv, W, H) {
+    const r = cv.getBoundingClientRect(); if (!r.width) return cv._dpr || 1;
+    const d = Math.min(3, Math.max(1, r.width / W * (window.devicePixelRatio || 1)));
+    if (!cv._dpr || Math.abs(d - cv._dpr) > .05 || cv.width !== Math.round(W * d)) { cv._dpr = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv._changed = true; }
+    return cv._dpr;
+  }
+  function mk(w, h, d = 2) { const c = document.createElement('canvas'); c.width = Math.round(w * d); c.height = Math.round(h * d); const g = c.getContext('2d'); g.scale(d, d); return [c, g]; }
+  const toLocal = (cv, e, W, H) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+
+  // ---------- 급수·단수 (18급 → 9단, 100점마다 승급) ----------
+  const MAX_LV = 26;
+  const lvOf = (rp) => Math.min(MAX_LV, Math.floor(Math.max(0, rp) / 100));
+  const lvName = (lv) => lv < 18 ? `${18 - lv}급` : `${lv - 17}단`;
+  const tierColor = (lv) => lv < 9 ? ['#a7774a', '#6e4a28'] : lv < 18 ? ['#6f8fb5', '#3a5578'] : lv < 22 ? ['#e8b33a', '#a8740e'] : ['#c43b6c', '#6b1a8a'];
+
+  // ---------- 랭킹 모달 ----------
+  // opts: { gameId, title, render(p) -> {tier, tierBg, wl}, sort(a,b) }
+  async function openRank(opts) {
+    const m = $('rankModal'); m.classList.add('show');
+    $('rankTitle').textContent = opts.title || 'RANK';
+    $('rankList').innerHTML = '<div style="padding:16px;text-align:center">불러오는 중…</div>'; $('rankMe').textContent = '';
+    const { t } = auth();
+    try {
+      const r = await fetch(`${API}/api/ranking?gameId=${opts.gameId}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} }); const d = await r.json();
+      const list = (d.rankings || []).slice().sort(opts.sort || ((a, b) => (b.honorLevel || 0) - (a.honorLevel || 0) || (b.wins || 0) - (a.wins || 0)));
+      list.forEach((p, i) => { p.rank = i + 1; });
+      $('rankList').innerHTML = list.length ? list.map((p) => { const v = opts.render(p); return `<div class="rrow ${p.isMe ? 'me' : ''}"><div class="no ${p.rank <= 3 ? 't' + p.rank : ''}">${p.rank}</div><div class="nm">${esc(p.maskedName)}${p.isMe ? ' (나)' : ''}</div><div class="tier" style="background:${v.tierBg}">${v.tier}</div><div class="wl">${v.wl}</div></div>`; }).join('') : '<div style="padding:16px;text-align:center">아직 기록이 없어요. 첫 랭커가 되어보세요!</div>';
+      const me = list.find((p) => p.isMe);
+      $('rankMe').textContent = d.myRank ? `내 순위: ${me ? me.rank : d.myRank.rank}위 / ${d.totalPlayers}명` : (t ? '게임을 하면 순위에 올라가요' : '로그인하면 순위에 올라가요');
+    } catch (e) { $('rankList').innerHTML = '<div style="padding:16px;text-align:center">순위를 불러오지 못했어요</div>'; }
+  }
+
+  // ---------- VIP 상점 ----------
+  // tabs: [{ key, label, items: {k:{name,sub}}, free: 'k', preview(k)->canvas, get(), set(k) }]
+  let SHOP = null, shopTab = 0;
+  function openShop(tabs) { SHOP = tabs; shopTab = 0; $('shopModal').classList.add('show'); renderShop(); }
+  function renderShop() {
+    const T = SHOP[shopTab];
+    $('shopTabs').innerHTML = SHOP.map((x, i) => `<button data-i="${i}" class="${i === shopTab ? 'on' : ''}">${x.label}</button>`).join('');
+    $('shopTabs').style.display = SHOP.length > 1 ? '' : 'none';
+    const grid = $('shopGrid'); grid.innerHTML = ''; const cur = T.get();
+    for (const k of Object.keys(T.items)) {
+      const free = k === T.free, d = document.createElement('div'); d.className = 'item' + (k === cur ? ' on' : ''); d.dataset.k = k;
+      d.innerHTML = `<span class="tag ${free ? 'free' : ''}">${free ? '기본' : (vip ? '👑 VIP' : '🔒 VIP')}</span>${k === cur ? '<span class="use">사용 중</span>' : ''}`;
+      d.appendChild(T.preview(k)); d.insertAdjacentHTML('beforeend', `<div class="t">${T.items[k].name}</div><div class="s">${T.items[k].sub || ''}</div>`); grid.appendChild(d);
+    }
+    $('vipNote').innerHTML = vip ? '👑 VIP 회원은 모든 스킨을 자유롭게 쓸 수 있어요' : 'VIP 회원은 모든 고급 스킨을 쓸 수 있어요<br><button id="vipJoin">👑 VIP 가입하기</button>';
+    const j = $('vipJoin'); if (j) j.onclick = () => { location.href = `${LOBBY}?auth=vip&returnTo=${encodeURIComponent(location.href)}`; };
+  }
+
+  // ---------- 공통 바인딩 ----------
+  function init(o = {}) {
+    const by = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+    by('soundBtn', () => setSound(!soundOn)); setSound(soundOn);
+    by('exitBtn', () => { if (o.beforeExit && o.beforeExit() === false) return; location.href = LOBBY; });
+    by('authBtn', () => { const { t } = auth(); if (t) { toast('AI게임장 메인에서 계정을 관리할 수 있어요'); return; } location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`; });
+    document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => $(b.dataset.close).classList.remove('show')));
+    document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m && !m.dataset.lock) m.classList.remove('show'); }));
+    const tabs = $('shopTabs'); if (tabs) tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; shopTab = +b.dataset.i; renderShop(); });
+    const grid = $('shopGrid'); if (grid) grid.addEventListener('click', (e) => {
+      const it = e.target.closest('.item'); if (!it || !SHOP) return; const T = SHOP[shopTab], k = it.dataset.k;
+      if (k !== T.free && !vip) { toast('👑 VIP 전용이에요! VIP 가입 후 사용할 수 있어요'); return; }
+      T.set(k); tone(1800, .05, 'triangle', .08); renderShop(); toast(`${T.items[k].name} 적용!`);
+    });
+    syncAuth();
+    window.addEventListener('focus', syncAuth);
+    initFullscreen();
+    document.addEventListener('pointerdown', () => ac(), { once: true });
+  }
+  function syncAuth() { const { t, n } = auth(); const b = $('authBtn'); if (b) b.textContent = t ? `👤 ${n || '내 계정'}` : '로그인'; }
+  function initFullscreen() {
+    const btn = $('fsBtn'); if (!btn) return; const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const inApp = !!(window.AndroidBilling || window.AndroidTTS) || /; wv\)/.test(navigator.userAgent) || navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
+    if (!req || inApp) { btn.style.display = 'none'; return; }
+    const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const upd = () => { btn.textContent = isFs() ? '⤡' : '⛶'; setTimeout(() => window.dispatchEvent(new Event('resize')), 60); };
+    btn.addEventListener('click', () => { try { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } } catch (e) {} });
+    document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd); upd();
+  }
+  function show(id) { document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === id)); window.scrollTo(0, 0); window.dispatchEvent(new Event('resize')); }
+
+  return { API, LOBBY, $, ls, lset, auth, get vip() { return vip; }, set vip(v) { vip = v; }, esc, load, save, store, toast, ac, noise, tone, chime, win, lose, get soundOn() { return soundOn; }, hidpi, mk, toLocal, MAX_LV, lvOf, lvName, tierColor, openRank, openShop, init, show, syncAuth };
+})();
+
+(() => {
+  const { $, toast, tone, noise } = AIG;
+  const GAME_ID = 'parking_v1', REC_KEY = 'parking_record_v1', N = 6;
+  const REC = AIG.store(REC_KEY, { cleared: 0, stars: {}, skin: 'classic' });
+  const totalStars = () => Object.values(REC.stars).reduce((a, b) => a + b, 0);
+  const saveAll = () => { AIG.lset(REC_KEY, JSON.stringify(REC)); const h = REC.cleared * 10 + totalStars(); AIG.save(GAME_ID, h, { ...REC, honorLevel: h }); };
+  const SKINS = { classic: { name: '클래식 카', sub: '기본' }, sports: { name: '스포츠카', sub: '레이싱 줄무늬', stripe: 1 }, taxi: { name: '택시 & 버스', sub: '도시 교통', taxi: 1 }, toy: { name: '장난감 차', sub: '말랑 플라스틱', toy: 1 }, gold: { name: '황금 리무진', sub: 'VIP 전용', gold: 1 } };
+  const CARCOL = ['#3a8aff', '#2ec870', '#ffb01a', '#a05aff', '#1ac8c8', '#ff7ab0', '#8a8a9a', '#f0f0f0', '#5a6aa8', '#c8a05a', '#3a5a3a', '#ff8a3a', '#6a3a2a', '#2a2a2a'];
+  const decode = (s) => { const v = []; for (let i = 0; i < s.length; i += 4) v.push({ r: +s[i], c: +s[i + 1], l: +s[i + 2], h: s[i + 3] === 'h' }); return v; };
+  const G = { lv: 0, cars: [], moves: 0, drag: null, won: false, hist: [], hint: null, exitT: 0 };
+  function grid(ex = -1) { const g = Array.from({ length: N }, () => Array(N).fill(-1)); G.cars.forEach((v, i) => { if (i === ex) return; for (let k = 0; k < v.l; k++) { const r = v.h ? v.r : v.r + k, c = v.h ? v.c + k : v.c; if (r < N && c < N) g[r][c] = i; } }); return g; }
+  function range(i) { const v = G.cars[i], g = grid(i); let lo = v.h ? v.c : v.r, hi = lo; if (v.h) { while (lo - 1 >= 0 && g[v.r][lo - 1] < 0) lo--; while (hi + v.l < N && g[v.r][hi + v.l] < 0) hi++; } else { while (lo - 1 >= 0 && g[lo - 1][v.c] < 0) lo--; while (hi + v.l < N && g[hi + v.l][v.c] < 0) hi++; } return [lo, hi]; }
+  function startLevel(i) { G.lv = i; G.cars = decode(PARK_LEVELS[i].v); G.cars.forEach((v, k) => { v.col = k === 0 ? '#e8302a' : CARCOL[(k * 5 + i) % CARCOL.length]; v.dx = 0; }); Object.assign(G, { moves: 0, drag: null, won: false, hist: [], hint: null }); AIG.show('game'); }
+  // 힌트용 BFS (다음 한 수)
+  function solveNext() {
+    const meta = G.cars.map((v) => [v.l, v.h]), start = G.cars.map((v) => (v.h ? v.c : v.r)), fix = G.cars.map((v) => (v.h ? v.r : v.c));
+    const key = (s) => s.join(','), prev = new Map([[key(start), null]]), q = [start];
+    while (q.length) { const s = q.shift(); if (s[0] === N - 2) { let k = key(s), path = []; while (prev.get(k)) { const p = prev.get(k); path.push(p); k = p.from; } const first = path[path.length - 1]; return first ? first.mv : null; }
+      const g = Array.from({ length: N }, () => Array(N).fill(-1)); s.forEach((p, i) => { const [l, h] = meta[i]; for (let k = 0; k < l; k++) { if (h) g[fix[i]][p + k] = i; else g[p + k][fix[i]] = i; } });
+      for (let i = 0; i < s.length; i++) { const [l, h] = meta[i]; for (const dir of [-1, 1]) { let p = s[i]; while (true) { p += dir; const e = dir < 0 ? p : p + l - 1; if (e < 0 || e >= N) break; if ((h ? g[fix[i]][e] : g[e][fix[i]]) >= 0) break; const ns = s.slice(); ns[i] = p; const k = key(ns); if (!prev.has(k)) { prev.set(k, { from: key(s), mv: [i, p] }); q.push(ns); } } } }
+      if (prev.size > 150000) return null; }
+    return null;
+  }
+  // ---------- 그리기 ----------
+  const W = 540, H = 760, CS = 78, BX = (W - N * CS) / 2, BY = 160;
+  const cv = $('cv'), ctx = cv.getContext('2d'); let last = 0;
+  function drawCar(g, v, i, x, y, w, h) {
+    const S = SKINS[REC.skin], hor = v.h, len = hor ? w : h, wid = hor ? h : w;
+    g.save(); g.translate(x + w / 2, y + h / 2); if (!hor) g.rotate(Math.PI / 2);
+    const L = len - 10, Wd = wid - 14, col = i === 0 ? (S.gold ? '#ffd54a' : '#e8302a') : (S.taxi ? (v.l === 3 ? '#2a8a4a' : '#ffc81a') : S.gold ? '#2a2a2a' : v.col);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(-L / 2 + 3, -Wd / 2 + 5, L, Wd, 12); g.fill();
+    const gr = g.createLinearGradient(0, -Wd / 2, 0, Wd / 2); gr.addColorStop(0, shade(col, 1.25)); gr.addColorStop(.5, col); gr.addColorStop(1, shade(col, .7));
+    g.fillStyle = gr; g.beginPath(); g.roundRect(-L / 2, -Wd / 2, L, Wd, S.toy ? 18 : 12); g.fill();
+    if (v.l === 3 && !S.taxi) { g.fillStyle = shade(col, .85); g.fillRect(-L / 2 + 8, -Wd / 2 + 4, L * .62, Wd - 8); g.strokeStyle = 'rgba(0,0,0,.2)'; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(-L / 2 + 8 + k * L * .155, -Wd / 2 + 4); g.lineTo(-L / 2 + 8 + k * L * .155, Wd / 2 - 4); g.stroke(); } g.fillStyle = 'rgba(160,220,255,.85)'; g.beginPath(); g.roundRect(L / 2 - L * .26, -Wd / 2 + 6, L * .16, Wd - 12, 5); g.fill(); }
+    else { g.fillStyle = 'rgba(150,210,255,.85)'; g.beginPath(); g.roundRect(L * .08, -Wd / 2 + 6, L * .2, Wd - 12, 6); g.fill(); g.beginPath(); g.roundRect(-L * .34, -Wd / 2 + 7, L * .14, Wd - 14, 5); g.fill(); g.fillStyle = shade(col, 1.1); g.beginPath(); g.roundRect(-L * .2, -Wd / 2 + 5, L * .28, Wd - 10, 6); g.fill(); }
+    if (S.stripe) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-L / 2, -4, L, 3); g.fillRect(-L / 2, 2, L, 3); }
+    if (S.taxi && v.l === 2 && i !== 0) { g.fillStyle = '#1a1a1a'; g.fillRect(-8, -6, 16, 12); g.fillStyle = '#ffd54a'; g.font = "9px 'Black Han Sans'"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 0, 1); }
+    if (S.gold && i === 0) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-L / 2 + 6, -Wd / 2 + 3, L - 12, 3); }
+    g.fillStyle = '#fff8c0'; g.beginPath(); g.arc(L / 2 - 4, -Wd / 2 + 7, 3.5, 0, 7); g.arc(L / 2 - 4, Wd / 2 - 7, 3.5, 0, 7); g.fill(); g.fillStyle = '#ff4a3a'; g.fillRect(-L / 2 + 1, -Wd / 2 + 4, 3, 6); g.fillRect(-L / 2 + 1, Wd / 2 - 10, 3, 6);
+    if (i === 0) { g.fillStyle = '#fff'; g.font = "16px 'Black Han Sans'"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('▶', L * .3, 1); }
+    g.restore();
+  }
+  function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+  function render(now) {
+    requestAnimationFrame(render); if (!$('game').classList.contains('on') || !G.cars.length) { last = now; return; }
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const d = AIG.hidpi(cv, W, H); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
+    const lvl = PARK_LEVELS[G.lv];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd54a'; ctx.font = "34px 'Black Han Sans'"; ctx.fillText(`${G.lv + 1}단계`, W / 2, 46);
+    ctx.fillStyle = '#c8c8d8'; ctx.font = "16px 'Noto Sans KR'"; ctx.fillText(`이동 ${G.moves}  ·  최소 ${lvl.m}`, W / 2, 82);
+    // 주차장
+    ctx.fillStyle = '#5a5a66'; ctx.beginPath(); ctx.roundRect(BX - 16, BY - 16, N * CS + 32, N * CS + 32, 18); ctx.fill();
+    ctx.fillStyle = '#3a3a44'; ctx.fillRect(BX, BY, N * CS, N * CS);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.setLineDash([10, 10]); for (let k = 1; k < N; k++) { ctx.beginPath(); ctx.moveTo(BX + k * CS, BY); ctx.lineTo(BX + k * CS, BY + N * CS); ctx.stroke(); ctx.beginPath(); ctx.moveTo(BX, BY + k * CS); ctx.lineTo(BX + N * CS, BY + k * CS); ctx.stroke(); } ctx.setLineDash([]);
+    // 출구
+    const ey = BY + 2 * CS; ctx.fillStyle = '#3a3a44'; ctx.fillRect(BX + N * CS, ey, 20, CS); const p = .5 + .5 * Math.sin(now / 200); ctx.fillStyle = `rgba(255,213,74,${.4 + p * .5})`; ctx.font = "18px 'Black Han Sans'"; ctx.save(); ctx.translate(W - 14, ey + CS / 2); ctx.rotate(Math.PI / 2); ctx.fillText('EXIT ➜', 0, 0); ctx.restore();
+    ctx.fillStyle = '#ffd54a'; for (let k = 0; k < 6; k++) ctx.fillRect(BX + N * CS + 2, ey + k * 14, 6, 7);
+    // 힌트
+    if (G.hint) { const [hi, hp] = G.hint, v = G.cars[hi]; const x = BX + (v.h ? hp : v.c) * CS, y = BY + (v.h ? v.r : hp) * CS; ctx.strokeStyle = `rgba(90,255,140,${.5 + .5 * Math.sin(now / 120)})`; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.strokeRect(x + 4, y + 4, (v.h ? v.l : 1) * CS - 8, (v.h ? 1 : v.l) * CS - 8); ctx.setLineDash([]); }
+    G.cars.forEach((v, i) => { let x = BX + v.c * CS, y = BY + v.r * CS; if (G.drag && G.drag.i === i) { if (v.h) x = BX + G.drag.pos * CS; else y = BY + G.drag.pos * CS; } if (i === 0 && G.won) x += Math.pow(Math.min(1, (now - G.exitT) / 700), 2) * 420; drawCar(ctx, v, i, x, y, (v.h ? v.l : 1) * CS, (v.h ? 1 : v.l) * CS); });
+    // 버튼
+    const btn = (x, label) => { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(x - 75, H - 92, 150, 54, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,213,74,.6)'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = "20px 'Black Han Sans'"; ctx.fillText(label, x, H - 64); };
+    btn(W / 2 - 170, '↶ 되돌리기'); btn(W / 2, '↻ 처음부터'); btn(W / 2 + 170, '💡 힌트');
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    AIG.ac(); if (G.won) return; const [x, y] = AIG.toLocal(cv, e, W, H);
+    if (y > H - 100) { if (x < W / 2 - 90) { if (G.hist.length) { const h = G.hist.pop(); G.cars.forEach((v, i) => { v.r = h[i][0]; v.c = h[i][1]; }); G.moves = Math.max(0, G.moves - 1); G.hint = null; tone(400, .05, 'triangle', .08); } } else if (x > W / 2 + 90) { const mv = solveNext(); if (mv) { G.hint = mv; tone(1000, .1, 'sine', .1); } } else startLevel(G.lv); return; }
+    const c = Math.floor((x - BX) / CS), r = Math.floor((y - BY) / CS); if (r < 0 || c < 0 || r >= N || c >= N) return; const i = grid()[r][c]; if (i < 0) return;
+    const v = G.cars[i]; G.drag = { i, start: v.h ? x : y, pos0: v.h ? v.c : v.r, pos: v.h ? v.c : v.r, range: range(i) }; cv.setPointerCapture(e.pointerId); tone(300, .03, 'square', .04);
+  });
+  cv.addEventListener('pointermove', (e) => { const D = G.drag; if (!D) return; const [x, y] = AIG.toLocal(cv, e, W, H), v = G.cars[D.i]; D.pos = Math.max(D.range[0], Math.min(D.range[1], D.pos0 + ((v.h ? x : y) - D.start) / CS)); });
+  cv.addEventListener('pointerup', () => {
+    const D = G.drag; G.drag = null; if (!D) return; const v = G.cars[D.i], np = Math.round(D.pos); if (np === D.pos0) return;
+    G.hist.push(G.cars.map((q) => [q.r, q.c])); if (v.h) v.c = np; else v.r = np; G.moves++; G.hint = null; noise(.08, 600, 1, .2); tone(180, .06, 'sine', .1);
+    if (D.i === 0 && v.c === N - 2) { G.won = true; G.exitT = performance.now(); noise(.5, 400, .8, .4); tone(220, .5, 'sawtooth', .06, 0, 3); setTimeout(win, 800); }
+  });
+  function win() {
+    const m = PARK_LEVELS[G.lv].m, st = G.moves <= m ? 3 : G.moves <= m * 1.5 + 2 ? 2 : 1; REC.stars[G.lv] = Math.max(REC.stars[G.lv] || 0, st); REC.cleared = Math.max(REC.cleared, G.lv + 1); saveAll(); syncLobby(); AIG.win();
+    $('endTitle').textContent = G.lv + 1 >= PARK_LEVELS.length ? '전 단계 정복!' : '탈출 성공!'; $('endStars').textContent = '⭐'.repeat(st) + '☆'.repeat(3 - st); $('endInfo').textContent = `${G.moves}번 이동 (최소 ${m}번)`; $('againBtn').style.display = G.lv + 1 < PARK_LEVELS.length ? '' : 'none'; $('endModal').classList.add('show');
+  }
+  function syncLobby() {
+    const { t, n } = AIG.auth(); $('myNick').textContent = t ? (n || '내 계정') : '손님'; $('myLv').textContent = REC.cleared; $('myRec').textContent = `⭐ ${totalStars()} / ${PARK_LEVELS.length * 3}${t ? '' : ' · 로그인하면 저장돼요'}`;
+    const nx = Math.min(REC.cleared, PARK_LEVELS.length - 1); $('goSub').textContent = `${nx + 1}단계 · 최소 ${PARK_LEVELS[nx].m}수`;
+    $('lvgrid').innerHTML = PARK_LEVELS.map((L, i) => `<button data-i="${i}" class="${i > REC.cleared ? 'lock' : i === nx ? 'cur' : ''}">${i + 1}<small>${'★'.repeat(REC.stars[i] || 0)}</small></button>`).join('');
+  }
+  $('lvgrid').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; if (i > REC.cleared) return toast('앞 단계를 먼저 깨요'); AIG.ac(); startLevel(i); };
+  $('goPlay').onclick = () => { AIG.ac(); startLevel(Math.min(REC.cleared, PARK_LEVELS.length - 1)); };
+  $('againBtn').onclick = () => { $('endModal').classList.remove('show'); startLevel(Math.min(G.lv + 1, PARK_LEVELS.length - 1)); };
+  $('toLobbyBtn').onclick = () => { $('endModal').classList.remove('show'); AIG.show('lobby'); syncLobby(); };
+  const rankOpen = () => AIG.openRank({ gameId: GAME_ID, title: '주차 탈출 RANK', render: (p) => ({ tier: `${Math.floor((p.honorLevel || 0) / 10)}단계`, tierBg: 'linear-gradient(160deg,#e8302a,#a01a10)', wl: `⭐${(p.honorLevel || 0) % 10 === 0 && p.honorLevel ? '' : ''}` }) });
+  $('rankBtn').onclick = rankOpen; $('goRankList').onclick = rankOpen;
+  const shopOpen = () => AIG.openShop([{ label: '자동차', items: SKINS, free: 'classic', get: () => REC.skin, set: (k) => { REC.skin = k; saveAll(); }, preview: (k) => { const [c, g] = AIG.mk(200, 120); g.fillStyle = '#3a3a44'; g.fillRect(0, 0, 200, 120); const old = REC.skin; REC.skin = k; drawCar(g, { l: 2, h: true, col: '#3a8aff' }, 0, 20, 10, 150, 48); drawCar(g, { l: 3, h: true, col: '#2ec870' }, 1, 10, 62, 180, 48); REC.skin = old; return c; } }]);
+  $('shopBtn').onclick = shopOpen; $('goShop2').onclick = shopOpen;
+  AIG.init({ beforeExit: () => { if (!$('lobby').classList.contains('on')) { AIG.show('lobby'); syncLobby(); return false; } return true; } });
+  if (!AIG.vip) REC.skin = 'classic';
+  (async () => { const d = await AIG.load(GAME_ID); if (d && d.saveData && typeof d.saveData.cleared === 'number') { const s = d.saveData; REC.cleared = Math.max(REC.cleared, s.cleared); for (const k in s.stars || {}) REC.stars[k] = Math.max(REC.stars[k] || 0, s.stars[k]); if (s.skin) REC.skin = s.skin; } if (!AIG.vip) REC.skin = 'classic'; AIG.lset(REC_KEY, JSON.stringify(REC)); syncLobby(); })();
+  syncLobby(); requestAnimationFrame(render);
+  window.__T = { G, startLevel, solveNext, REC };
+})();
+</script>
+</body>
+</html>
