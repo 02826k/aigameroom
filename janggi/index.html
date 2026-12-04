@@ -230,6 +230,16 @@
     <button class="start brush" id="startBtn">대국 시작!</button>
   </div>
 </div>
+<!-- 확인 창 (앱 WebView에서도 동작하도록 직접 그림) -->
+<div class="modal" id="askModal" style="z-index:70">
+  <div class="mbox" style="text-align:center;width:min(340px,100%)">
+    <div id="askMsg" style="font-weight:900;font-size:16px;color:#4a2c12;line-height:1.5;margin:6px 0 4px;white-space:pre-line"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <button class="subbtn" id="askNo" style="margin:0">취소</button>
+      <button class="subbtn" id="askYes" style="margin:0;background:linear-gradient(#b3261e,#6e140f)">확인</button>
+    </div>
+  </div>
+</div>
 <!-- 친구 대국방 -->
 <div class="modal" id="roomModal">
   <div class="mbox" style="text-align:center">
@@ -791,6 +801,7 @@ function engineFactory() {
     setTimeout(kickAI, 260);
   }
   function finish(w, why, detail, quiet = false) {
+    if (askDone) askDone(false);
     G.over = true; G.winner = w; G.thinking = false; aiReq++;
     lset(PEND_KEY, null);
     let rc = null;
@@ -816,9 +827,11 @@ function engineFactory() {
     $('againBtn').textContent = isNet() && NET.code ? '대국방으로' : '대기실로';
     $('endModal').classList.add('show');
   }
-  function resign() {
-    if (G.over) return;
-    if (!confirm(ranked() ? '기권하면 패배로 기록돼요 (−10점). 기권할까요?' : '기권할까요?')) return;
+  async function resign() {
+    if (G.over || !G.b) return;
+    const gid = G.b;
+    if (!await askConfirm(ranked() ? '기권하면 패배로 기록돼요 (−10점).\n기권할까요?' : '기권할까요?', '기권')) return;
+    if (G.over || G.b !== gid) return;
     const loser = ranked() ? CFG.mySide : G.turn;
     if (isNet()) netSend({ k: 'resign' });
     banner('기권', '#5a3416'); finish(1 - loser, '기권');
@@ -829,10 +842,12 @@ function engineFactory() {
     const s = G.hist.pop(); Object.assign(G, { b: s.b, turn: s.turn, last: s.last, plies: s.plies, passes: s.passes, bigjangBy: s.bigjangBy, caps: s.caps });
     G.sel = -1; G.moves = []; setMsg(`무르기! ${who(G.turn)} 차례`); syncUI();
   }
-  function toLobby() {
+  async function toLobby() {
     if (!G.over && G.b) {
-      if (ranked()) { if (!confirm('대국 중에 나가면 패배로 기록돼요 (−10점). 나갈까요?')) return; if (isNet()) netSend({ k: 'resign' }); finish(1 - CFG.mySide, '대국 이탈', null, true); toast('패배로 기록됐어요 (−10점)'); }
-      else if (!confirm('대국을 그만두고 대기실로 갈까요?')) return;
+      const gid = G.b;
+      if (!await askConfirm(ranked() ? '대국 중에 나가면 패배로 기록돼요 (−10점).\n나갈까요?' : '대국을 그만두고 대기실로 갈까요?', '나가기')) return;
+      if (G.b !== gid) return;
+      if (!G.over && ranked()) { if (isNet()) netSend({ k: 'resign' }); finish(1 - CFG.mySide, '대국 이탈', null, true); toast('패배로 기록됐어요 (−10점)'); }
     }
     G.over = true; aiReq++; G.thinking = false;
     showView('lobby'); syncLobby();
@@ -1011,6 +1026,16 @@ function engineFactory() {
   }
   let toastT = 0; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
   function setMsg(m) { $('msg').textContent = m; }
+  let askDone = null;
+  function askConfirm(msg, yes = '확인') {
+    if (askDone) askDone(false);
+    $('askMsg').textContent = msg; $('askYes').textContent = yes;
+    $('askModal').classList.add('show');
+    return new Promise((res) => { askDone = (v) => { askDone = null; $('askModal').classList.remove('show'); res(v); }; });
+  }
+  $('askYes').addEventListener('click', () => askDone && askDone(true));
+  $('askNo').addEventListener('click', () => askDone && askDone(false));
+  $('askModal').addEventListener('click', (e) => { if (e.target.id === 'askModal' && askDone) askDone(false); });
 
   // ----- 대국 설정 -----
   function segInit(id, key, parse = (v) => v) {
@@ -1209,8 +1234,11 @@ function engineFactory() {
   $('resignBtn').addEventListener('click', resign);
   $('lobbyBtn').addEventListener('click', toLobby);
   $('soundBtn').addEventListener('click', () => setSound(!soundOn));
-  $('exitBtn').addEventListener('click', () => {
-    if (!G.over && G.b && ranked()) { if (!confirm('대국 중에 나가면 패배로 기록돼요 (−10점). 나갈까요?')) return; if (isNet()) netSend({ k: 'resign' }); finish(1 - CFG.mySide, '대국 이탈', null, true); }
+  $('exitBtn').addEventListener('click', async () => {
+    if (!G.over && G.b && ranked()) {
+      if (!await askConfirm('대국 중에 나가면 패배로 기록돼요 (−10점).\n나갈까요?', '나가기')) return;
+      if (!G.over) { if (isNet()) netSend({ k: 'resign' }); finish(1 - CFG.mySide, '대국 이탈', null, true); }
+    }
     netLeave();
     location.href = LOBBY;
   });
