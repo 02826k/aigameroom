@@ -140,7 +140,52 @@
       </button>
     </div>
 
+    <!-- 대기실 맨 아래: 개인정보처리방침 -->
+    <footer class="mt-8 flex justify-center">
+      <button id="privacyOpenBtn" type="button"
+        class="px-4 py-2 rounded-full bg-white/70 hover:bg-white text-slate-600 text-xs font-bold border border-black/10 shadow-sm transition cursor-pointer">
+        🔒 개인정보처리방침
+      </button>
+    </footer>
+
   </main>
+
+  <!-- 🔒 개인정보처리방침 + 계정 삭제 모달 -->
+  <div id="privacyModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 z-50">
+    <div class="w-full max-w-md h-[88vh] bg-slate-900 border border-sky-500/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100 modal-pop">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950">
+        <h2 class="text-sm font-black text-sky-300">🔒 개인정보처리방침</h2>
+        <button id="privacyCloseBtn" type="button" aria-label="닫기"
+          class="w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-black flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <iframe id="privacyFrame" title="개인정보처리방침" class="flex-1 w-full bg-[#020617]"></iframe>
+      <div class="p-3 border-t border-slate-800 bg-slate-950">
+        <button id="accountDeleteBtn" type="button"
+          class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-rose-950/80 text-rose-300 border border-rose-500/50 text-xs font-black transition cursor-pointer">
+          🗑️ 계정 삭제
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🗑️ 계정 삭제 확인 모달 -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+    <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl p-5 text-slate-800 border border-black/10 text-center modal-pop">
+      <div class="text-2xl mb-2">⚠️</div>
+      <h3 class="text-sm font-black text-slate-900 mb-1">계정을 영구 삭제할까요?</h3>
+      <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+        별명, 모든 게임 기록·랭킹, 즐겨찾기, <b class="text-rose-500">VIP 혜택</b>이 모두 삭제되며 되돌릴 수 없습니다.
+      </p>
+      <label class="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600 mb-4 cursor-pointer">
+        <input id="deleteAgreeChk" type="checkbox" class="w-4 h-4 accent-rose-500" />
+        위 내용을 확인했습니다
+      </label>
+      <div class="flex gap-2">
+        <button id="deleteCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
+        <button id="deleteConfirmBtn" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-black cursor-pointer">영구 삭제</button>
+      </div>
+    </div>
+  </div>
 
   <!-- VIP 가입 / 결제 모달 (결제 우선 진행 → 완료 후 별명/VIP 반영) -->
   <div id="vipModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
@@ -1539,6 +1584,65 @@
         } finally {
           adminResetSubmitBtn.disabled = false;
           adminResetSubmitBtn.textContent = '변경';
+        }
+      });
+
+      // ==========================================
+      // 🔒 개인정보처리방침 & 🗑️ 계정 삭제
+      // ==========================================
+      const privacyModal = document.getElementById('privacyModal');
+      const privacyFrame = document.getElementById('privacyFrame');
+      const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+      const deleteAgreeChk = document.getElementById('deleteAgreeChk');
+      const deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
+
+      document.getElementById('privacyOpenBtn').addEventListener('click', () => {
+        if (!privacyFrame.getAttribute('src')) privacyFrame.setAttribute('src', './privacy.html');
+        privacyModal.classList.remove('hidden');
+      });
+      document.getElementById('privacyCloseBtn').addEventListener('click', () => privacyModal.classList.add('hidden'));
+      privacyModal.addEventListener('click', (e) => { if (e.target === privacyModal) privacyModal.classList.add('hidden'); });
+
+      document.getElementById('accountDeleteBtn').addEventListener('click', () => {
+        if (!authToken) {
+          showToast('계정 삭제는 로그인 후 이용할 수 있습니다.');
+          privacyModal.classList.add('hidden');
+          openAuthModal(false);
+          return;
+        }
+        deleteAgreeChk.checked = false;
+        deleteConfirmBtn.disabled = true;
+        deleteConfirmModal.classList.remove('hidden');
+      });
+      deleteAgreeChk.addEventListener('change', () => { deleteConfirmBtn.disabled = !deleteAgreeChk.checked; });
+      document.getElementById('deleteCancelBtn').addEventListener('click', () => deleteConfirmModal.classList.add('hidden'));
+      deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) deleteConfirmModal.classList.add('hidden'); });
+
+      deleteConfirmBtn.addEventListener('click', async () => {
+        if (!deleteAgreeChk.checked || !authToken) return;
+        deleteConfirmBtn.disabled = true;
+        deleteConfirmBtn.textContent = '삭제 중...';
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/account/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+            body: JSON.stringify({ confirm: 'DELETE' })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            deleteConfirmModal.classList.add('hidden');
+            privacyModal.classList.add('hidden');
+            try { localStorage.removeItem(favKeyFor(currentUsername)); } catch (e) {}
+            performLogout();
+            showToast('🗑️ 계정이 삭제되었습니다. 이용해 주셔서 감사합니다.');
+          } else {
+            showToast(data.error || '계정 삭제에 실패했습니다.');
+          }
+        } catch (err) {
+          showToast('서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        } finally {
+          deleteConfirmBtn.textContent = '영구 삭제';
+          deleteConfirmBtn.disabled = !deleteAgreeChk.checked;
         }
       });
 
