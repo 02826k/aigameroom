@@ -137,10 +137,10 @@
   .jk small { font: 800 9px 'Noto Sans KR'; color: #3a1a04; white-space: nowrap; overflow: hidden; max-width: 58px; } .jk.fire { animation: jfire .4s; } @keyframes jfire { 50% { transform: translateY(-8px) scale(1.15); box-shadow: 0 0 18px #ffd54a; } }
   .jk-empty { width: 62px; height: 54px; border-radius: 10px; border: 2px dashed rgba(255,232,176,.25); flex: none; }
   .hand { display: flex; justify-content: center; flex-wrap: nowrap; gap: 0; padding-top: 24px; min-height: 186px; }
-  .card { width: 96px; height: 157px; margin: 0 -5px; transition: transform .15s; cursor: pointer; flex: none; position: relative; filter: drop-shadow(0 5px 6px rgba(0,0,0,.4)); }
-  .card img { width: 100%; height: 100%; display: block; } .card.sel { transform: translateY(-22px); } .card.sel::after { content: ''; position: absolute; inset: -3px; border-radius: 10px; box-shadow: 0 0 0 3px #ffd54a, 0 0 18px #ffd54a; }
+  .card { width: 96px; height: 150px; margin: 0 -5px; transition: transform .15s; cursor: pointer; flex: none; position: relative; filter: drop-shadow(0 5px 6px rgba(0,0,0,.4)); }
+  .card img { width: 100%; height: 100%; display: block; border-radius: 7px; } .card.sel { transform: translateY(-22px); } .card.sel::after { content: ''; position: absolute; inset: -3px; border-radius: 10px; box-shadow: 0 0 0 3px #ffd54a, 0 0 18px #ffd54a; }
   .card.score { animation: sc .35s; } @keyframes sc { 50% { transform: translateY(-14px) scale(1.12); } }
-  .pcard { width: 80px; height: 131px; } .pcard img { width: 100%; height: 100%; } .pcard.dim { opacity: .35; } .pcard .tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #3a8aff; color: #fff; font: 13px 'Black Han Sans'; padding: 1px 7px; border-radius: 8px; animation: sc .3s; white-space: nowrap; } .pcard { position: relative; }
+  .pcard { width: 80px; height: 125px; } .pcard img { width: 100%; height: 100%; border-radius: 6px; } .pcard.dim { opacity: .35; } .pcard .tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #3a8aff; color: #fff; font: 13px 'Black Han Sans'; padding: 1px 7px; border-radius: 8px; animation: sc .3s; white-space: nowrap; } .pcard { position: relative; }
   .acts { display: grid; grid-template-columns: 1fr 1fr 1fr 1.3fr; gap: 6px; }
   .acts button { padding: 12px 4px; border-radius: 14px; font: 18px 'Black Han Sans'; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.4); } .acts button:disabled { opacity: .35; }
   .acts .disc { background: linear-gradient(#d84a3a, #8a1a10); } .acts .play { background: linear-gradient(#3a9aff, #1a5ad8); } .acts .sort { background: linear-gradient(#7a6a5a, #4a3a2a); font-size: 14px; } .acts small { display: block; font: 700 11px 'Noto Sans KR'; opacity: .85; }
@@ -153,7 +153,7 @@
   .htable b { color: #ffd54a; }
   .big5 { position: fixed; left: 50%; top: 40%; transform: translate(-50%,-50%); font: 64px 'Black Han Sans'; color: #ffd54a; text-shadow: 0 5px 0 #8a1a0a, 0 0 30px #ff5a3a; pointer-events: none; z-index: 40; animation: b5 1.3s forwards; white-space: nowrap; }
   @keyframes b5 { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0 } 15% { transform: translate(-50%,-50%) scale(1.15); opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0 } }
-  @media (max-width: 560px) { .card { width: calc((100vw - 20px) / 7); height: calc((100vw - 20px) / 7 * 1.63); margin: 0 -3px; } .hand { min-height: 0; } .pcard { width: 52px; height: 85px; } .top { grid-template-columns: 1fr 1.4fr 1fr 1fr; } .box b { font-size: 16px; } .jk { width: 52px; } .calc .hn { font-size: 18px; min-width: 80px; } .chips, .mult { font-size: 20px; } }
+  @media (max-width: 560px) { .card { width: calc((100vw - 20px) / 7); height: calc((100vw - 20px) / 7 * 1.57); margin: 0 -3px; } .hand { min-height: 0; } .pcard { width: 52px; height: 81px; } .top { grid-template-columns: 1fr 1.4fr 1fr 1fr; } .box b { font-size: 16px; } .jk { width: 52px; } .calc .hn { font-size: 18px; min-width: 80px; } .chips, .mult { font-size: 20px; } }
 </style>
 </head>
 <body>
@@ -235,18 +235,49 @@ const HW_DECK = (() => {
   add(10, 'yeol'); add(10, 'tti', 'cheong'); add(10, 'pi'); add(10, 'pi');
   add(11, 'gwang'); add(11, 'pi'); add(11, 'pi'); add(11, 'ssang');
   add(12, 'gwang'); add(12, 'yeol'); add(12, 'tti', 'bi'); add(12, 'ssang');
+  // 🎴 실제 화투 그림 파일 연결 (cards/m월_번호.webp · 1=광/열끗, 2=띠, 3·4=피 / 11월: 2=쌍피, 12월: 2=열끗 3=띠 4=쌍피)
+  const cnt = {};
+  D.forEach((c) => {
+    const k = cnt[c.m] = (cnt[c.m] || 0) + 1;
+    const pos = c.m === 11 ? [0, 1, 3, 4, 2][k] : k;
+    c.img = `./cards/m${String(c.m).padStart(2, '0')}_${pos}.webp`;
+  });
   return D;
 })();
+// 그림 미리 불러오기
+const HW_PIC = {};
+const HW_PIC_READY = Promise.all(HW_DECK.map((c) => new Promise((res) => {
+  const im = new Image();
+  im.onload = () => { HW_PIC[c.id] = im; res(); };
+  im.onerror = () => res();
+  im.src = c.img;
+})));
 const HW_MONTH = ['', '송학', '매조', '벚꽃', '흑싸리', '난초', '모란', '홍싸리', '공산', '국진', '단풍', '오동', '비'];
 const HW_TYPE = { gwang: '광', yeol: '열끗', tti: '띠', pi: '피', ssang: '쌍피' };
 const HW_SKINS = {
   classic: { name: '전통 화투', sub: '기본', border: '#b8301a', face: '#f6ead0', ink: '#1a1a1a', table: ['#1e6a3a', '#0a3a1e'] },
-  lacquer: { name: '흑칠 금박', sub: '옻칠에 금가루', border: '#1a1a1a', face: '#2a2420', ink: '#e8d8a8', table: ['#3a0a0a', '#120202'], gold: 1 },
-  hanji: { name: '한지 수묵', sub: '먹과 붓', border: '#8a7a6a', face: '#fbf8f0', ink: '#2a2a2a', table: ['#c8b898', '#8a7a5a'], ink2: 1 },
-  neon: { name: '네온 화투', sub: '사이버 펑크', border: '#ff3ab0', face: '#140a2a', ink: '#5af0ff', table: ['#1a0a3a', '#05020f'], neon: 1 },
-  gold: { name: '황금 화투', sub: 'VIP 전용', border: '#c8901a', face: '#fff4c8', ink: '#5a3a00', table: ['#4a0a2a', '#1a0210'], shine: 1 }
+  lacquer: { name: '흑칠 금박', sub: '옻칠에 금가루', border: '#1a1a1a', face: '#2a2420', ink: '#e8d8a8', table: ['#3a0a0a', '#120202'], gold: 1, filter: 'invert(1) hue-rotate(180deg) sepia(.55) saturate(1.4) brightness(.95)' },
+  hanji: { name: '한지 수묵', sub: '먹과 붓', border: '#8a7a6a', face: '#fbf8f0', ink: '#2a2a2a', table: ['#c8b898', '#8a7a5a'], ink2: 1, filter: 'grayscale(1) sepia(.3) contrast(1.15)' },
+  neon: { name: '네온 화투', sub: '사이버 펑크', border: '#ff3ab0', face: '#140a2a', ink: '#5af0ff', table: ['#1a0a3a', '#05020f'], neon: 1, filter: 'invert(1) hue-rotate(180deg) saturate(2.2) brightness(1.1)' },
+  gold: { name: '황금 화투', sub: 'VIP 전용', border: '#c8901a', face: '#fff4c8', ink: '#5a3a00', table: ['#4a0a2a', '#1a0210'], shine: 1, filter: 'sepia(.85) saturate(2.4) hue-rotate(-12deg) brightness(1.05)' }
 };
+// 🎴 실제 화투 그림으로 카드 그리기 (그림이 아직 안 불러와졌으면 기존 그림으로 대신)
 function hwDraw(g, c, W, H, skinKey) {
+  const im = HW_PIC[c.id];
+  if (!im) return hwDrawProc(g, c, W, H, skinKey);
+  const S = HW_SKINS[skinKey] || HW_SKINS.classic, r = W * .08;
+  g.save();
+  g.beginPath(); g.roundRect(0, 0, W, H, r); g.clip();
+  if (S.filter && 'filter' in g) g.filter = S.filter;
+  g.drawImage(im, 0, 0, W, H);
+  g.filter = 'none';
+  g.restore();
+  if (S.shine) { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(.3, 'rgba(255,255,255,0)'); gr.addColorStop(.45, 'rgba(255,255,255,.35)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, W, H, r); g.fill(); }
+  if (S.gold) { g.strokeStyle = '#e8c060'; g.lineWidth = W * .025; g.beginPath(); g.roundRect(W * .035, W * .035, W - W * .07, H - W * .07, r * .8); g.stroke(); }
+  if (S.neon) { g.save(); g.shadowColor = S.border; g.shadowBlur = W * .08; g.strokeStyle = S.border; g.lineWidth = W * .03; g.beginPath(); g.roundRect(W * .03, W * .03, W - W * .06, H - W * .06, r * .8); g.stroke(); g.restore(); }
+}
+// (예전 절차 생성 그림 — 그림 파일을 못 불러올 때만 사용)
+function hwDrawProc(g, c, W, H, skinKey) {
   const S = HW_SKINS[skinKey] || HW_SKINS.classic, r = W * .1;
   g.save();
   g.fillStyle = S.border; g.beginPath(); g.roundRect(0, 0, W, H, r); g.fill();
@@ -530,7 +561,16 @@ const AIG = (() => {
   const targetOf = (a, b) => Math.round(300 * Math.pow(1.75, a - 1) * [1, 1.5, 2][b] / 10) * 10;
   const lvOf = (h) => G.lv[h] || 1;
   const handBase = (h) => { const [, c, m] = HANDS[HIDX[h]], L = lvOf(h) - 1; return [c + L * Math.round(c * .5 + 10), m + L * Math.max(1, Math.round(m * .4))]; };
-  const cardImg = {}; const imgOf = (c) => { const k = REC.skin + c.id; if (cardImg[k]) return cardImg[k]; const cv = document.createElement('canvas'); cv.width = 152; cv.height = 248; hwDraw(cv.getContext('2d'), c, 152, 248, REC.skin); return (cardImg[k] = cv.toDataURL()); };
+  const cardImg = {};
+  const imgOf = (c) => {
+    // 전통 화투는 그림 파일을 그대로 사용 (가장 선명)
+    if (REC.skin === 'classic' && HW_PIC[c.id]) return c.img;
+    const k = REC.skin + c.id + (HW_PIC[c.id] ? 'p' : 'd'); if (cardImg[k]) return cardImg[k];
+    const cv = document.createElement('canvas'); cv.width = 230; cv.height = 360; hwDraw(cv.getContext('2d'), c, 230, 360, REC.skin);
+    try { return (cardImg[k] = cv.toDataURL('image/webp', .9)); } catch (e) { return c.img; }
+  };
+  // 그림을 다 불러오면 화면 다시 그리기
+  HW_PIC_READY.then(() => { if ($('game').classList.contains('on')) renderAll(); });
   function big(t) { const e = document.createElement('div'); e.className = 'big5'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 1300); }
   function applyTable() { const S = HW_SKINS[REC.skin]; document.documentElement.style.setProperty('--t1', S.table[0]); document.documentElement.style.setProperty('--t2', S.table[1]); }
   function newRun() { Object.assign(G, { ante: 1, blind: 0, money: 4, jokers: [], lv: {}, reroll: 2 }); REC.runs++; AIG.lset(REC_KEY, JSON.stringify(REC)); startBlind(); }
@@ -615,7 +655,7 @@ const AIG = (() => {
   $('toLobbyBtn').onclick = () => { $('endModal').classList.remove('show'); AIG.show('lobby'); syncLobby(); };
   const rankOpen = () => AIG.openRank({ gameId: GAME_ID, title: '화투 로그라이크 RANK', render: (p) => ({ tier: `${Math.ceil((p.honorLevel || 0) / 3)}마당`, tierBg: 'linear-gradient(160deg,#d8301a,#5a0a0a)', wl: `${p.honorLevel || 0}판 돌파` }) });
   $('rankBtn').onclick = rankOpen; $('goRankList').onclick = rankOpen;
-  const shopOpen = () => AIG.openShop([{ label: '화투패', items: HW_SKINS, free: 'classic', get: () => REC.skin, set: (k) => { REC.skin = k; saveAll(); applyTable(); if ($('game').classList.contains('on')) renderAll(); }, preview: (k) => { const [c, g] = AIG.mk(200, 120); const S = HW_SKINS[k]; g.fillStyle = S.table[0]; g.fillRect(0, 0, 200, 120); [[0, 30], [8, 85], [28, 140]].forEach(([id, x]) => { g.save(); g.translate(x - 26, 14); hwDraw(g, HW_DECK[id], 56, 92, k); g.restore(); }); return c; } }]);
+  const shopOpen = () => AIG.openShop([{ label: '화투패', items: HW_SKINS, free: 'classic', get: () => REC.skin, set: (k) => { REC.skin = k; saveAll(); applyTable(); if ($('game').classList.contains('on')) renderAll(); }, preview: (k) => { const [c, g] = AIG.mk(200, 120); const S = HW_SKINS[k]; g.fillStyle = S.table[0]; g.fillRect(0, 0, 200, 120); [[0, 30], [8, 85], [28, 140]].forEach(([id, x]) => { g.save(); g.translate(x - 26, 14); hwDraw(g, HW_DECK[id], 58, 91, k); g.restore(); }); return c; } }]);
   $('shopBtn').onclick = shopOpen; $('goShop2').onclick = shopOpen;
   AIG.init({ beforeExit: () => true });
   if (!AIG.vip) REC.skin = 'classic';
