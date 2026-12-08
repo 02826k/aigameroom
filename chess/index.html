@@ -72,7 +72,7 @@
   .gtag { text-align: center; font-size: 12px; font-weight: 900; color: #6b2a10; }
   .msg { font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: 15px; min-height: 42px; display: flex; align-items: center; justify-content: center; text-align: center; color: #3a2210; line-height: 1.35; }
   .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .btns button { padding: 10px 2px; border-radius: 6px; font-weight: 900; font-size: 13px; background: #2b1f17; color: var(--gold2); border: 1px solid var(--gold); }
+  .btns button { padding: 10px 2px; border-radius: 6px; font-weight: 900; font-size: 13px; background: #2b1f17; color: var(--gold2); border: 1px solid var(--gold); touch-action: manipulation; }
   .btns button:disabled { opacity: .35; }
   .btns .red { background: linear-gradient(#8e1625, #4e0a12); }
   .moves { max-height: 200px; overflow-y: auto; font-family: 'Cinzel', serif; font-size: 13px; font-weight: 600; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 6px; color: #3a2210; }
@@ -126,7 +126,7 @@
   .item .use { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #8e1625; color: #fff; }
   .vipnote { text-align: center; font-size: 12px; font-weight: 700; color: #5a3416; margin-top: 8px; }
   .vipnote button { margin-top: 6px; padding: 9px 18px; border-radius: 6px; font-weight: 900; background: linear-gradient(135deg, #f7d774, #b07d16); color: #2a1700; border: 2px solid #8a5a0c; }
-  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(10,6,3,.94); color: var(--gold2); border: 1px solid var(--gold); padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; z-index: 80; pointer-events: none; white-space: nowrap; }
+  .toast { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); background: rgba(10,6,3,.94); color: var(--gold2); border: 1px solid var(--gold); padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; z-index: 95; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; }
   @media (max-width: 700px) {
     .hbar h1 { font-size: 19px; } .hbar h1 small { display: none; }
@@ -214,6 +214,24 @@
 <div class="modal" id="shopModal"><div class="mbox parch" style="width:min(500px,100%)"><button class="xbtn" data-close="shopModal">✕</button><h2 class="cin">👑 VIP 상점</h2>
   <div class="tabs"><button data-tab="piece" class="on">기물</button><button data-tab="board">체스판</button></div>
   <div class="grid" id="shopGrid"></div><div class="vipnote" id="vipNote"></div></div></div>
+<div class="modal" id="dupModal" style="z-index:90">
+  <div class="mbox parch" style="text-align:center;width:min(360px,100%)">
+    <div style="display:inline-block;padding:3px 10px;border-radius:999px;background:#f8d7da;color:#8e1625;font-size:11px;font-weight:900;margin-bottom:6px">동시 접속 감지</div>
+    <h2 class="cin" style="font-size:26px;color:#8e1625;margin-bottom:6px">자동 로그아웃</h2>
+    <div id="dupMsg" style="font-weight:700;font-size:13.5px;color:#3a2210;line-height:1.55;margin:6px 0 14px;white-space:pre-line">다른 기기 또는 창에서 같은 계정으로 로그인하여 현재 접속이 종료되었어요.</div>
+    <button class="start" id="dupRelogin" style="margin-top:0;font-size:16px;padding:11px">다시 로그인</button>
+    <button class="start" id="dupOk" style="margin-top:8px;font-size:14px;padding:10px;background:linear-gradient(#3a2a1e,#1d140e)">확인</button>
+  </div>
+</div>
+<div class="modal" id="askModal" style="z-index:85">
+  <div class="mbox parch" style="text-align:center;width:min(340px,100%)">
+    <div id="askMsg" style="font-weight:900;font-size:15px;color:#3a2210;line-height:1.55;margin:6px 0 6px;white-space:pre-line"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+      <button class="start" id="askNo" style="margin:0;font-size:14px;padding:10px;background:linear-gradient(#3a2a1e,#1d140e)">취소</button>
+      <button class="start" id="askYes" style="margin:0;font-size:14px;padding:10px">확인</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -683,7 +701,8 @@ function chessEngineFactory() {
   const TOKEN_KEYS = ['aigameroom_jwt_token', 'hero_clicker_jwt_token', 'abuse_jwt_token', 'sky2026_jwt_token'], NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'], VIP_KEY = 'hero_clicker_is_vip';
   const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lset = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
-  const auth = () => { let t = null, n = null; for (const k of TOKEN_KEYS) if (!t) t = ls(k); for (const k of NICK_KEYS) if (!n) n = ls(k); return { t, n }; };
+  let loggedOutByDup = false;
+  const auth = () => { if (loggedOutByDup) return { t: null, n: null }; let t = null, n = null; for (const k of TOKEN_KEYS) if (!t) t = ls(k); for (const k of NICK_KEYS) if (!n) n = ls(k); return { t, n }; };
   let isVip = ls(VIP_KEY) === 'true';
   // rating: 0이면 미등급 / pool: 미등급 시절 대국 [상대레이팅, 점수] / games: 레이팅 받은 뒤 포함 전체 판수
   let REC = { rating: 0, peak: 0, games: 0, wins: 0, draws: 0, losses: 0, pool: [], pieceSkin: 'classic', boardSkin: 'classic' };
@@ -729,16 +748,112 @@ function chessEngineFactory() {
     saveServer(); syncLobby();
     return { before, after: REC.rating, note };
   }
-  function saveLocal() { lset(REC_KEY, JSON.stringify(REC)); }
-  async function saveServer() {
-    saveLocal(); const { t } = auth(); if (!t) return;
-    const saveData = Object.assign({}, REC, { honorLevel: REC.rating, gold: REC.losses, power: REC.draws });
-    try { await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId: GAME_ID, score: REC.rating, saveData }), keepalive: true }); } catch (e) {}
+  const SESS_KEY = 'chess_active_session';
+  const genSid = () => Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+  const SESSION_ID = genSid();
+  let sessionLocked = false, sessChan = null, chessSock = null, chessSockLoading = false;
+  try { if ('BroadcastChannel' in window) sessChan = new BroadcastChannel('chess_session_ch'); } catch (e) {}
+
+  function kickSession(reason, wipeTokens = true) {
+    if (sessionLocked) return;
+    sessionLocked = true;
+    loggedOutByDup = true;
+    aiReq++;
+    G.over = true; G.thinking = false;
+    lset(PEND_KEY, null);
+    if (askDone) askDone(false);
+    if (wipeTokens) {
+      for (const k of TOKEN_KEYS) lset(k, null);
+      for (const k of NICK_KEYS) lset(k, null);
+      lset(VIP_KEY, null);
+    }
+    if (chessSock) { try { chessSock.disconnect(); } catch (e) {} chessSock = null; }
+    isVip = false; REC.pieceSkin = 'classic'; REC.boardSkin = 'classic';
+    applySkins();
+    showView('lobby');
+    syncLobby();
+    $('dupMsg').textContent = reason || '다른 기기 또는 창에서 같은 계정으로 로그인하여 현재 접속이 종료되었어요.';
+    $('dupModal').classList.add('show');
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   }
-  async function loadServer() {
+
+  function claimLocalSession() {
+    if (sessionLocked) return;
+    const { t } = auth(); if (!t) return;
+    const payload = { sid: SESSION_ID, token: t, ts: Date.now() };
+    lset(SESS_KEY, JSON.stringify(payload));
+    try { if (sessChan) sessChan.postMessage({ type: 'claim', ...payload }); } catch (e) {}
+  }
+
+  function onSessionSignal(data) {
+    if (!data || sessionLocked) return;
+    const { t } = auth(); if (!t) return;
+    if (data.sid && data.sid !== SESSION_ID && data.token && data.token === t) {
+      kickSession('다른 탭이나 창에서 같은 계정으로 접속하여 현재 창이 로그아웃되었어요.', false);
+    }
+  }
+  if (sessChan) sessChan.onmessage = (e) => onSessionSignal(e.data);
+
+  function loadChessSocketIO() {
+    return new Promise((res, rej) => {
+      if (window.io) return res();
+      if (chessSockLoading) return rej(new Error('loading'));
+      chessSockLoading = true;
+      const sc = document.createElement('script'); sc.src = `${API}/socket.io/socket.io.js`;
+      sc.onload = () => { chessSockLoading = false; res(); };
+      sc.onerror = () => { chessSockLoading = false; rej(new Error('load')); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  async function connectChessSocket() {
+    if (sessionLocked) return;
     const { t } = auth(); if (!t) return;
     try {
-      const r = await fetch(`${API}/api/load?gameId=${GAME_ID}`, { headers: { Authorization: `Bearer ${t}` } }); if (!r.ok) return;
+      await loadChessSocketIO();
+      if (chessSock) { try { chessSock.disconnect(); } catch (e) {} }
+      chessSock = window.io(API, { transports: ['websocket', 'polling'], auth: { token: t } });
+      chessSock.on('connect', () => { const cur = auth().t; if (cur) chessSock.emit('auth_session', { token: cur }); });
+      chessSock.on('force_logout', (d) => kickSession(d?.message || '다른 기기 또는 창에서 로그인하여 현재 접속이 종료되었어요.', true));
+    } catch (e) {}
+  }
+
+  async function checkServerSession() {
+    if (sessionLocked) return true;
+    const { t } = auth(); if (!t) return true;
+    try {
+      const r = await fetch(`${API}/api/session/check?_=${Date.now()}`, { headers: { Authorization: `Bearer ${t}` }, cache: 'no-store' });
+      if (r.status === 401 || r.status === 403) {
+        const err = await r.json().catch(() => ({}));
+        if (err.code === 'DUPLICATE_LOGIN') { kickSession(err.error, true); return false; }
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function saveLocal() { if (!sessionLocked) lset(REC_KEY, JSON.stringify(REC)); }
+  async function saveServer(isReset = false) {
+    if (sessionLocked) return;
+    saveLocal(); const { t } = auth(); if (!t) return;
+    const saveData = Object.assign({}, REC, { honorLevel: REC.rating, gold: REC.losses, power: REC.draws });
+    try {
+      const res = await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId: GAME_ID, score: REC.rating, saveData, reset: isReset }), keepalive: true });
+      if (res.status === 401) {
+        const err = await res.json().catch(() => ({}));
+        if (err.code === 'DUPLICATE_LOGIN') kickSession(err.error, true);
+      }
+    } catch (e) {}
+  }
+  async function loadServer() {
+    if (sessionLocked) return;
+    const { t } = auth(); if (!t) return;
+    try {
+      const r = await fetch(`${API}/api/load?gameId=${GAME_ID}&_=${Date.now()}`, { headers: { Authorization: `Bearer ${t}` }, cache: 'no-store' });
+      if (r.status === 401) {
+        const err = await r.json().catch(() => ({}));
+        if (err.code === 'DUPLICATE_LOGIN') { kickSession(err.error, true); return; }
+      }
+      if (!r.ok) return;
       const d = await r.json(); isVip = Boolean(d.isVip); lset(VIP_KEY, String(isVip));
       if (d.nickname) for (const k of NICK_KEYS) lset(k, d.nickname);
       const s = d.saveData;
@@ -811,6 +926,8 @@ function chessEngineFactory() {
   function showView(v) { $('lobbyView').style.display = v === 'lobby' ? '' : 'none'; $('gameView').style.display = v === 'game' ? 'block' : 'none'; BOARD = null; window.scrollTo(0, 0); }
 
   function newGame() {
+    if (sessionLocked) return;
+    checkServerSession();
     const col = CFG.color === 'r' ? (Math.random() < .5 ? 'w' : 'b') : CFG.color;
     CFG.myColor = col === 'w' ? 0 : 8;
     Object.assign(G, { S: E.loadFEN(E.START), over: false, sel: 0, moves: [], last: null, sans: [], anim: null, banner: null, fx: [], thinking: false, caps: [[], []], undo: [] });
@@ -867,15 +984,17 @@ function chessEngineFactory() {
     } else $('endRank').textContent = '';
     $('endModal').classList.add('show');
   }
-  function resign() {
-    if (G.over) return;
-    if (!confirm(CFG.mode === 'AI' ? '기권하면 패배로 기록돼요. 기권할까요?' : '기권할까요?')) return;
+  async function resign() {
+    if (G.over || !G.S) return;
+    const gid = G.S;
+    if (!await askConfirm(CFG.mode === 'AI' ? '기권하면 패배로 기록돼요.\n기권할까요?' : '기권할까요?', '기권')) return;
+    if (G.over || G.S !== gid) return;
     const loser = CFG.mode === 'AI' ? CFG.myColor : G.S.side;
     banner('Resign', '#e8dcc0'); finish(loser ? '1-0' : '0-1', '기권');
   }
-  function offerDraw() {
-    if (G.over) return;
-    if (CFG.mode !== 'AI') { if (confirm('무승부로 끝낼까요?')) { banner('Draw', '#e8dcc0'); finish('1/2-1/2', '합의 무승부'); } return; }
+  async function offerDraw() {
+    if (G.over || !G.S) return;
+    if (CFG.mode !== 'AI') { if (await askConfirm('무승부로 끝낼까요?', '무승부')) { banner('Draw', '#e8dcc0'); finish('1/2-1/2', '합의 무승부'); } return; }
     if (isAITurn()) { toast('상대 차례에는 제안할 수 없어요'); return; }
     const evalMe = E.evalFor(E.toFEN(G.S)), aiEval = -evalMe;
     if (G.sans.length < 20) { toast(`${CFG.opp.name}: "아직 이르오. 끝까지 겨뤄봅시다!"`); return; }
@@ -888,10 +1007,14 @@ function chessEngineFactory() {
     E.unmake(G.S); G.sans.pop(); const u = G.undo.pop(); G.caps = u.caps; G.last = u.last; G.sel = 0; G.moves = [];
     setMsg(`${G.S.side ? '흑' : '백'} 차례`); syncUI();
   }
-  function toLobby() {
+  async function toLobby() {
     if (!G.over && G.S) {
-      if (CFG.mode === 'AI') { if (!confirm('대국 중에 나가면 패배로 기록돼요. 나갈까요?')) return; finish(CFG.myColor ? '1-0' : '0-1', '대국 이탈', true); toast('패배로 기록됐어요'); }
-      else if (!confirm('대국을 그만두고 대기실로 갈까요?')) return;
+      const gid = G.S;
+      if (CFG.mode === 'AI') {
+        if (!await askConfirm('대국 중에 나가면 패배로 기록돼요.\n나갈까요?', '나가기')) return;
+        if (G.S !== gid) return;
+        if (!G.over) { finish(CFG.myColor ? '1-0' : '0-1', '대국 이탈', true); toast('패배로 기록됐어요'); }
+      } else if (!await askConfirm('대국을 그만두고 대기실로 갈까요?', '나가기')) return;
     }
     G.over = true; aiReq++; G.thinking = false; showView('lobby'); syncLobby();
   }
@@ -1036,6 +1159,16 @@ function chessEngineFactory() {
     syncAuth();
   }
   let toastT = 0; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400); }
+  let askDone = null;
+  function askConfirm(msg, yes = '확인') {
+    if (askDone) askDone(false);
+    $('askMsg').textContent = msg; $('askYes').textContent = yes;
+    $('askModal').classList.add('show');
+    return new Promise((res) => { askDone = (v) => { askDone = null; $('askModal').classList.remove('show'); res(v); }; });
+  }
+  $('askYes').addEventListener('click', () => askDone && askDone(true));
+  $('askNo').addEventListener('click', () => askDone && askDone(false));
+  $('askModal').addEventListener('click', (e) => { if (e.target.id === 'askModal' && askDone) askDone(false); });
   function setMsg(m) { $('msg').textContent = m; }
 
   // 대국 설정
@@ -1077,6 +1210,18 @@ function chessEngineFactory() {
   let shopTab = 'piece';
   function previewPiece(sk) { const [c, g] = mk(220, 120, 2); g.fillStyle = '#d9c39a'; g.fillRect(0, 0, 220, 120); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#a87445' : '#f0d9b5'; g.fillRect(i * 55, 0, 55, 120); } drawChessPiece(g, sk, E.K, 40, 62, 86); drawChessPiece(g, sk, E.N, 90, 66, 76); drawChessPiece(g, sk, 8 | E.Q, 138, 62, 86); drawChessPiece(g, sk, 8 | E.R, 186, 66, 76); return c; }
   function previewBoard(sk) { const [c, g] = mk(220, 220, 2); const { F, S } = drawChessBoard(g, sk, 220, false, FONT); [[0, 0, 12], [4, 0, 14], [3, 7, 5], [4, 7, 6], [6, 6, 1], [2, 2, 10], [5, 5, 3]].forEach(([f, r, p]) => drawChessPiece(g, REC.pieceSkin, p, F + f * S + S / 2, F + r * S + S / 2, S)); return c; }
+  function previewReset(h) {
+    const [c, g] = mk(220, h, 2);
+    const gr = g.createLinearGradient(0, 0, 220, h); gr.addColorStop(0, '#5a161e'); gr.addColorStop(1, '#26080c');
+    g.fillStyle = gr; g.fillRect(0, 0, 220, h);
+    g.strokeStyle = 'rgba(216,176,74,.55)'; g.lineWidth = 2; g.strokeRect(8, 8, 204, h - 16);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#f3d98a'; g.font = `900 ${h > 150 ? 44 : 34}px 'Noto Sans KR', sans-serif`;
+    g.fillText('↺', 110, h * .38);
+    g.fillStyle = '#ffe9b8'; g.font = "900 15px 'Noto Serif KR', serif";
+    g.fillText('미등급 · 0승 0무 0패', 110, h * .72);
+    return c;
+  }
   function renderShop() {
     document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === shopTab));
     const list = shopTab === 'piece' ? CHESS_PIECE_SKINS : CHESS_BOARD_SKINS, cur = shopTab === 'piece' ? REC.pieceSkin : REC.boardSkin, grid = $('shopGrid'); grid.innerHTML = '';
@@ -1086,12 +1231,34 @@ function chessEngineFactory() {
       d.appendChild(shopTab === 'piece' ? previewPiece(k) : previewBoard(k));
       d.insertAdjacentHTML('beforeend', `<div class="t">${list[k].name}</div><div class="s">${list[k].sub}</div>`); grid.appendChild(d);
     }
+    const rd = document.createElement('div'); rd.className = 'item'; rd.dataset.k = 'reset_record';
+    rd.innerHTML = `<span class="tag free">초기화</span>`;
+    rd.appendChild(previewReset(shopTab === 'piece' ? 120 : 220));
+    rd.insertAdjacentHTML('beforeend', `<div class="t" style="color:#8e1625">전적 초기화</div><div class="s">레이팅·승·무·패 초기화</div>`);
+    grid.appendChild(rd);
     $('vipNote').innerHTML = isVip ? '👑 VIP 회원은 모든 기물과 체스판을 자유롭게 쓸 수 있어요' : 'VIP 회원은 모든 고급 기물·체스판을 쓸 수 있어요<br><button id="vipJoin">👑 VIP 가입하기</button>';
     const j = $('vipJoin'); if (j) j.onclick = () => { location.href = `${LOBBY}?auth=vip&returnTo=${encodeURIComponent(location.href)}`; };
   }
-  $('shopGrid').addEventListener('click', (e) => {
+  $('shopGrid').addEventListener('click', async (e) => {
     const it = e.target.closest('.item'); if (!it) return; const k = it.dataset.k;
-    if (k !== 'classic' && !isVip) { toast('👑 VIP 전용이에요! VIP 가입 후 사용할 수 있어요'); return; }
+    if (k !== 'classic' && k !== 'reset_record' && !isVip) { toast('👑 VIP 전용이에요! VIP 가입 후 사용할 수 있어요'); return; }
+    if (k === 'reset_record') {
+      if (!await askConfirm('전적(레이팅·승·무·패)을 미등급 0승 0무 0패로 초기화할까요?\n초기화 후에는 되돌릴 수 없어요.', '초기화')) return;
+      REC.rating = 0; REC.peak = 0; REC.games = 0; REC.wins = 0; REC.draws = 0; REC.losses = 0; REC.pool = [];
+      lset(PEND_KEY, null);
+      const { t } = auth();
+      if (t) {
+        try {
+          const rr = await fetch(`${API}/api/session/reset-record`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId: GAME_ID }) });
+          if (rr.status === 401) { const err = await rr.json().catch(() => ({})); if (err.code === 'DUPLICATE_LOGIN') { kickSession(err.error, true); return; } }
+        } catch (err) {}
+      }
+      await saveServer(true);
+      syncLobby(); if (G.S) syncUI(); knock(2600, .3, .03); renderShop();
+      $('shopModal').classList.remove('show');
+      toast('전적이 미등급 0승 0무 0패로 초기화되었어요!');
+      return;
+    }
     if (shopTab === 'piece') REC.pieceSkin = k; else REC.boardSkin = k;
     applySkins(); saveServer(); knock(2600, .3, .03); renderShop(); if (G.S) syncUI(); toast(`${(shopTab === 'piece' ? CHESS_PIECE_SKINS : CHESS_BOARD_SKINS)[k].name} 적용!`);
   });
@@ -1101,14 +1268,22 @@ function chessEngineFactory() {
 
   $('drawBtn').onclick = offerDraw; $('undoBtn').onclick = undo; $('resignBtn').onclick = resign; $('lobbyBtn').onclick = toLobby;
   $('soundBtn').onclick = () => setSound(!soundOn);
-  $('exitBtn').onclick = () => { if (!G.over && G.S && CFG.mode === 'AI') { if (!confirm('대국 중에 나가면 패배로 기록돼요. 나갈까요?')) return; finish(CFG.myColor ? '1-0' : '0-1', '대국 이탈', true); } location.href = LOBBY; };
+  $('exitBtn').onclick = async () => { if (!G.over && G.S && CFG.mode === 'AI') { if (!await askConfirm('대국 중에 나가면 패배로 기록돼요.\n나갈까요?', '나가기')) return; if (!G.over) finish(CFG.myColor ? '1-0' : '0-1', '대국 이탈', true); } location.href = LOBBY; };
   $('authBtn').onclick = () => { const { t } = auth(); if (t) { toast('AI게임장 메인에서 계정을 관리할 수 있어요'); return; } location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`; };
   window.addEventListener('resize', () => { BOARD = null; });
   document.fonts && document.fonts.ready.then(() => { BOARD = null; SPR = {}; });
 
   setSound(soundOn);
   if (!isVip) { REC.pieceSkin = 'classic'; REC.boardSkin = 'classic'; }
-  applySkins(); checkPending(); syncLobby(); showView('lobby'); loadServer();
+  $('dupOk').addEventListener('click', () => $('dupModal').classList.remove('show'));
+  $('dupRelogin').addEventListener('click', () => { location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`; });
+  window.addEventListener('focus', () => { syncAuth(); claimLocalSession(); checkServerSession(); });
+  window.addEventListener('pageshow', () => { syncAuth(); claimLocalSession(); checkServerSession(); });
+  window.addEventListener('storage', (e) => { if (e.key === SESS_KEY && e.newValue) { try { onSessionSignal(JSON.parse(e.newValue)); } catch (err) {} } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { claimLocalSession(); checkServerSession(); } });
+  setInterval(() => { if (!document.hidden) checkServerSession(); }, 4000);
+
+  applySkins(); checkPending(); syncLobby(); showView('lobby'); claimLocalSession(); connectChessSocket(); loadServer();
   requestAnimationFrame(render);
   window.__CH = { G, CFG, E, REC, play, applyResult, setVip: (v) => { isVip = v; syncLobby(); }, openShop, openRank, newGame };
 })();
