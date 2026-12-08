@@ -192,6 +192,7 @@
   </div>
   <details class="tiers"><summary style="cursor:pointer;font-weight:900;color:#ffd77a">ⓘ 급수·단수 규칙 보기</summary>
     <b>급수·단수</b> 18급에서 시작 → 1급 → 1단 → 9단 · 승강급 포인트 <b>100점</b>마다 한 단계 승급, 0점 아래로 내려가면 강급<br>
+    <b>대국 규칙</b> 200수 제한 · 동일 국면 3회 이상 반복수 금지 · 빅장/양쪽 한수쉼 시 기물 점수 판정 (한 덤 1.5점)<br>
     랭크 대국에서 <b>이기면 +10점, 지면 −10점</b> · 기권하거나 대국 중에 나가면 패배로 기록돼요
   </details>
 </section>
@@ -598,10 +599,16 @@ function engineFactory() {
     }
     return best;
   }
-  function think(board, s, maxDepth, timeMs, noise) {
+  const posKey = (b, s) => Array.from(b).join(',') + '|' + s;
+  function think(board, s, maxDepth, timeMs, noise, banned = null) {
     const b = Int8Array.from(board);
     let ms = legal(b, s);
     if (!ms.length) return { move: -1 };
+    if (banned && banned.length) {
+      const banSet = new Set(banned);
+      const filtered = ms.filter((m) => !banSet.has(m));
+      if (filtered.length) ms = filtered;
+    }
     ms = order(b, ms);
     deadline = Date.now() + timeMs; stopped = false; nodes = 0;
     let bestMove = ms[0], scored = ms.map((m) => [m, 0]);
@@ -632,7 +639,7 @@ function engineFactory() {
     }
     return { move: bestMove, nodes };
   }
-  return { K, A, R, C, H, E, P, PTS, IDX, gen, legal, inCheck, bigjang, points, setup, think, findK, evaluate };
+  return { K, A, R, C, H, E, P, PTS, IDX, gen, legal, inCheck, bigjang, points, setup, think, findK, evaluate, posKey };
 }
 
 (() => {
@@ -726,7 +733,7 @@ function engineFactory() {
   // ==========================================
   let worker = null, aiReq = 0;
   try {
-    const src = `${engineFactory.toString()}\nconst EN = engineFactory();\nonmessage = (e) => { const d = e.data; const r = EN.think(d.board, d.side, d.depth, d.time, d.noise); postMessage({ id: d.id, move: r.move }); };`;
+    const src = `${engineFactory.toString()}\nconst EN = engineFactory();\nonmessage = (e) => { const d = e.data; const r = EN.think(d.board, d.side, d.depth, d.time, d.noise, d.banned); postMessage({ id: d.id, move: r.move }); };`;
     worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
   } catch (e) { worker = null; }
   const AI_LEVEL = { depth: 7, time: 3000, noise: 0 };
@@ -736,7 +743,7 @@ function engineFactory() {
   // ==========================================
   const SETS = ['마상상마', '상마상마', '마상마상', '상마마상'];
   const CFG = { mode: 'AI', mySide: 0, set0: '마상상마', set1: '마상상마' };
-  const G = { b: null, turn: 0, hist: [], sel: -1, moves: [], last: null, over: true, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false };
+  const G = { b: null, turn: 0, hist: [], sel: -1, moves: [], last: null, over: true, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, posCounts: {}, repeatMoves: new Set() };
   const isAITurn = () => CFG.mode === 'AI' && G.turn !== CFG.mySide && !G.over;
   const isNet = () => CFG.mode === 'NET';
   const isOppNetTurn = () => isNet() && G.turn !== CFG.mySide && !G.over;
@@ -751,16 +758,29 @@ function engineFactory() {
     const aiSet = SETS[Math.floor(Math.random() * 4)];
     const s0 = isNet() ? CFG.net0 : CFG.mode === 'AI' ? (CFG.mySide === 0 ? CFG.set0 : aiSet) : CFG.set0;
     const s1 = isNet() ? CFG.net1 : CFG.mode === 'AI' ? (CFG.mySide === 1 ? CFG.set0 : aiSet) : CFG.set1;
-    Object.assign(G, { b: E.setup(s0, s1), turn: 0, hist: [], sel: -1, moves: [], last: null, over: false, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, winner: null });
+    const initB = E.setup(s0, s1);
+    Object.assign(G, { b: initB, turn: 0, hist: [], sel: -1, moves: [], last: null, over: false, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, winner: null, posCounts: { [E.posKey(initB, 0)]: 1 }, repeatMoves: new Set() });
     aiReq++;
     if (ranked()) lset(PEND_KEY, String(Date.now()));
-    $('gameTag').textContent = CFG.mode === 'AI' ? `🏆 랭크 대국 · ${lvName(lvOf(REC.rp))} vs AI 고수` : isNet() ? `👥 친구 대국 · ${lvName(lvOf(REC.rp))} vs ${NET.oppName || '상대'} · 랭크 기록` : '👥 친구 대국 (급수 변동 없음)';
+    G.baseTag = CFG.mode === 'AI' ? `🏆 랭크 대국 · ${lvName(lvOf(REC.rp))} vs AI 고수` : isNet() ? `👥 친구 대국 · ${lvName(lvOf(REC.rp))} vs ${NET.oppName || '상대'} · 랭크 기록` : '👥 친구 대국 (급수 변동 없음)';
+    $('gameTag').textContent = `${G.baseTag} · 0/200수`;
     showView('game');
     setMsg(isNet() ? (CFG.mySide === 0 ? '나는 초(楚) · 먼저 두세요' : `나는 한(漢) · ${who(0)}(초)이(가) 먼저 둬요`) : `${who(0)}(초) 먼저 두세요`);
     syncUI(); setTimeout(kickAI, 400);
   }
 
-  function snapshot() { return { b: Int8Array.from(G.b), turn: G.turn, last: G.last, plies: G.plies, passes: G.passes, bigjangBy: G.bigjangBy, caps: [G.caps[0].slice(), G.caps[1].slice()] }; }
+  function snapshot() { return { b: Int8Array.from(G.b), turn: G.turn, last: G.last, plies: G.plies, passes: G.passes, bigjangBy: G.bigjangBy, caps: [G.caps[0].slice(), G.caps[1].slice()], posCounts: Object.assign({}, G.posCounts) }; }
+  function getRepeatMoves(b, s, legalMoves) {
+    const rep = new Set();
+    for (const m of legalMoves) {
+      const f = (m / 100) | 0, t = m % 100, cap = b[t];
+      b[t] = b[f]; b[f] = 0;
+      const key = E.posKey(b, 1 - s);
+      b[f] = b[t]; b[t] = cap;
+      if ((G.posCounts[key] || 0) >= 2) rep.add(m);
+    }
+    return rep.size < legalMoves.length ? rep : new Set();
+  }
   function play(m, fromNet = false) {
     if (isNet() && !fromNet && G.turn === CFG.mySide) netSend({ k: 'move', m, ply: G.plies });
     const f = (m / 100) | 0, t = m % 100, piece = G.b[f], cap = G.b[t];
@@ -783,14 +803,18 @@ function engineFactory() {
   }
   function afterMove(wasPass = false) {
     const mover = G.turn; G.turn = 1 - G.turn;
+    const curKey = E.posKey(G.b, G.turn);
+    G.posCounts[curKey] = (G.posCounts[curKey] || 0) + 1;
+    const legal = E.legal(G.b, G.turn), chk = E.inCheck(G.b, G.turn);
+    if (chk && !legal.length) return endWin(mover, '외통');
     const bj = E.bigjang(G.b);
     if (bj && G.bigjangBy === 1 - mover) return endByPoints('빅장');
     G.bigjangBy = bj ? (G.bigjangBy === -1 ? mover : G.bigjangBy) : -1;
-    const legal = E.legal(G.b, G.turn), chk = E.inCheck(G.b, G.turn);
-    if (chk && !legal.length) return endWin(mover, '외통');
     if (G.passes >= 2) return endByPoints('양쪽 한수쉼');
     if (G.plies >= 200) return endByPoints('200수');
+    G.repeatMoves = getRepeatMoves(G.b, G.turn, legal);
     if (chk) { banner('장군!', '#b3261e'); sCheck(); setMsg(`${who(G.turn)} 장군 받았어요! 막으세요`); }
+    else if (!legal.length) { setMsg(`${who(G.turn)}(${sideName(G.turn)}) 둘 수 있는 수가 없어요 (한수쉼)`); if (!isAITurn() && !isOppNetTurn()) toast('둘 수 있는 수가 없어 한수쉼을 눌러야 해요'); }
     else if (bj) { banner('빅장!', '#5a3416'); setMsg(`빅장! ${who(G.turn)}이(가) 풀지 않으면 점수로 판정해요`); }
     else {
       const prev = G.hist[G.hist.length - 1];
@@ -839,7 +863,8 @@ function engineFactory() {
   function undo() {
     if (ranked()) { toast('랭크 대국에서는 무르기를 할 수 없어요'); return; }
     if (G.anim || !G.hist.length || G.over) return;
-    const s = G.hist.pop(); Object.assign(G, { b: s.b, turn: s.turn, last: s.last, plies: s.plies, passes: s.passes, bigjangBy: s.bigjangBy, caps: s.caps });
+    const s = G.hist.pop(); Object.assign(G, { b: s.b, turn: s.turn, last: s.last, plies: s.plies, passes: s.passes, bigjangBy: s.bigjangBy, caps: s.caps, posCounts: s.posCounts || {} });
+    G.repeatMoves = getRepeatMoves(G.b, G.turn, E.legal(G.b, G.turn));
     G.sel = -1; G.moves = []; setMsg(`무르기! ${who(G.turn)} 차례`); syncUI();
   }
   async function toLobby() {
@@ -859,8 +884,9 @@ function engineFactory() {
     G.thinking = true; syncUI();
     const id = ++aiReq, started = Date.now();
     const done = (m) => { const wait = Math.max(0, 500 - (Date.now() - started)); setTimeout(() => { if (id === aiReq) onAIMove(m); }, wait); };
-    if (worker) { worker.onmessage = (e) => { if (e.data.id === id) done(e.data.move); }; worker.postMessage({ id, board: Array.from(G.b), side: G.turn, depth: AI_LEVEL.depth, time: AI_LEVEL.time, noise: 0 }); }
-    else setTimeout(() => done(E.think(G.b, G.turn, 3, 1500, 0).move), 30);
+    const banned = Array.from(G.repeatMoves);
+    if (worker) { worker.onmessage = (e) => { if (e.data.id === id) done(e.data.move); }; worker.postMessage({ id, board: Array.from(G.b), side: G.turn, depth: AI_LEVEL.depth, time: AI_LEVEL.time, noise: 0, banned }); }
+    else setTimeout(() => done(E.think(G.b, G.turn, 3, 1500, 0, banned).move), 30);
   }
   function onAIMove(m) {
     G.thinking = false;
@@ -943,8 +969,9 @@ function engineFactory() {
       const [x, y] = XY(G.sel), p = .5 + .5 * Math.sin(now / 160);
       ctx.strokeStyle = `rgba(255,215,70,${.7 + p * .3})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 6, 46, 0, 7); ctx.stroke();
       for (const m of G.moves) {
-        const t = m % 100, [mx, my] = XY(t);
-        if (G.b[t]) { ctx.strokeStyle = 'rgba(220,40,20,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.stroke(); }
+        const t = m % 100, [mx, my] = XY(t), rep = G.repeatMoves.has(m);
+        if (rep) { ctx.strokeStyle = 'rgba(180,60,20,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx - 10, my - 10); ctx.lineTo(mx + 10, my + 10); ctx.moveTo(mx + 10, my - 10); ctx.lineTo(mx - 10, my + 10); ctx.stroke(); }
+        else if (G.b[t]) { ctx.strokeStyle = 'rgba(220,40,20,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.stroke(); }
         else { ctx.fillStyle = 'rgba(30,110,70,.8)'; ctx.beginPath(); ctx.arc(mx, my, 12, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.stroke(); }
       }
     }
@@ -982,7 +1009,7 @@ function engineFactory() {
     if (isOppNetTurn()) { toast('상대 차례예요'); return; }
     const i = cellAt(e); if (i < 0) { G.sel = -1; G.moves = []; return; }
     const v = G.b[i];
-    if (G.sel >= 0) { const m = G.moves.find((mm) => mm % 100 === i); if (m !== undefined) { play(m); return; } }
+    if (G.sel >= 0) { const m = G.moves.find((mm) => mm % 100 === i); if (m !== undefined) { if (G.repeatMoves.has(m)) { sSel(); toast('3회 이상 반복수는 금지예요!'); return; } play(m); return; } }
     if (v && (v >> 3) === G.turn) {
       G.sel = i; G.moves = E.legal(G.b, G.turn).filter((m) => ((m / 100) | 0) === i); sSel();
       if (!G.moves.length) toast('그 말은 지금 움직일 수 없어요');
@@ -1006,6 +1033,7 @@ function engineFactory() {
       bar.classList.toggle('on', G.turn === s && !G.over);
       bar.classList.toggle('thinking', G.thinking && G.turn === s);
     }
+    if (G.baseTag) $('gameTag').textContent = `${G.baseTag} · ${G.plies}/200수`;
     $('passBtn').disabled = G.over || isAITurn() || isOppNetTurn();
     $('undoBtn').disabled = ranked() || !G.hist.length || G.over;
     $('resignBtn').disabled = G.over;
@@ -1095,6 +1123,18 @@ function engineFactory() {
     for (const [x, y, v, r] of ps) renderPieceTo(g, REC.pieceSkin, v, 60 + x * 90, 60 + y * 90, r);
     g.restore(); return c;
   }
+  function previewReset(h) {
+    const [c, g] = mk(200, h, 2);
+    const gr = g.createLinearGradient(0, 0, 200, h); gr.addColorStop(0, '#5a221b'); gr.addColorStop(1, '#2b120e');
+    g.fillStyle = gr; g.fillRect(0, 0, 200, h);
+    g.strokeStyle = 'rgba(255,215,120,.4)'; g.lineWidth = 2; g.strokeRect(8, 8, 184, h - 16);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffe5a3'; g.font = `900 ${h > 150 ? 44 : 34}px 'Noto Sans KR', sans-serif`;
+    g.fillText('↺', 100, h * .38);
+    g.fillStyle = '#ffd77a'; g.font = "900 16px 'Noto Serif KR', serif";
+    g.fillText('18급 · 0승 0패', 100, h * .72);
+    return c;
+  }
   function renderShop() {
     document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === shopTab));
     const list = shopTab === 'piece' ? PIECE_SKINS : BOARD_SKINS, cur = shopTab === 'piece' ? REC.pieceSkin : REC.boardSkin;
@@ -1107,13 +1147,27 @@ function engineFactory() {
       d.insertAdjacentHTML('beforeend', `<div class="t">${list[k].name}</div><div class="s">${list[k].sub}</div>`);
       grid.appendChild(d);
     }
+    const rd = document.createElement('div');
+    rd.className = 'item'; rd.dataset.k = 'reset_record';
+    rd.innerHTML = `<span class="tag">${isVip ? '👑 VIP' : '🔒 VIP'}</span>`;
+    rd.appendChild(previewReset(shopTab === 'piece' ? 120 : 221));
+    rd.insertAdjacentHTML('beforeend', `<div class="t" style="color:#b3261e">전적 초기화</div><div class="s">승·패·포인트 18급 0점</div>`);
+    grid.appendChild(rd);
     $('vipNote').innerHTML = isVip ? '👑 VIP 회원은 모든 장기알과 장기판을 자유롭게 쓸 수 있어요' : 'VIP 회원은 모든 고급 장기알·장기판을 쓸 수 있어요<br><button id="vipJoin">👑 VIP 가입하기</button>';
     const j = $('vipJoin'); if (j) j.onclick = () => { location.href = `${LOBBY}?auth=vip&returnTo=${encodeURIComponent(location.href)}`; };
   }
-  $('shopGrid').addEventListener('click', (e) => {
+  $('shopGrid').addEventListener('click', async (e) => {
     const it = e.target.closest('.item'); if (!it) return;
     const k = it.dataset.k;
     if (k !== 'wood' && !isVip) { toast('👑 VIP 전용이에요! VIP 가입 후 사용할 수 있어요'); return; }
+    if (k === 'reset_record') {
+      if (!await askConfirm('전적(승·패·승강급 포인트)을 18급 0점으로 초기화할까요?\n초기화 후에는 되돌릴 수 없어요.', '초기화')) return;
+      REC.wins = 0; REC.losses = 0; REC.rp = 0;
+      lset(PEND_KEY, null);
+      saveServer(); syncLobby(); syncUI(); sSel(); renderShop();
+      toast('전적이 18급 0점으로 초기화되었어요!');
+      return;
+    }
     if (shopTab === 'piece') REC.pieceSkin = k; else REC.boardSkin = k;
     applySkins(); saveServer(); sSel(); renderShop(); toast(`${(shopTab === 'piece' ? PIECE_SKINS : BOARD_SKINS)[k].name} 적용!`);
   });
