@@ -320,6 +320,22 @@
     </div>
   </div>
 
+  <!-- 동시접속 자동 로그아웃 모달 -->
+  <div id="dupLogoutModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+    <div class="w-full max-w-xs bg-[#fdfaf7] rounded-2xl shadow-2xl p-6 text-[#2b2623] border border-amber-200/80 text-center modal-pop">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-full overflow-hidden shadow-md bg-slate-900 border-2 border-amber-300 flex items-center justify-center relative">
+        <img src="https://02826k.github.io/aigameroom/icon.png" alt="AI게임장" class="w-full h-full object-cover" />
+      </div>
+      <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-extrabold mb-2">동시 접속 감지</span>
+      <h3 class="text-base font-black text-[#1e1b18] mb-1.5">자동 로그아웃되었습니다</h3>
+      <p id="dupLogoutMsg" class="text-xs text-slate-600 leading-relaxed mb-5">다른 기기 또는 창에서 같은 계정으로 로그인하여 현재 접속이 종료되었습니다.</p>
+      <div class="flex gap-2">
+        <button id="dupLogoutOkBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-[#eae2dc] hover:bg-[#ded3cb] text-[#4a423d] text-xs font-bold transition cursor-pointer">확인</button>
+        <button id="dupLogoutReloginBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-sm transition cursor-pointer">다시 로그인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 로그아웃 확인 모달 -->
   <div id="logoutConfirmModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl p-5 text-slate-800 border border-black/10 text-center modal-pop">
@@ -896,6 +912,8 @@
             updateHeaderAuthBtn();
             syncVipModalState();
             authModal.classList.add('hidden');
+            claimLobbySession();
+            connectLobbySocket();
             syncFavoritesFromServer();
 
             if (data.needsNickname || !currentNickname) {
@@ -995,19 +1013,112 @@
       vipCloseBtn.addEventListener('click', () => vipModal.classList.add('hidden'));
       vipModal.addEventListener('click', (e) => { if (e.target === vipModal) vipModal.classList.add('hidden'); });
 
-      function performLogout() {
+      function performLogout(quiet = false, wipeStorage = true) {
         authToken = null;
         currentUsername = null;
         currentNickname = null;
         isVipUser = false;
         isAdminUser = false;
-        syncAuthStorage(null, null, false, null);
+        if (wipeStorage) syncAuthStorage(null, null, false, null);
+        if (lobbySocket) {
+          try { lobbySocket.disconnect(); } catch (e) {}
+          lobbySocket = null;
+        }
         syncVipModalState();
         updateHeaderAuthBtn();
         favorites = loadLocalFavs();
         renderList(searchInput.value);
         vipModal.classList.add('hidden');
-        showToast('로그아웃되었습니다.');
+        authModal.classList.add('hidden');
+        if (!quiet) showToast('로그아웃되었습니다.');
+      }
+
+      const LOBBY_SESS_KEY = 'aigameroom_lobby_active_session';
+      const LOBBY_SID = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      let lobbySessChan = null;
+      let lobbySocket = null;
+      let lobbySocketLoading = false;
+      try { if ('BroadcastChannel' in window) lobbySessChan = new BroadcastChannel('aigameroom_lobby_session_ch'); } catch (e) {}
+
+      const dupLogoutModal = document.getElementById('dupLogoutModal');
+      const dupLogoutMsg = document.getElementById('dupLogoutMsg');
+      document.getElementById('dupLogoutOkBtn').addEventListener('click', () => dupLogoutModal.classList.add('hidden'));
+      document.getElementById('dupLogoutReloginBtn').addEventListener('click', () => {
+        dupLogoutModal.classList.add('hidden');
+        openAuthModal(false);
+      });
+
+      function handleDuplicateLogout(reason, wipeStorage = true) {
+        if (!authToken) return;
+        performLogout(true, wipeStorage);
+        dupLogoutMsg.textContent = reason || '다른 기기 또는 창에서 같은 계정으로 로그인하여 현재 접속이 종료되었습니다.';
+        dupLogoutModal.classList.remove('hidden');
+      }
+
+      function claimLobbySession() {
+        if (!authToken) return;
+        const payload = { sid: LOBBY_SID, token: authToken, ts: Date.now() };
+        try { localStorage.setItem(LOBBY_SESS_KEY, JSON.stringify(payload)); } catch (e) {}
+        try { if (lobbySessChan) lobbySessChan.postMessage({ type: 'claim', ...payload }); } catch (e) {}
+      }
+
+      function onLobbySessionSignal(data) {
+        if (!data || !authToken) return;
+        if (data.sid && data.sid !== LOBBY_SID && data.token && data.token === authToken) {
+          handleDuplicateLogout('다른 탭이나 창에서 같은 계정으로 접속하여 현재 창이 로그아웃되었습니다.', false);
+        }
+      }
+      if (lobbySessChan) lobbySessChan.onmessage = (e) => onLobbySessionSignal(e.data);
+
+      function loadLobbySocketIO() {
+        return new Promise((resolve, reject) => {
+          if (window.io) return resolve();
+          if (lobbySocketLoading) return reject(new Error('loading'));
+          lobbySocketLoading = true;
+          const sc = document.createElement('script');
+          sc.src = `${API_BASE_URL}/socket.io/socket.io.js`;
+          sc.onload = () => { lobbySocketLoading = false; resolve(); };
+          sc.onerror = () => { lobbySocketLoading = false; reject(new Error('load')); };
+          document.head.appendChild(sc);
+        });
+      }
+
+      async function connectLobbySocket() {
+        if (!authToken) return;
+        try {
+          await loadLobbySocketIO();
+          if (lobbySocket) {
+            try { lobbySocket.disconnect(); } catch (e) {}
+          }
+          lobbySocket = window.io(API_BASE_URL, {
+            transports: ['websocket', 'polling'],
+            auth: { token: authToken }
+          });
+          lobbySocket.on('connect', () => {
+            if (authToken) lobbySocket.emit('auth_session', { token: authToken });
+          });
+          lobbySocket.on('force_logout', (d) => {
+            handleDuplicateLogout(d?.message || '다른 기기 또는 창에서 로그인하여 현재 접속이 로그아웃되었습니다.', true);
+          });
+        } catch (e) {}
+      }
+
+      async function checkLobbySession() {
+        if (!authToken) return;
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/session/check?_=${Date.now()}`, {
+            headers: { 'Authorization': `Bearer ${authToken}` },
+            cache: 'no-store'
+          });
+          if (res.status === 401 || res.status === 403) {
+            const err = await res.json().catch(() => ({}));
+            if (err.code === 'DUPLICATE_LOGIN') {
+              handleDuplicateLogout(err.error, true);
+            } else {
+              performLogout(false, true);
+            }
+          }
+        } catch (e) {}
       }
 
       const logoutConfirmModal = document.getElementById('logoutConfirmModal');
@@ -1184,6 +1295,8 @@
             isNicknameChecked = false;
             checkedNicknameValue = '';
             nicknameStatusMsg.classList.add('hidden');
+            claimLobbySession();
+            connectLobbySocket();
             showToast(isVipUser ? `👑 ${currentNickname || ''} VIP 로그인 완료!` : `✅ ${currentNickname ? currentNickname + '님 ' : ''}로그인되었습니다!`);
             syncFavoritesFromServer();
             redirectBackIfNeeded();
@@ -1406,11 +1519,14 @@
         await retryPendingPurchaseIfAny();
         if (!authToken) return;
         try {
-          const res = await fetch(`${API_BASE_URL}/api/load?gameId=hero_clicker_v1`, {
-            headers: { 'Authorization': `Bearer ${authToken}` }
+          const res = await fetch(`${API_BASE_URL}/api/load?gameId=hero_clicker_v1&_=${Date.now()}`, {
+            headers: { 'Authorization': `Bearer ${authToken}` },
+            cache: 'no-store'
           });
           if (res.status === 401 || res.status === 403) {
-            performLogout();
+            const err = await res.json().catch(() => ({}));
+            if (err.code === 'DUPLICATE_LOGIN') handleDuplicateLogout(err.error, true);
+            else performLogout();
             return;
           }
           if (res.ok) {
@@ -1450,12 +1566,21 @@
         }
       }
 
-      window.addEventListener('pageshow', refreshLobbyAuthFromStorage);
-      window.addEventListener('focus', refreshLobbyAuthFromStorage);
-      window.addEventListener('storage', refreshLobbyAuthFromStorage);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') refreshLobbyAuthFromStorage();
+      window.addEventListener('pageshow', () => { refreshLobbyAuthFromStorage(); claimLobbySession(); checkLobbySession(); });
+      window.addEventListener('focus', () => { refreshLobbyAuthFromStorage(); claimLobbySession(); checkLobbySession(); });
+      window.addEventListener('storage', (e) => {
+        if (e.key === LOBBY_SESS_KEY && e.newValue) {
+          try { onLobbySessionSignal(JSON.parse(e.newValue)); } catch (err) {}
+          return;
+        }
+        refreshLobbyAuthFromStorage();
       });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { refreshLobbyAuthFromStorage(); claimLobbySession(); checkLobbySession(); }
+      });
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && authToken) checkLobbySession();
+      }, 4000);
 
       // ==========================================
       // 🔑 관리자 전용 비밀번호 초기화 모달 로직
@@ -1538,6 +1663,8 @@
 
       updateHeaderAuthBtn();
       renderList('');
+      claimLobbySession();
+      connectLobbySocket();
       checkLoginVipStatus();
       fetchPlayCounts();
       syncFavoritesFromServer();
