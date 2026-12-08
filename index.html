@@ -321,7 +321,7 @@
   </div>
 
   <!-- 동시접속 자동 로그아웃 모달 -->
-  <div id="dupLogoutModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+  <div id="dupLogoutModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-[80]">
     <div class="w-full max-w-xs bg-[#fdfaf7] rounded-2xl shadow-2xl p-6 text-[#2b2623] border border-amber-200/80 text-center modal-pop">
       <div class="w-16 h-16 mx-auto mb-3 rounded-full overflow-hidden shadow-md bg-slate-900 border-2 border-amber-300 flex items-center justify-center relative">
         <img src="https://02826k.github.io/aigameroom/icon.png" alt="AI게임장" class="w-full h-full object-cover" />
@@ -384,8 +384,8 @@
     </div>
   </div>
 
-  <!-- 토스트 알림 -->
-  <div id="toastBox" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 translate-y-2">
+  <!-- 토스트 알림 (화면 상단 중앙) -->
+  <div id="toastBox" class="pointer-events-none fixed top-12 left-1/2 -translate-x-1/2 z-[90] opacity-0 transition-all duration-200 -translate-y-2">
     <div id="toastMsg" class="px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs sm:text-sm font-bold shadow-xl whitespace-nowrap">
       알림
     </div>
@@ -565,12 +565,12 @@
         const box = document.getElementById('toastBox');
         const msgEl = document.getElementById('toastMsg');
         msgEl.textContent = msg;
-        box.classList.remove('opacity-0', 'translate-y-2');
+        box.classList.remove('opacity-0', '-translate-y-2');
         box.classList.add('opacity-100', 'translate-y-0');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           box.classList.remove('opacity-100', 'translate-y-0');
-          box.classList.add('opacity-0', 'translate-y-2');
+          box.classList.add('opacity-0', '-translate-y-2');
         }, 2800);
       }
 
@@ -1053,6 +1053,7 @@
         performLogout(true, wipeStorage);
         dupLogoutMsg.textContent = reason || '다른 기기 또는 창에서 같은 계정으로 로그인하여 현재 접속이 종료되었습니다.';
         dupLogoutModal.classList.remove('hidden');
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
       }
 
       function claimLobbySession() {
