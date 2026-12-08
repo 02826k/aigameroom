@@ -231,6 +231,15 @@
     <button class="start brush" id="startBtn">대국 시작!</button>
   </div>
 </div>
+<!-- 동시접속 차단 모달 -->
+<div class="modal" id="dupModal" style="z-index:90">
+  <div class="mbox" style="text-align:center;width:min(360px,100%)">
+    <h2 class="brush" style="font-size:38px;color:#b3261e;margin-bottom:6px">동시 접속 감지</h2>
+    <div id="dupMsg" style="font-weight:700;font-size:14px;color:#4a2c12;line-height:1.55;margin:6px 0 12px;white-space:pre-line">다른 창이나 기기에서 같은 계정으로 접속하여 현재 접속이 제한되었어요.</div>
+    <button class="start brush" id="dupTakeover" style="font-size:24px;padding:11px">이 창에서 다시 접속</button>
+    <button class="subbtn" id="dupExit">나가기</button>
+  </div>
+</div>
 <!-- 확인 창 (앱 WebView에서도 동작하도록 직접 그림) -->
 <div class="modal" id="askModal" style="z-index:70">
   <div class="mbox" style="text-align:center;width:min(340px,100%)">
@@ -665,14 +674,83 @@ function engineFactory() {
   const tierColor = (lv) => lv < 9 ? ['#a7774a', '#6e4a28'] : lv < 18 ? ['#6f8fb5', '#3a5578'] : lv < 22 ? ['#e8b33a', '#a8740e'] : ['#c43b6c', '#6b1a8a'];
   const rateTxt = (w, l) => (w + l) ? Math.round(w / (w + l) * 100) : 0;
 
-  function saveLocal() { lset(REC_KEY, JSON.stringify(REC)); }
+  const SESS_KEY = 'janggi_active_session';
+  const genSid = () => Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+  let SESSION_ID = genSid(), sessionLocked = false, serverSessionClaimed = false;
+  const accountKey = () => auth().t || 'guest';
+  let sessChan = null;
+  try { if ('BroadcastChannel' in window) sessChan = new BroadcastChannel('janggi_session_ch'); } catch (e) {}
+
+  function kickSession(reason) {
+    if (sessionLocked) return;
+    sessionLocked = true;
+    aiReq++;
+    G.over = true; G.thinking = false;
+    lset(PEND_KEY, null);
+    if (askDone) askDone(false);
+    try { if (typeof netLeave === 'function') netLeave(); } catch (e) {}
+    $('dupMsg').textContent = reason || '다른 창이나 기기에서 같은 계정으로 접속하여 현재 접속이 제한되었어요.';
+    $('dupModal').classList.add('show');
+  }
+
+  function claimLocalSession() {
+    if (sessionLocked) return;
+    const payload = { sid: SESSION_ID, acc: accountKey(), ts: Date.now() };
+    lset(SESS_KEY, JSON.stringify(payload));
+    try { if (sessChan) sessChan.postMessage({ type: 'claim', ...payload }); } catch (e) {}
+  }
+
+  function handleSessionSignal(data) {
+    if (!data || sessionLocked) return;
+    if (data.sid && data.sid !== SESSION_ID && data.acc === accountKey()) {
+      kickSession('다른 탭이나 창에서 같은 계정으로 접속하여 현재 창이 종료되었어요.');
+    }
+  }
+  if (sessChan) sessChan.onmessage = (e) => handleSessionSignal(e.data);
+  window.addEventListener('storage', (e) => {
+    if (e.key !== SESS_KEY || !e.newValue) return;
+    try { handleSessionSignal(JSON.parse(e.newValue)); } catch (err) {}
+  });
+
+  function takeoverSession() {
+    SESSION_ID = genSid();
+    sessionLocked = false;
+    serverSessionClaimed = false;
+    $('dupModal').classList.remove('show');
+    claimLocalSession();
+    loadServer();
+    syncLobby();
+    toast('이 창에서 접속을 다시 시작했어요');
+  }
+
+  function saveLocal() { if (!sessionLocked) lset(REC_KEY, JSON.stringify(REC)); }
   async function saveServer() {
+    if (sessionLocked) return;
     saveLocal(); const { t } = auth(); if (!t) return;
     // 서버 랭킹 표시용: honorLevel=승강급포인트, gold=패수
-    const saveData = { wins: REC.wins, losses: REC.losses, rp: REC.rp, honorLevel: REC.rp, gold: REC.losses, pieceSkin: REC.pieceSkin, boardSkin: REC.boardSkin };
-    try { await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId: GAME_ID, score: REC.rp, saveData }), keepalive: true }); } catch (e) {}
+    const saveData = { wins: REC.wins, losses: REC.losses, rp: REC.rp, honorLevel: REC.rp, gold: REC.losses, pieceSkin: REC.pieceSkin, boardSkin: REC.boardSkin, sessionId: SESSION_ID, sessionAt: Date.now() };
+    try {
+      await fetch(`${API}/api/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ gameId: GAME_ID, score: REC.rp, saveData }), keepalive: true });
+      serverSessionClaimed = true;
+    } catch (e) {}
+  }
+  async function checkServerSession() {
+    if (sessionLocked || !serverSessionClaimed) return true;
+    const { t } = auth(); if (!t) return true;
+    try {
+      const r = await fetch(`${API}/api/load?gameId=${GAME_ID}`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return true;
+      const d = await r.json();
+      const s = d.saveData;
+      if (s && s.sessionId && s.sessionId !== SESSION_ID) {
+        kickSession('다른 기기 또는 브라우저에서 같은 계정으로 로그인하여 접속이 종료되었어요.');
+        return false;
+      }
+    } catch (e) {}
+    return true;
   }
   async function loadServer() {
+    if (sessionLocked) return;
     const { t } = auth(); if (!t) return;
     try {
       const r = await fetch(`${API}/api/load?gameId=${GAME_ID}`, { headers: { Authorization: `Bearer ${t}` } });
@@ -681,14 +759,22 @@ function engineFactory() {
       isVip = Boolean(d.isVip); lset(VIP_KEY, String(isVip));
       if (d.nickname) for (const k of NICK_KEYS) lset(k, d.nickname);
       const s = d.saveData;
+      if (s && serverSessionClaimed && s.sessionId && s.sessionId !== SESSION_ID) {
+        kickSession('다른 기기 또는 브라우저에서 같은 계정으로 로그인하여 접속이 종료되었어요.');
+        return;
+      }
+      const hadOtherRecent = s && s.sessionId && s.sessionId !== SESSION_ID && s.sessionAt && (Date.now() - s.sessionAt < 120000);
       if (s && typeof s.rp === 'number') {
         const sg = (s.wins || 0) + (s.losses || 0), lg = REC.wins + REC.losses;
         if (sg >= lg) Object.assign(REC, { wins: s.wins || 0, losses: s.losses || 0, rp: s.rp });
-        else saveServer();
         if (s.pieceSkin) REC.pieceSkin = s.pieceSkin; if (s.boardSkin) REC.boardSkin = s.boardSkin;
-      } else if (REC.wins + REC.losses > 0) saveServer();
+      }
       if (!isVip) { REC.pieceSkin = 'wood'; REC.boardSkin = 'wood'; }
       saveLocal(); applySkins(); syncLobby();
+      if (!serverSessionClaimed) {
+        await saveServer();
+        if (hadOtherRecent) toast('다른 곳의 기존 접속을 종료하고 이 창으로 연결했어요');
+      }
     } catch (e) {}
   }
   // 랭크 결과 반영 (+10 / −10)
@@ -755,6 +841,8 @@ function engineFactory() {
   function showView(v) { $('lobbyView').style.display = v === 'lobby' ? '' : 'none'; $('gameView').style.display = v === 'game' ? 'block' : 'none'; if (v === 'game') { BOARD = null; } window.scrollTo(0, 0); }
 
   function newGame() {
+    if (sessionLocked) return;
+    checkServerSession();
     const aiSet = SETS[Math.floor(Math.random() * 4)];
     const s0 = isNet() ? CFG.net0 : CFG.mode === 'AI' ? (CFG.mySide === 0 ? CFG.set0 : aiSet) : CFG.set0;
     const s1 = isNet() ? CFG.net1 : CFG.mode === 'AI' ? (CFG.mySide === 1 ? CFG.set0 : aiSet) : CFG.set1;
@@ -1005,7 +1093,7 @@ function engineFactory() {
   }
   cv.addEventListener('pointerdown', (e) => {
     ac();
-    if (G.over || isAITurn() || G.anim || !G.b) return;
+    if (sessionLocked || G.over || isAITurn() || G.anim || !G.b) return;
     if (isOppNetTurn()) { toast('상대 차례예요'); return; }
     const i = cellAt(e); if (i < 0) { G.sel = -1; G.moves = []; return; }
     const v = G.b[i];
@@ -1259,15 +1347,18 @@ function engineFactory() {
     NET.set = b.dataset.v; if (NET.sock && NET.code) NET.sock.emit('janggi_set', { set: NET.set });
   });
   async function createRoom() {
+    if (sessionLocked) return;
     ac();
     try { await ensureSocket(); } catch (e) { return toast('서버에 연결하지 못했어요'); }
     NET.myName = netName(); NET.role = 'host';
     NET.sock.emit('janggi_create', { name: NET.myName, set: NET.set, lv: lvName(lvOf(REC.rp)) });
   }
   async function joinRoom(code) {
+    if (sessionLocked) return;
     ac();
     code = String(code || '').replace(/\D/g, '').slice(0, 4);
     if (code.length !== 4) return toast('방 번호 4자리를 입력하세요');
+    if (NET.code && NET.code === code) return toast('내가 만든 방에는 입장할 수 없어요');
     try { await ensureSocket(); } catch (e) { return toast('서버에 연결하지 못했어요'); }
     NET.myName = netName(); NET.role = 'guest';
     NET.sock.emit('janggi_join', { code, name: NET.myName, set: NET.set });
@@ -1299,8 +1390,13 @@ function engineFactory() {
   $('authBtn').addEventListener('click', () => { const { t } = auth(); if (t) { toast('AI게임장 메인에서 계정을 관리할 수 있어요'); return; } location.href = `${LOBBY}?auth=login&returnTo=${encodeURIComponent(location.href)}`; });
   window.addEventListener('resize', () => { BOARD = null; });
   document.fonts && document.fonts.ready.then(() => { BOARD = null; PIECES = {}; });
-  window.addEventListener('focus', () => { syncAuthBtn(); });
+  $('dupTakeover').addEventListener('click', takeoverSession);
+  $('dupExit').addEventListener('click', () => { location.href = LOBBY; });
+  window.addEventListener('focus', () => { syncAuthBtn(); claimLocalSession(); checkServerSession(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { claimLocalSession(); checkServerSession(); } });
+  setInterval(() => { if (!document.hidden) checkServerSession(); }, 15000);
 
+  claimLocalSession();
   setSound(soundOn);
   if (!isVip) { REC.pieceSkin = 'wood'; REC.boardSkin = 'wood'; }
   applySkins();
