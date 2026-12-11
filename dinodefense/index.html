@@ -208,13 +208,16 @@
   <!-- 4. 하단 3대 액션 버튼 -->
   <footer id="footerBar" class="w-full max-w-[460px] px-2 pt-1.5 pb-2 shrink-0">
     <div class="grid grid-cols-4 gap-2">
-      <button id="gambleBtn" type="button" class="actbtn bg-gradient-to-b from-purple-600 to-indigo-900 border border-purple-300/50 text-white">
+      <button id="gambleBtn" type="button" class="actbtn relative bg-gradient-to-b from-purple-600 to-indigo-900 border border-purple-300/50 text-white">
+        <span class="absolute top-1 left-1.5 px-1 rounded bg-black/45 border border-white/15 text-[9px] font-black text-purple-100 leading-tight">1</span>
         <span class="ic">🥚</span><span class="nm">고급부화</span><span class="cost text-purple-200">💎 <span id="gambleCostText">2</span></span>
       </button>
-      <button id="summonBtn" type="button" class="actbtn main col-span-2 bg-gradient-to-b from-rose-500 to-red-800 border-2 border-amber-300/80 text-white">
+      <button id="summonBtn" type="button" class="actbtn relative main col-span-2 bg-gradient-to-b from-rose-500 to-red-800 border-2 border-amber-300/80 text-white">
+        <span class="absolute top-1.5 left-2 px-1.5 rounded bg-black/45 border border-white/15 text-[9px] font-black text-amber-100 leading-tight">2</span>
         <span class="ic">🦖</span><span class="nm">공룡 소환</span><span class="cost text-amber-200">🦴 <span id="summonCostText">40</span></span>
       </button>
-      <button id="upgradeBtn" type="button" class="actbtn bg-gradient-to-b from-amber-600 to-orange-900 border border-amber-300/50 text-white">
+      <button id="upgradeBtn" type="button" class="actbtn relative bg-gradient-to-b from-amber-600 to-orange-900 border border-amber-300/50 text-white">
+        <span class="absolute top-1 left-1.5 px-1 rounded bg-black/45 border border-white/15 text-[9px] font-black text-amber-100 leading-tight">3</span>
         <span class="ic">⚔️</span><span class="nm">강화 <span id="upgLvText" class="text-amber-200">1</span></span><span class="cost text-amber-100">🦴 <span id="upgCostText">25</span></span>
       </button>
     </div>
@@ -232,7 +235,10 @@
           <span id="myRankPos" class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black shrink-0">내 순위</span>
           <span id="myRankNick" class="text-xs font-black text-amber-100 truncate">게스트</span>
         </div>
-        <span id="myRankScore" class="text-xs font-black text-amber-300 tabular-nums shrink-0">0마리</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="myRankGems" class="text-xs font-black text-purple-300 tabular-nums">💎 0</span>
+          <span id="myRankScore" class="text-xs font-black text-amber-300 tabular-nums">0마리</span>
+        </div>
       </div>
       <div id="rankLoginRow" class="hidden text-[11px] text-slate-300 flex items-center justify-between gap-2 px-1">
         <span>로그인하면 누적 처치 수가 랭킹에 등록돼요!</span>
@@ -255,6 +261,20 @@
         <button id="codexCloseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">✕</button>
       </div>
       <div id="codexGrid" class="flex-1 overflow-y-auto grid grid-cols-2 gap-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- 공룡 도감 이미지 확대 팝업 -->
+  <div id="codexZoomModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="relative bg-slate-900 border-2 border-sky-400/50 rounded-2xl max-w-xs w-full p-4 shadow-2xl flex flex-col items-center gap-3 text-center">
+      <button id="codexZoomCloseBtn" type="button" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">✕</button>
+      <div id="codexZoomTier" class="text-xs font-black"></div>
+      <img id="codexZoomImg" src="" alt="" class="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl bg-slate-950 object-contain border-2 shadow-xl" />
+      <div>
+        <div id="codexZoomName" class="text-base font-black text-white"></div>
+        <div id="codexZoomMeta" class="text-xs font-bold text-slate-400 mt-0.5"></div>
+        <div id="codexZoomDesc" class="text-xs text-slate-300 mt-1.5"></div>
+      </div>
     </div>
   </div>
 
@@ -549,7 +569,7 @@
       zigzag: { name: '지그재그 협곡', nest: [54, 582], paths: [[[366,-42],[366,114],[54,114],[54,218],[366,218],[366,322],[54,322],[54,426],[366,426],[366,530],[54,530],[54,582]]],
         slots: [[158,166],[262,478],[158,374],[262,270],[158,478],[158,270],[262,374],[262,166],[210,270],[210,374],[210,166],[210,478],[106,270],[314,374],[314,166],[106,478],[106,374],[314,270],[106,166],[314,478],[262,62],[158,582],[158,62],[262,582]] },
       spiral: { name: '소용돌이 둥지', nest: [210, 322], paths: [[[54,-42],[54,582],[366,582],[366,62],[158,62],[158,478],[262,478],[262,166],[210,166],[210,270]]],
-        slots: [[314,166],[106,218],[314,218],[106,166],[314,478],[106,478],[210,114],[314,270],[106,270],[314,322],[106,114],[314,114],[210,530],[106,426],[314,374],[314,374],[106,322],[314,426],[314,530],[106,530]] },
+        slots: [[314,166],[106,218],[314,218],[106,166],[314,478],[106,478],[210,114],[314,270],[106,270],[314,322],[106,114],[314,114],[210,530],[106,426],[314,374],[106,374],[106,322],[314,426],[314,530],[106,530]] },
       canyon: { name: 'U턴 계곡', nest: [366, 62], paths: [[[54,-42],[54,582],[158,582],[158,62],[262,62],[262,582],[366,582],[366,114]]],
         slots: [[210,166],[314,478],[106,478],[210,478],[210,322],[106,166],[314,322],[106,322],[314,270],[314,426],[106,270],[106,426],[210,530],[210,270],[210,374],[210,218],[210,426],[314,374],[314,218],[106,374],[106,218],[210,114],[314,166]] },
       tail: { name: '지그재그 소용돌이', nest: [210, 374], paths: [[[366,-42],[366,62],[54,62],[54,166],[366,166],[366,582],[54,582],[54,270],[262,270],[262,478],[158,478],[158,374],[210,374]]],
@@ -578,9 +598,7 @@
       const drop = (m, cells) => { m.slots = m.slots.filter(([x, y]) => !cells.some(([c, r]) => P(c, r)[0] === x && P(c, r)[1] === y)); };
       const t = MAP_DEFS.tail;
       t.nest = P(0, 2); t.paths[0].push(P(0, 2));
-      drop(t, [[0, 2], [-3, -2]]);
-      // 우측 상단 모서리 P(3, -4) 대신 소용돌이 안쪽 빈칸 P(-1, 0)으로 이동
-      t.slots.push(P(2, -1), P(-1, 0));
+      drop(t, [[0, 2], [-3, -2]]); t.slots.push(P(2, -1), P(3, -4));
       const f = MAP_DEFS.fork;
       f.nest = P(0, 1); f.paths.forEach((p) => p.push(P(0, 1)));
       drop(f, [[0, 1], [0, 5]]); f.slots.push(P(-2, -5), P(2, -5));
@@ -709,7 +727,7 @@
       enemies: [], devours: [], projectiles: [], effects: [], dmgTexts: [], meteors: [],
       parts: [], shake: 0, time: 0, started: false, boss: null,
       queue: [], curLanes: [], nextLanes: [], eggs: [], skillCd: 0, shock: null,
-      combo: 0, comboT: -9, comboShow: 0, kills: 0,
+      combo: 0, comboT: -9, comboShow: 0, kills: 0, runGems: 0,
     };
 
     // 처치 수 기록 (누적 = 랭킹 점수) · AI게임장 공용 서버 연동
@@ -720,8 +738,8 @@
     const NICK_KEYS = ['aigameroom_nickname', 'hero_clicker_nickname'];
     const REC_KEY = 'dinodefense_record_v1';
     const record = (() => {
-      try { return Object.assign({ totalKills: 0, bestKills: 0, bestWave: 0 }, JSON.parse(localStorage.getItem(REC_KEY) || '{}')); }
-      catch (e) { return { totalKills: 0, bestKills: 0, bestWave: 0 }; }
+      try { return Object.assign({ totalKills: 0, bestKills: 0, bestWave: 0, totalGems: 0, bestGems: 0 }, JSON.parse(localStorage.getItem(REC_KEY) || '{}')); }
+      catch (e) { return { totalKills: 0, bestKills: 0, bestWave: 0, totalGems: 0, bestGems: 0 }; }
     })();
     let recordDirty = false, lastCloudSave = 0;
     function readKey(keys) { try { for (const k of keys) { const v = localStorage.getItem(k); if (v) return v; } } catch (e) {} return null; }
@@ -732,6 +750,7 @@
     function noteRunRecord() {
       record.bestKills = Math.max(record.bestKills, state.kills);
       record.bestWave = Math.max(record.bestWave, state.wave);
+      record.bestGems = Math.max(record.bestGems, state.runGems);
       saveRecordLocal();
     }
     async function cloudSave(force = false) {
@@ -762,6 +781,8 @@
         record.totalKills = Math.max(record.totalKills, Number(sd.totalKills) || 0);
         record.bestKills = Math.max(record.bestKills, Number(sd.bestKills) || 0);
         record.bestWave = Math.max(record.bestWave, Number(sd.bestWave) || 0);
+        record.totalGems = Math.max(record.totalGems, Number(sd.totalGems) || 0);
+        record.bestGems = Math.max(record.bestGems, Number(sd.bestGems) || 0);
         saveRecordLocal();
         if (typeof refreshVipUI === 'function') refreshVipUI();
       } catch (e) {}
@@ -1514,7 +1535,7 @@
           let reward = e.reward;
           if (state.combo >= 5) reward += Math.min(30, state.combo);
           state.gold += reward;
-          if (e.gemReward) state.gem += e.gemReward;
+          if (e.gemReward) { state.gem += e.gemReward; state.runGems += e.gemReward; record.totalGems += e.gemReward; recordDirty = true; }
           spawnEffect(e.x, e.y, '#fbbf24', e.boss ? 46 : 18);
           burst(e.x, e.y, getStageForWave(state.wave).meteor ? '#f97316' : '#d6b98c', e.boss ? 40 : 10, e.boss ? 140 : 70, e.boss ? 4 : 2.6, 90, 0.7);
           burst(e.x, e.y - 6, '#fde047', e.boss ? 24 : 5, e.boss ? 120 : 60, 1.8, -10, 0.6);
@@ -1577,6 +1598,9 @@
         if (Math.hypot(x - g.x, y - g.y) < 40) {
           state.eggs.splice(i, 1);
           state.gem += 1;
+          state.runGems += 1;
+          record.totalGems += 1;
+          recordDirty = true;
           burst(g.x, g.y, '#7dd3fc', 16, 90, 2.2, 0, 0.6);
           spawnEffect(g.x, g.y, '#7dd3fc', 26);
           spawnDmgText(g.x, g.y - 16, '+1💎 호박!', '#bae6fd');
@@ -2139,12 +2163,42 @@
     // =========================================================================
     const codexModal = document.getElementById('codexModal');
     const codexGrid = document.getElementById('codexGrid');
+    const codexZoomModal = document.getElementById('codexZoomModal');
+    function openCodexZoom(dinoId, imgSrc) {
+      const d = DINO_DB.find((x) => x.id === dinoId);
+      if (!d) return;
+      const st = TIER_STYLE[d.tier];
+      const zoomImg = document.getElementById('codexZoomImg');
+      zoomImg.src = imgSrc || badgeSrc.get(d.id) || d.img;
+      zoomImg.alt = d.name;
+      zoomImg.style.borderColor = st.border;
+      const tierEl = document.getElementById('codexZoomTier');
+      tierEl.textContent = st.label;
+      tierEl.style.color = st.border;
+      document.getElementById('codexZoomName').textContent = d.name;
+      document.getElementById('codexZoomMeta').textContent = `${d.diet} · ${d.era}`;
+      document.getElementById('codexZoomDesc').textContent = d.desc;
+      codexZoomModal.classList.remove('hidden');
+      codexZoomModal.classList.add('flex');
+      sfx('click', 0.5);
+    }
+    function closeCodexZoom() {
+      codexZoomModal.classList.add('hidden');
+      codexZoomModal.classList.remove('flex');
+    }
+    document.getElementById('codexZoomCloseBtn').addEventListener('click', closeCodexZoom);
+    codexZoomModal.addEventListener('click', (e) => { if (e.target === codexZoomModal) closeCodexZoom(); });
+    codexGrid.addEventListener('click', (e) => {
+      const img = e.target.closest('img[data-dino-id]');
+      if (!img) return;
+      openCodexZoom(Number(img.dataset.dinoId), img.currentSrc || img.src);
+    });
     function openCodex() {
       codexGrid.innerHTML = DINO_DB.map((d) => {
         const st = TIER_STYLE[d.tier];
         return `
           <div class="rounded-xl bg-slate-950 border p-2 flex items-center gap-2" style="border-color:${st.border}66">
-            <img src="${badgeSrc.get(d.id) || d.img}" alt="${d.name}" class="w-14 h-14 rounded-lg bg-slate-900 object-cover shrink-0 border" style="border-color:${st.border}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${d.file}';}else{this.style.opacity=0.25}" />
+            <img data-dino-id="${d.id}" src="${badgeSrc.get(d.id) || d.img}" alt="${d.name}" title="클릭해서 크게 보기" class="w-14 h-14 rounded-lg bg-slate-900 object-cover shrink-0 border cursor-pointer hover:scale-105 transition-transform" style="border-color:${st.border}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${d.file}';}else{this.style.opacity=0.25}" />
             <div class="min-w-0">
               <div class="text-[10px] font-black" style="color:${st.border}">${st.label}</div>
               <div class="text-xs font-black text-white truncate">${d.name}</div>
@@ -2230,11 +2284,12 @@
       const t = authToken();
       const listEl = document.getElementById('rankList');
       document.getElementById('myRankNick').textContent = myNick() + (isVip() ? ' 👑' : '');
+      document.getElementById('myRankGems').textContent = `💎 ${record.totalGems.toLocaleString()}개`;
       document.getElementById('myRankScore').textContent = `${record.totalKills.toLocaleString()}마리`;
       document.getElementById('myRankPos').textContent = t ? '내 순위' : '비로그인';
       document.getElementById('rankLoginRow').classList.toggle('hidden', !!t);
       document.getElementById('rankLoginRow').classList.toggle('flex', !t);
-      document.getElementById('rankMyStats').textContent = `이번 판 ${state.kills}마리 · 한 판 최고 ${Math.max(record.bestKills, state.kills)}마리 · 최고 웨이브 ${Math.max(record.bestWave, state.wave)}`;
+      document.getElementById('rankMyStats').textContent = `이번 판 ${state.kills}마리 (💎 ${state.runGems}) · 최고 ${Math.max(record.bestKills, state.kills)}마리 · 최고 웨이브 ${Math.max(record.bestWave, state.wave)} · 누적 💎 ${record.totalGems.toLocaleString()}개`;
       listEl.innerHTML = '<div class="text-center py-4 text-xs text-slate-500">불러오는 중...</div>';
       try {
         const res = await fetch(`${API_BASE_URL}/api/ranking?gameId=${GAME_ID}&_t=${Date.now()}`, { headers: t ? { 'Authorization': `Bearer ${t}` } : {} });
@@ -2324,12 +2379,42 @@
         paused: false, gameOver: false, selectedSlotId: -1,
         enemies: [], devours: [], projectiles: [], effects: [], dmgTexts: [], meteors: [],
         parts: [], shake: 0, boss: null, started: true, maxLife: LIFE_MAX,
-        queue: [], curLanes: [], nextLanes: [], eggs: [], skillCd: 0, shock: null, combo: 0, comboShow: 0, kills: 0,
+        queue: [], curLanes: [], nextLanes: [], eggs: [], skillCd: 0, shock: null, combo: 0, comboShow: 0, kills: 0, runGems: 0,
       });
       bgmName = null; playBgm('bgm_battle');
       recalcSynergy();
       ui.gameOver.classList.add('hidden'); ui.gameOver.classList.remove('flex');
       startWave(1);
+    });
+
+    // 키보드 단축키: 1 고급부화, 2 공룡 소환, 3 강화 (Esc로 열린 모달 닫기)
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape') {
+        if (!codexZoomModal.classList.contains('hidden')) return closeCodexZoom();
+        if (!codexModal.classList.contains('hidden')) { codexModal.classList.add('hidden'); codexModal.classList.remove('flex'); return; }
+        if (!rankModal.classList.contains('hidden')) { rankModal.classList.add('hidden'); rankModal.classList.remove('flex'); return; }
+        return;
+      }
+      if (!state.started || state.gameOver) return;
+      if (!codexZoomModal.classList.contains('hidden') || !codexModal.classList.contains('hidden') || !rankModal.classList.contains('hidden')) return;
+      if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
+        if (e.repeat) return;
+        e.preventDefault();
+        initAudio();
+        document.getElementById('gambleBtn').click();
+      } else if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2') {
+        if (e.repeat) return;
+        e.preventDefault();
+        initAudio();
+        document.getElementById('summonBtn').click();
+      } else if (e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3') {
+        e.preventDefault();
+        initAudio();
+        doUpgrade();
+      }
     });
 
     // 초기화 & 메인 루프
