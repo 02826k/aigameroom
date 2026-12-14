@@ -4,6 +4,7 @@
 <title>용사 키우기</title>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
@@ -71,6 +72,80 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
 @media(pointer:coarse){#joy{display:block}}
 #hitFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
  background:radial-gradient(ellipse at center,transparent 55%,rgba(220,38,38,.5) 100%)}
+
+/* ===== RPG3 로그인 · 캐릭터 선택 (동일 UI) ===== */
+.hidden{display:none!important}
+#createWin,#loginWin{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:14px;
+ background:linear-gradient(180deg,rgba(20,40,90,.10),rgba(20,40,90,.42) 80%),url(https://rpg3.pages.dev/models/rpg3-heroes/ui/keyart.jpg) center/cover no-repeat #5a8ac8}
+#loginWin{z-index:95}
+#createPanel,#loginPanel{width:430px;max-width:96vw;max-height:94dvh;overflow-y:auto;text-align:center;color:#fff;
+ background:linear-gradient(180deg,rgba(36,62,112,.90),rgba(22,40,80,.94));border:2px solid #f2c94c;border-radius:14px;
+ box-shadow:0 18px 50px rgba(8,16,40,.55),inset 0 0 0 1px rgba(255,255,255,.12);padding:20px 20px 18px}
+#createPanel{width:780px}
+#createPanel h1,#loginPanel h1{margin:0 0 6px;font-family:"Noto Serif KR","Noto Sans KR",serif;font-size:52px;font-weight:900;letter-spacing:.1em;color:#fff;
+ text-shadow:0 3px 0 #2c5296,0 0 22px rgba(120,190,255,.7),0 6px 18px rgba(8,16,40,.6)}
+.age19{display:inline-flex;align-items:center;justify-content:center;vertical-align:super;width:34px;height:34px;margin-left:8px;border-radius:50%;
+ background:radial-gradient(circle at 38% 32%,#8fe07a,#3aa84a 68%,#24803a);border:2.4px solid #fff;color:#fff;
+ font-family:"Noto Sans KR",sans-serif;font-size:16px;font-weight:900;letter-spacing:0;text-shadow:0 1px 2px #000;
+ box-shadow:0 4px 12px rgba(8,16,40,.5),0 0 14px rgba(120,230,120,.6)}
+.rpg19sub{margin:-2px 0 14px;font-size:12.5px;font-weight:900;letter-spacing:.34em;color:#ffe27a;text-shadow:0 1px 3px rgba(8,16,40,.8)}
+#loginPanel{text-align:left}#loginPanel h1{text-align:center}
+.authSub{text-align:center;color:#dbe7ff;font-size:12.5px;font-weight:700;margin:0 0 12px;line-height:1.5}
+#googleBtnWrap{display:flex;justify-content:center;min-height:44px}
+#googleBtnWrap .gFallback{width:100%;min-height:44px;border-radius:999px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-weight:800;font-size:14px}
+#authGoogleNote{color:#ffb3c0;font-size:11.5px;font-weight:700;line-height:1.55;text-align:center;margin:7px 2px 0}
+.authDivider{display:flex;align-items:center;gap:10px;color:#bcd0f2;font-size:11.5px;font-weight:900;margin:14px 0 10px}
+.authDivider::before,.authDivider::after{content:"";flex:1;border-top:1.4px dashed rgba(160,190,240,.5)}
+.authTabs{display:flex;gap:7px;margin:0 0 10px}
+.authTabs button{flex:1;border:1.6px solid rgba(160,190,240,.7);border-radius:5px;background:rgba(30,50,90,.85);color:#fff;font-weight:900;font-size:14px;min-height:40px;cursor:pointer}
+.authTabs button.on{background:linear-gradient(180deg,#6fa8ff,#3a74d8);border-color:#fff;color:#fff}
+.authField{display:flex;gap:6px;margin:0 0 8px}
+.authField input{flex:1;min-width:0;border:1.6px solid #6f95d6;border-radius:5px;background:#f4f8ff;color:#1e3358;
+ font-family:inherit;font-size:15px;font-weight:700;padding:0 12px;min-height:46px;outline:none}
+.authField input:focus{border-color:#ffd85a}
+.authField .prefix{display:flex;align-items:center;padding:0 12px;border:1.6px solid #6f95d6;border-radius:5px;background:#2c4a82;color:#ffd85a;font-weight:900;font-size:15px;white-space:nowrap}
+.authField .checkBtn{flex:none;border:1.6px solid #6f95d6;border-radius:5px;background:linear-gradient(180deg,#6fa8ff,#3a74d8);color:#fff;font-weight:900;font-size:13px;padding:0 14px;min-height:46px;cursor:pointer}
+.authStatus{font-size:11.5px;font-weight:800;margin:-3px 2px 8px;line-height:1.45}
+.authStatus.ok{color:#9ed67e}.authStatus.bad{color:#ffb3c0}
+.authError{color:#fff;background:rgba(230,90,110,.35);border:1.4px solid rgba(255,170,180,.7);border-radius:5px;font-size:12.5px;font-weight:800;line-height:1.5;padding:8px 11px;margin:0 0 9px}
+#authSubmit,#setupSubmit,#createStart{width:100%;min-height:50px;border:1.6px solid #fff;border-radius:6px;color:#3a2a04;
+ background:linear-gradient(180deg,#ffe27a,#f2b01e 60%,#d98e0c);box-shadow:0 8px 20px rgba(8,16,40,.5),inset 0 1px 0 rgba(255,255,255,.6);
+ font-size:17px;font-weight:900;letter-spacing:.2em;cursor:pointer}
+#createStart{margin-top:10px;font-size:18px}
+#authSubmit:disabled,#setupSubmit:disabled,#createStart:disabled{opacity:.55;cursor:default}
+.authGhost{width:100%;margin-top:9px;background:none;border:0;color:#cfe0ff;font-weight:800;font-size:13px;min-height:34px;cursor:pointer}
+#authExit{border:1.4px solid rgba(255,170,180,.65);border-radius:5px;color:#ffb3c0}
+#nickSetup h2{margin:2px 0 6px;font-size:19px;font-weight:900;color:#fff;text-align:center}
+#createLayout{display:flex;gap:16px;align-items:stretch;text-align:center}
+#createMain{flex:1;min-width:0}
+#createPreview{display:block;margin:2px auto 4px;width:300px;height:360px;max-width:100%;object-fit:cover;object-position:center 18%;
+ border:1.6px solid #f2c94c;border-radius:6px;background-color:#2a4a86;box-shadow:0 12px 30px rgba(8,16,40,.55)}
+#slotInfo{min-height:52px;margin:2px 0 4px;line-height:1.55}
+#slotInfo .siName{font-size:20px;font-weight:900;color:#fff;font-family:"Noto Serif KR",serif}
+#slotInfo .siMeta{font-size:13px;font-weight:800;color:#bcd0f2}
+#slotListWrap{flex:none;width:248px;display:flex;flex-direction:column;gap:7px}
+#slotListWrap h2{margin:2px 0 1px;font-size:15px;font-weight:900;letter-spacing:.2em;color:#ffd85a}
+#slotList{display:flex;flex-direction:column;gap:7px;flex:1}
+.slotBtn{flex:1;display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-height:74px;cursor:pointer;
+ border:1.6px solid rgba(160,190,240,.6);border-radius:6px;background:rgba(30,50,90,.85);color:#fff;padding:5px 10px 5px 6px;font-family:inherit}
+.slotBtn.on{border-color:#ffd85a;background:rgba(255,216,90,.18);box-shadow:0 0 0 1.4px #ffd85a inset,0 0 16px rgba(255,216,90,.45)}
+.slotBtn img{flex:none;width:46px;height:58px;border-radius:4px;object-fit:cover;object-position:center 18%}
+.slotBtn .slotEmptyIco{flex:none;width:46px;height:58px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;
+ color:rgba(220,235,255,.7);border:1.4px dashed rgba(160,190,240,.6);border-radius:5px}
+.slotBtn .slotText{flex:1;min-width:0;line-height:1.45}
+.slotBtn .slotNo{display:block;font-size:10.5px;font-weight:900;color:#bcd0f2;letter-spacing:.1em}
+.slotBtn .slotName{display:block;font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slotBtn .slotMeta{display:block;font-size:11.5px;font-weight:800;color:#bcd0f2}
+@media (max-width:640px){
+ #createLayout{gap:9px}#slotListWrap{width:132px}
+ .slotBtn{min-height:62px;gap:5px;padding:4px 6px 4px 4px}
+ .slotBtn img{width:32px;height:42px}.slotBtn .slotEmptyIco{width:32px;height:42px;font-size:19px}
+ .slotBtn .slotName{font-size:12.5px}.slotBtn .slotMeta{font-size:10px}
+ #createPreview{width:172px;height:208px}
+ #createPanel{padding:14px 12px 12px}
+ #createPanel h1,#loginPanel h1{font-size:40px}
+ .age19{width:28px;height:28px;font-size:13px}
+ .rpg19sub{letter-spacing:.2em;font-size:11px}}
 </style></head><body>
 <div id="stage"></div><div id="hitFlash"></div>
 <div id="hud"><div class="pill" id="gold">🪙 0 G</div><div class="pill" id="who"></div>
@@ -82,11 +157,70 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
  <button data-tab="regions">🗺️ 배경</button><button data-tab="pets">🐾 펫</button>
 </div>
 <div id="drawer"></div><div id="toast"></div>
-<div class="overlay" id="charOverlay"><div class="panel">
- <h2>캐릭터 선택</h2><div class="sub2">RPG3 캐릭터로 경기장에 입장합니다</div>
- <div class="charRow" id="charRow"></div>
- <div class="empty" id="charEmpty" style="display:none">RPG3 캐릭터가 없어요.<br>먼저 RPG3에서 캐릭터를 만들어 주세요.</div>
-</div></div>
+<div id="loginWin" class="hidden" role="dialog" aria-label="로그인">
+  <div id="loginPanel">
+    <h1>RPG<span class="age19" title="전체이용가">3</span></h1><div class="rpg19sub">판타지 모험 RPG · 전체이용가</div>
+    <div id="authMain">
+      <p class="authSub" id="authSub">Google 계정 또는 휴대폰 번호로 로그인하세요.<br>AI게임장과 같은 계정을 써요.</p>
+      <div id="googleBtnWrap"></div>
+      <p id="authGoogleNote" class="hidden">Google 버튼을 불러오지 못했어요. 아래 휴대폰 번호 로그인을 이용해 주세요.</p>
+      <div class="authDivider">또는 휴대폰 번호 로그인</div>
+      <div class="authTabs">
+        <button type="button" id="authModeLogin" class="on">로그인</button>
+        <button type="button" id="authModeRegister">회원가입</button>
+      </div>
+      <form id="authForm">
+        <div id="authNickWrap" class="hidden">
+          <div class="authField">
+            <input id="authNickname" type="text" maxlength="10" autocomplete="off" placeholder="별명 (한글·영문 10자 이내)">
+            <button type="button" class="checkBtn" id="authCheckNick">중복확인</button>
+          </div>
+          <div id="authNickStatus" class="authStatus hidden"></div>
+        </div>
+        <div class="authField">
+          <span class="prefix">010 -</span>
+          <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="9" placeholder="1234-5678">
+        </div>
+        <div class="authField">
+          <input id="authPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="숫자 4자리 비밀번호">
+        </div>
+        <div id="authError" class="authError hidden"></div>
+        <button type="submit" id="authSubmit">로그인</button>
+      </form>
+      <button type="button" class="authGhost" id="authExit">게임종료</button>
+    </div>
+    <div id="nickSetup" class="hidden">
+      <h2>환영합니다! 사용할 별명을 정해주세요</h2>
+      <p class="authSub">AI게임장의 모든 게임과 이 게임에서 캐릭터 이름으로 표시될 별명이에요.</p>
+      <form id="nickForm">
+        <div class="authField">
+          <input id="setupNickname" type="text" maxlength="10" autocomplete="off" placeholder="별명 (한글·영문 1~10자)">
+          <button type="button" class="checkBtn" id="setupCheckNick">중복확인</button>
+        </div>
+        <div id="setupNickStatus" class="authStatus hidden"></div>
+        <div id="setupError" class="authError hidden"></div>
+        <button type="submit" id="setupSubmit">이 별명으로 시작하기</button>
+      </form>
+      <button type="button" class="authGhost" id="setupBack">다른 계정으로 로그인</button>
+    </div>
+  </div>
+</div>
+<div id="createWin" class="hidden" role="dialog" aria-label="캐릭터 선택">
+  <div id="createPanel">
+    <h1>RPG<span class="age19" title="전체이용가">3</span></h1><div class="rpg19sub">판타지 모험 RPG · 전체이용가</div>
+    <div id="createLayout">
+      <div id="createMain">
+        <img id="createPreview" alt="">
+        <div id="slotInfo"></div>
+        <button id="createStart">게임접속</button>
+      </div>
+      <div id="slotListWrap">
+        <h2>캐릭터 슬롯</h2>
+        <div id="slotList"></div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="menuOverlay"><div class="panel">
  <h2>메뉴</h2><div class="sub2" id="menuWho"></div>
  <button class="bigBtn" id="loginBtn">로그인</button>
@@ -325,7 +459,7 @@ function joyMove(e){const r=joy.getBoundingClientRect();
  joyVec={x:dx,y:dy};
  knob.style.transform=`translate(calc(-50% + ${dx*32}px),calc(-50% + ${dy*32}px))`;}
 stage.addEventListener('pointerdown',e=>{
- if(!sel){if(token)showCharSelect();else showMenu();return;}
+ if(!sel){if(token)showCharSelect();else showLogin();return;}
  attack(false,e.clientX,e.clientY);
 });
 function nearestMonster(){
@@ -456,11 +590,125 @@ async function api(path,opt={}){
  const r=await fetch(API+path,{...opt,headers:{'Content-Type':'application/json',
   ...(token?{Authorization:'Bearer '+token}:{}),...(opt.headers||{})}});
  const d=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,data:d};}
+
+/* ---------- RPG3 동일 로그인 (AI게임장 통합 계정) ---------- */
+const GOOGLE_CLIENT_ID='77867521267-dk5opv8e2n1t8ul9a2tffb8b294htsmq.apps.googleusercontent.com';
+const NICK_RE=/^[가-힣a-zA-Z]{1,10}$/;
+let authRegisterMode=false,googleRendered=false,googleTries=0;
+const regNick={checked:false,value:''},setupNick={checked:false,value:''};
+function authError(t){const e=$('authError');e.textContent=t;e.classList.remove('hidden');}
+function showLogin(nickSetup){
+ $('createWin').classList.add('hidden');
+ $('loginWin').classList.remove('hidden');
+ $('authMain').classList.toggle('hidden',!!nickSetup);
+ $('nickSetup').classList.toggle('hidden',!nickSetup);
+ if(!nickSetup)renderGoogleButton();
+}
+function setAuthMode(register){
+ authRegisterMode=register;
+ $('authModeLogin').classList.toggle('on',!register);
+ $('authModeRegister').classList.toggle('on',register);
+ $('authNickWrap').classList.toggle('hidden',!register);
+ $('authSubmit').textContent=register?'회원가입':'로그인';
+ $('authSub').innerHTML=register?'게임에 표시될 별명(한글·영문 10자 이내)과<br>휴대폰 번호·비밀번호를 입력하세요.'
+  :'Google 계정 또는 휴대폰 번호로 로그인하세요.<br>AI게임장과 같은 계정을 써요.';
+ $('authError').classList.add('hidden');
+}
+function handleAuthSuccess(data,fallbackNick){
+ if(data.token){token=data.token;TOKEN_KEYS.forEach(k=>set(k,token));}
+ if(data.username){username=data.username;USER_KEYS.forEach(k=>set(k,username));}
+ if(typeof data.isVip==='boolean'){isVip=data.isVip;set('hero_clicker_is_vip',String(isVip));}
+ updateAutoBtn();
+ if(data.needsNickname){showLogin(true);return;}
+ $('loginWin').classList.add('hidden');
+ loadState();
+}
+window.handleRpgGoogleCredential=async(response)=>{
+ try{const r=await fetch(API+'/api/auth/google',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({credential:response.credential,gameId:'rpg'})});
+  const data=await r.json().catch(()=>({}));
+  if(r.ok&&data.token)handleAuthSuccess(data);
+  else authError(data.error||'구글 로그인에 실패했습니다.');
+ }catch(e){authError('서버 연결에 실패했습니다.');}
+};
+function renderGoogleButton(){
+ const wrap=$('googleBtnWrap');if(!wrap||googleRendered)return;
+ if(!window.google||!google.accounts||!google.accounts.id){
+  if(++googleTries>12){$('authGoogleNote').classList.remove('hidden');return;}
+  setTimeout(renderGoogleButton,250);return;}
+ try{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:window.handleRpgGoogleCredential});
+  google.accounts.id.renderButton(wrap,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:300});
+  googleRendered=true;
+ }catch(e){$('authGoogleNote').classList.remove('hidden');}
+}
+function wireNick(inputId,btnId,statusId,state){
+ const input=$(inputId),btn=$(btnId),status=$(statusId);
+ input.addEventListener('input',()=>{state.checked=false;state.value='';status.classList.add('hidden');});
+ btn.onclick=async()=>{
+  const nick=input.value.trim();
+  const show=(t,ok)=>{status.textContent=t;status.className='authStatus '+(ok?'ok':'bad');};
+  if(!NICK_RE.test(nick)){state.checked=false;show('한글 또는 영문만 1~10자 이내로 입력해 주세요. (공백·특수문자 불가)',false);return;}
+  btn.disabled=true;btn.textContent='확인 중...';
+  try{const r=await fetch(API+'/api/check-nickname?nickname='+encodeURIComponent(nick));
+   const data=await r.json().catch(()=>({}));
+   if(r.ok&&(data.available===true||data.exists===false)){state.checked=true;state.value=nick;show('✅ 사용 가능한 별명입니다.',true);}
+   else{state.checked=false;show(data.error||'❌ 이미 사용 중인 별명입니다.',false);}
+  }catch(e){state.checked=false;show('⚠️ 서버 연결에 실패했습니다.',false);}
+  finally{btn.disabled=false;btn.textContent='중복확인';}
+ };
+}
+$('authModeLogin').onclick=()=>setAuthMode(false);
+$('authModeRegister').onclick=()=>{setAuthMode(true);setTimeout(()=>$('authNickname').focus(),50);};
+wireNick('authNickname','authCheckNick','authNickStatus',regNick);
+wireNick('setupNickname','setupCheckNick','setupNickStatus',setupNick);
+$('authPhone').addEventListener('input',e=>{
+ const d=e.target.value.replace(/\D/g,'').slice(0,8);
+ e.target.value=d.length>4?d.slice(0,4)+'-'+d.slice(4):d;});
+$('authPin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);});
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('authError').classList.add('hidden');
+ const digits=$('authPhone').value.replace(/\D/g,''),pin=$('authPin').value.trim(),nick=$('authNickname').value.trim();
+ if(authRegisterMode){
+  if(!NICK_RE.test(nick)){authError('별명은 한글 또는 영문 1~10자 이내로 입력해 주세요.');return;}
+  if(!regNick.checked||regNick.value!==nick){authError('별명 중복확인을 먼저 완료해 주세요.');return;}}
+ if(digits.length!==8||pin.length!==4){authError('휴대폰 번호 8자리와 숫자 비밀번호 4자리를 정확히 입력해 주세요.');return;}
+ const uname='010-'+digits.slice(0,4)+'-'+digits.slice(4);
+ const payload=authRegisterMode?{username:uname,password:pin,nickname:nick,gameId:'rpg'}
+  :{username:uname,password:pin,gameId:'rpg'};
+ const btn=$('authSubmit');btn.disabled=true;
+ try{const r=await fetch(API+(authRegisterMode?'/api/register':'/api/login'),
+   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await r.json().catch(()=>({}));
+  if(r.ok&&data.token){$('authPin').value='';handleAuthSuccess(data,authRegisterMode?nick:null);}
+  else authError(data.error||'처리에 실패했습니다.');
+ }catch(err){authError('서버 연결에 실패했습니다.');}
+ finally{btn.disabled=false;}
+});
+$('nickForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const err=$('setupError');err.classList.add('hidden');
+ const nick=$('setupNickname').value.trim();
+ if(!NICK_RE.test(nick)||!setupNick.checked||setupNick.value!==nick){
+  err.textContent='별명 중복확인을 먼저 완료해 주세요.';err.classList.remove('hidden');return;}
+ const btn=$('setupSubmit');btn.disabled=true;
+ try{const headers={'Content-Type':'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  const r=await fetch(API+'/api/auth/google/nickname',{method:'POST',headers,
+   body:JSON.stringify({nickname:nick,username:username||undefined})});
+  const data=await r.json().catch(()=>({}));
+  if(r.ok&&(data.ok||data.nickname))handleAuthSuccess(data,nick);
+  else{err.textContent=data.error||'별명 등록에 실패했습니다.';err.classList.remove('hidden');}
+ }catch(ex){err.textContent='서버 연결에 실패했습니다.';err.classList.remove('hidden');}
+ finally{btn.disabled=false;}
+});
+$('setupBack').onclick=()=>{token=null;username=null;TOKEN_KEYS.forEach(del);USER_KEYS.forEach(del);showLogin(false);};
+$('authExit').onclick=()=>{location.href=LOBBY;};
 async function loadState(){
  updateAutoBtn();
- if(!token){showMenu();toast('로그인하면 RPG3 캐릭터를 불러와요.');return;}
+ if(!token){showLogin();return;}
  const{ok,status,data}=await api('/api/rpg3/hero/state');
- if(status===401){toast('로그인이 만료됐어요. 다시 로그인해 주세요.');showMenu();return;}
+ if(status===401){token=null;TOKEN_KEYS.forEach(del);showLogin();authError('로그인이 만료됐어요. 다시 로그인해 주세요.');return;}
  if(!ok){toast(data.error||'서버 연결 실패');return;}
  characters=data.characters||[];collectionWeapons=data.collectionWeapons||[];
  if(data.isVip===true)isVip=true;
@@ -471,25 +719,50 @@ async function loadState(){
  if(data.online)toast('RPG3 접속 중에는 골드가 반영되지 않아요.');
  showCharSelect();
 }
+let pickedSlot=null;
+const JOB_IMG={fighter:'job_fighter',fire:'job_fire',ice:'job_ice',bolt:'job_bolt',healer:'job_healer',dark:'job_dark'};
+const jobImg=c=>'https://rpg3.pages.dev/models/rpg3-heroes/ui/'+(JOB_IMG[c.jobId]||'job_fighter')+'.jpg';
 function showCharSelect(){
- const row=$('charRow');row.innerHTML='';
- $('charEmpty').style.display=characters.length?'none':'block';
- characters.slice(0,2).forEach(c=>{
-  const d=document.createElement('div');d.className='charCard';
-  d.style.background=`linear-gradient(180deg,${JOB_COLOR[c.jobId]||'#334155'}55,rgba(15,23,42,.92))`;
-  d.innerHTML='<div class="job"></div><div class="nm"></div><div class="lv"></div><div class="g"></div>';
-  d.querySelector('.job').textContent=JOBS[c.jobId]||c.jobId;
-  d.querySelector('.job').style.color=JOB_COLOR[c.jobId]||'#e2e8f0';
-  d.querySelector('.nm').textContent=c.name;
-  d.querySelector('.lv').textContent='Lv.'+c.lv+(c.pets&&c.pets.length?' · 펫 '+c.pets.length:'');
-  d.querySelector('.g').textContent='🪙 '+fmt(c.gold)+' G';
-  d.onclick=()=>selectChar(c);row.appendChild(d);});
- $('charOverlay').classList.add('open');
+ $('loginWin').classList.add('hidden');
+ const list=$('slotList');list.innerHTML='';
+ const chars=characters.slice(0,2);
+ if(pickedSlot==null||!chars.some(c=>c.slot===pickedSlot))
+  pickedSlot=chars.length?chars[0].slot:null;
+ for(let i=0;i<2;i++){
+  const c=chars[i],b=document.createElement('button');b.type='button';b.className='slotBtn';
+  if(c){
+   b.classList.toggle('on',c.slot===pickedSlot);
+   const img=document.createElement('img');img.src=jobImg(c);img.alt='';b.appendChild(img);
+   const tx=document.createElement('span');tx.className='slotText';
+   tx.innerHTML='<span class="slotNo">SLOT '+(i+1)+'</span><span class="slotName"></span><span class="slotMeta"></span>';
+   tx.querySelector('.slotName').textContent=c.name;
+   tx.querySelector('.slotMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+' · '+fmt(c.gold)+' G';
+   b.appendChild(tx);
+   b.onclick=()=>{pickedSlot=c.slot;showCharSelect();};
+  }else{
+   b.innerHTML='<span class="slotEmptyIco">+</span><span class="slotText"><span class="slotNo">SLOT '+(i+1)+'</span>'+
+    '<span class="slotName">빈 슬롯</span><span class="slotMeta">RPG3에서 캐릭터를 만들어 주세요</span></span>';
+   b.onclick=()=>toast('RPG3에서 캐릭터를 먼저 만들어 주세요.');
+  }
+  list.appendChild(b);
+ }
+ const c=chars.find(x=>x.slot===pickedSlot);
+ $('createPreview').src=c?jobImg(c):'https://rpg3.pages.dev/models/rpg3-heroes/ui/keyart.jpg';
+ $('slotInfo').innerHTML=c?'<div class="siName"></div><div class="siMeta"></div>':
+  '<div class="siName">캐릭터가 없어요</div><div class="siMeta">먼저 RPG3에서 캐릭터를 만들어 주세요</div>';
+ if(c){$('slotInfo').querySelector('.siName').textContent=c.name;
+  $('slotInfo').querySelector('.siMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+
+   (c.pets&&c.pets.length?' · 펫 '+c.pets.length:'')+' · '+fmt(c.gold)+' G';}
+ $('createStart').disabled=!c;
+ $('createWin').classList.remove('hidden');
 }
+$('createStart').onclick=()=>{
+ const c=characters.slice(0,2).find(x=>x.slot===pickedSlot);
+ if(c)selectChar(c);};
 function selectChar(c){
  sel=c;gold=c.gold;pending=0;pendingAuto=0;autoOn=false;updateAutoBtn();updateGold();
  $('who').textContent=c.name+' · '+(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+(isVip?' 👑':'');
- $('charOverlay').classList.remove('open');
+ $('createWin').classList.add('hidden');
  placeHero();placePets();placeMonsters();bgm(bgmOn);
 }
 function updateGold(){$('gold').textContent='🪙 '+fmt(gold)+' G';}
@@ -559,8 +832,8 @@ $('closeMenuBtn').onclick=()=>$('menuOverlay').classList.remove('open');
 $('loginBtn').onclick=async()=>{
  if(token){await syncGold();token=null;username=null;sel=null;autoOn=false;updateAutoBtn();
   TOKEN_KEYS.forEach(del);USER_KEYS.forEach(del);
-  $('menuOverlay').classList.remove('open');toast('로그아웃했어요.');}
- else location.href=LOBBY+'?auth=login&returnTo='+encodeURIComponent(location.href);};
+  $('menuOverlay').classList.remove('open');toast('로그아웃했어요.');showLogin();}
+ else{$('menuOverlay').classList.remove('open');showLogin();}};
 $('changeCharBtn').onclick=()=>{$('menuOverlay').classList.remove('open');
  if(characters.length)showCharSelect();else loadState();};
 $('sfxBtn').onclick=()=>{sfxOn=!sfxOn;set('hero_sfx',sfxOn?'1':'0');showMenu();};
