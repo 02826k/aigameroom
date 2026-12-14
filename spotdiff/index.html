@@ -45,10 +45,6 @@ button{font-family:inherit;cursor:pointer;border:0}
 .card .row b{color:#ffcf3f}
 .btn{display:block;width:100%;height:52px;border-radius:16px;font-size:18px;font-weight:900;margin-top:12px;color:#2a1f3d;background:linear-gradient(180deg,#ffe07a,#ffb72e);box-shadow:0 4px 0 #c98410}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c98410}
-label.btn{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-label.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
-#photoMsg{display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#ffd6dc;background:rgba(255,60,90,.15);border:1px solid rgba(255,90,110,.4);border-radius:12px;padding:8px 10px}
-#photoMsg.show{display:block}
 .btn.sub{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
 #title{background:none;backdrop-filter:none}
 #titleBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(2px) brightness(.45)}
@@ -80,8 +76,6 @@ label.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;curso
     <div class="logo"><span>🔍</span>틀린그림찾기</div>
     <div class="sub2">두 그림에서 다른 곳 5군데를 찾아라!</div>
     <button class="btn" id="startBtn">▶ 시작하기</button>
-    <label class="btn sub" id="photoBtn">📷 내 사진으로 하기<input type="file" id="fileIn" accept="image/*"></label>
-    <div id="photoMsg"></div>
     <div class="best" id="bestTxt"></div>
   </div>
 </div>
@@ -89,11 +83,6 @@ label.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;curso
 
 <script>
 'use strict';
-/* ================= 설정 =================
-   PHOTO_SCENES 에 이미지 경로를 넣으면 3스테이지마다 그 사진으로 스테이지가 나와요.
-   (힉스필드 등에서 만든 그림을 images 폴더에 넣고 경로만 적으면 됨)
-   예: const PHOTO_SCENES=['images/room1.jpg','images/park1.jpg'];            */
-const PHOTO_SCENES=[];
 const SW=800,SH=600,RES=1.5,DIFFS=5,PI=Math.PI;
 
 /* ================= 유틸 ================= */
@@ -340,36 +329,6 @@ function newCanvas(w,h){const cv=document.createElement('canvas');cv.width=w;cv.
 function renderScene(sc){const cv=newCanvas(SW*RES,SH*RES),c=cv.getContext('2d');c.scale(RES,RES);c.lineJoin='round';BG[sc.theme](c,sc.bg);
   for(const o of sc.objs.filter(o=>!o.hidden).sort((a,b)=>a.z-b.z||a.y-b.y))drawObj(c,o);return cv}
 
-/* ================= 사진 스테이지 (사진에서 자동으로 다른 곳 만들기) ================= */
-function hueRotate(d,a){const c=Math.cos(a),s=Math.sin(a);
-  const m=[.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928,.213-c*.213+s*.143,.715+c*.285+s*.140,.072-c*.072-s*.283,.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072];
-  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];d[i]=r*m[0]+g*m[1]+b*m[2];d[i+1]=r*m[3]+g*m[4]+b*m[5];d[i+2]=r*m[6]+g*m[7]+b*m[8]}}
-function makePatch(base,x,y,r,kind){const P=Math.round(2*r*RES),sx=Math.round((x-r)*RES),sy=Math.round((y-r)*RES);
-  const pc=newCanvas(P,P),c=pc.getContext('2d',{willReadFrequently:true});
-  if(kind==='flip'){c.translate(P,0);c.scale(-1,1);c.drawImage(base,sx,sy,P,P,0,0,P,P);c.setTransform(1,0,0,1,0,0)}
-  else if(kind==='clone'){const ox=rnd(r,SW-r),oy=rnd(r,SH-r);if(Math.hypot(ox-x,oy-y)<r*3)return null;c.drawImage(base,Math.round((ox-r)*RES),Math.round((oy-r)*RES),P,P,0,0,P,P)}
-  else{c.drawImage(base,sx,sy,P,P,0,0,P,P);const id=c.getImageData(0,0,P,P),d=id.data;
-    if(kind==='hue')hueRotate(d,rnd(1,2.3)*(R()<.5?-1:1));
-    else{const f=kind==='bright'?1.6:.5;for(let i=0;i<d.length;i+=4){d[i]*=f;d[i+1]*=f;d[i+2]*=f}}
-    c.putImageData(id,0,0)}
-  const od=base.getContext('2d',{willReadFrequently:true}).getImageData(sx,sy,P,P).data,nd=c.getImageData(0,0,P,P).data;
-  let sum=0,cnt=0;const h=P/2,lim=(h*.7)**2;
-  for(let yy=0;yy<P;yy+=3)for(let xx=0;xx<P;xx+=3){if((xx-h)**2+(yy-h)**2>lim)continue;const i=(yy*P+xx)*4;sum+=Math.abs(od[i]-nd[i])+Math.abs(od[i+1]-nd[i+1])+Math.abs(od[i+2]-nd[i+2]);cnt++}
-  if(!cnt||sum/cnt<50)return null;
-  c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(h,h,P*.28,h,h,h);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,P,P);
-  return{pc,sx,sy}}
-function photoStage(img,seed){R=mulberry32(seed);
-  const base=newCanvas(SW*RES,SH*RES),bc=base.getContext('2d',{willReadFrequently:true});
-  const k=Math.max(base.width/img.width,base.height/img.height),w=img.width*k,h=img.height*k;bc.drawImage(img,(base.width-w)/2,(base.height-h)/2,w,h);
-  const cA=newCanvas(base.width,base.height),cB=newCanvas(base.width,base.height);cA.getContext('2d').drawImage(base,0,0);cB.getContext('2d').drawImage(base,0,0);
-  const diffs=[];let guard=0;
-  while(diffs.length<DIFFS&&guard++<400){const r=rnd(34,50),x=rnd(r+12,SW-r-12),y=rnd(r+12,SH-r-12);
-    if(!diffs.every(d=>Math.hypot(d.x-x,d.y-y)>d.r+r+24))continue;
-    const p=makePatch(base,x,y,r,pick(['hue','hue','flip','clone','bright','dark']));if(!p)continue;
-    (R()<.5?cA:cB).getContext('2d').drawImage(p.pc,p.sx,p.sy);diffs.push({x,y,r:r+6})}
-  return{cA,cB,diffs,name:'사진'}}
-const imgCache={};
-function loadImg(src){if(imgCache[src])return Promise.resolve(imgCache[src]);return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{imgCache[src]=im;ok(im)};im.onerror=no;im.src=src})}
 
 /* ================= 소리 ================= */
 let AC=null,soundOn=localStorage.getItem('spotdiff_snd')!=='0';
@@ -387,7 +346,7 @@ const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 /* ================= 게임 ================= */
 const $=id=>document.getElementById(id);
 const cvA=$('cvA'),cvB=$('cvB'),board=$('board');
-const G={running:false,stage:1,score:0,hints:3,time:0,limit:60,diffs:[],found:0,combo:0,cA:null,cB:null,fx:[],hint:null,reveal:false,mode:'draw',photo:null,order:[],lastWrong:0,lastTick:0,u:1};
+const G={running:false,stage:1,score:0,hints:3,time:0,limit:60,diffs:[],found:0,combo:0,cA:null,cB:null,fx:[],hint:null,reveal:false,order:[],lastWrong:0,lastTick:0,u:1};
 let best=+localStorage.getItem('spotdiff_best')||0;
 
 function layout(){const bw=board.clientWidth,bh=board.clientHeight,gap=8,dpr=Math.min(3,window.devicePixelRatio||1);
@@ -402,17 +361,16 @@ function updateHud(){$('stg').textContent='STAGE '+G.stage;$('score').textConten
   const p=Math.max(0,G.time/G.limit);$('tfill').style.width=(p*100)+'%';$('tfill').classList.toggle('low',G.running&&G.time<=10)}
 function toast(html,ms){const t=$('toast');t.innerHTML=html;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||1100)}
 
-async function nextStage(){
-  const seed=(Date.now()^(G.stage*7919))>>>0;let st;
-  if(G.mode==='photo')st=photoStage(G.photo,seed);
-  else if(PHOTO_SCENES.length&&G.stage%3===0){try{st=photoStage(await loadImg(PHOTO_SCENES[(G.stage/3-1)%PHOTO_SCENES.length]),seed)}catch(e){st=null}}
-  if(!st){if(!G.order.length)G.order=shuffle(THEME_KEYS.slice());st=makeStage(G.order.shift(),G.stage,seed)}
-  Object.assign(G,{cA:st.cA,cB:st.cB,diffs:st.diffs,found:0,combo:0,fx:[],hint:null,reveal:false,limit:Math.max(45,90-(G.stage-1)*4)+(st.name==='사진'?10:0)});
+function nextStage(){
+  const seed=(Date.now()^(G.stage*7919))>>>0;
+  if(!G.order.length)G.order=shuffle(THEME_KEYS.slice());
+  const st=makeStage(G.order.shift(),G.stage,seed);
+  Object.assign(G,{cA:st.cA,cB:st.cB,diffs:st.diffs,found:0,combo:0,fx:[],hint:null,reveal:false,limit:Math.max(45,90-(G.stage-1)*4)});
   G.time=G.limit;updateDots();updateHud();
   toast('STAGE '+G.stage+'<small>'+st.name+'</small>',1000);setTimeout(()=>{G.running=true;G.lastTick=0},700)}
 
-function startGame(mode){$('title').classList.remove('show');$('modal').classList.remove('show');
-  Object.assign(G,{mode,stage:1,score:0,hints:3,order:[],running:false});layout();nextStage()}
+function startGame(){$('title').classList.remove('show');$('modal').classList.remove('show');
+  Object.assign(G,{stage:1,score:0,hints:3,order:[],running:false});layout();nextStage()}
 
 function stageClear(){G.running=false;const bonus=Math.ceil(G.time)*10;G.score+=bonus;snd('clear');
   const giveHint=G.stage%3===0;if(giveHint)G.hints++;
@@ -430,7 +388,7 @@ function gameOver(){G.running=false;G.reveal=true;snd('over');vib(200);
     <div class="row"><span>최고 기록</span><b>${best.toLocaleString()}</b></div>
     <div class="big">${nb?'🏆 ':''}${G.score.toLocaleString()}</div>
     <button class="btn" id="againBtn">다시 하기</button><button class="btn sub" id="menuBtn">처음으로</button>`);
-    $('againBtn').onclick=()=>startGame(G.mode);$('menuBtn').onclick=showTitle},1800)}
+    $('againBtn').onclick=()=>startGame();$('menuBtn').onclick=showTitle},1800)}
 
 function modal(html){$('modalCard').innerHTML=html;$('modal').classList.add('show')}
 
@@ -450,14 +408,7 @@ $('hintBtn').onclick=()=>{if(!G.running||!G.hints||(G.hint&&performance.now()<G.
   G.hints--;G.hint={d:left[Math.floor(Math.random()*left.length)],until:performance.now()+2000};snd('hint')};
 $('sndBtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('spotdiff_snd',soundOn?'1':'0');$('sndBtn').textContent=soundOn?'🔊':'🔇'};
 $('sndBtn').textContent=soundOn?'🔊':'🔇';
-$('startBtn').onclick=()=>{snd('hint');startGame('draw')};
-// 사진 선택 창이 실제로 열렸는지 확인 (앱 WebView가 막는 경우 안내)
-$('fileIn').addEventListener('click',()=>{$('photoMsg').classList.remove('show');let opened=false;
-  const mark=()=>{opened=true};window.addEventListener('blur',mark,{once:true});document.addEventListener('visibilitychange',mark,{once:true});
-  setTimeout(()=>{window.removeEventListener('blur',mark);document.removeEventListener('visibilitychange',mark);
-    if(!opened&&!G.running){$('photoMsg').innerHTML='📵 이 앱에서는 사진 선택 창이 열리지 않아요.<br>크롬 등 인터넷 브라우저에서 AI게임장에 들어오면 이용할 수 있어요.';$('photoMsg').classList.add('show')}},1500)});
-$('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const im=new Image();
-  im.onload=()=>{G.photo=im;startGame('photo')};im.onerror=()=>alert('이미지를 열 수 없어요');im.src=url;e.target.value=''};
+$('startBtn').onclick=()=>{snd('hint');startGame()};
 
 const easeOutBack=p=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2)};
 function draw(t){const u=G.u;
