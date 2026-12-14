@@ -122,6 +122,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
  background:linear-gradient(180deg,#ffe27a,#f2b01e 60%,#d98e0c);box-shadow:0 8px 20px rgba(8,16,40,.5),inset 0 1px 0 rgba(255,255,255,.6);
  font-size:17px;font-weight:900;letter-spacing:.2em;cursor:pointer}
 #createStart{margin-top:10px;font-size:18px}
+#deleteCharBtn{width:100%;margin-top:9px;min-height:42px;border:1.6px solid rgba(255,150,160,.85);border-radius:6px;
+ background:rgba(120,25,40,.55);color:#ffd7dc;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit}
+#deleteCharBtn:disabled{opacity:.55;cursor:default}
+#deleteBox{margin-top:9px;padding:11px;border:1.6px solid rgba(255,150,160,.85);border-radius:6px;background:rgba(80,18,30,.72);text-align:left}
+#deleteBox .delWarn{color:#ffd7dc;font-size:13px;font-weight:800;line-height:1.55;margin:0 0 9px}
+#deleteBox .delRow{display:flex;gap:7px}
+#deleteInput{flex:1;min-width:0;border:1.6px solid #ff96a0;border-radius:5px;background:#fff5f6;color:#5b1220;
+ font-family:inherit;font-size:15px;font-weight:800;padding:0 12px;min-height:44px;outline:none}
+#deleteConfirm{flex:none;border:1.6px solid #fff;border-radius:5px;background:linear-gradient(180deg,#ff7a86,#d92c3e);
+ color:#fff;font-weight:900;font-size:14px;padding:0 16px;min-height:44px;cursor:pointer;font-family:inherit}
+#deleteConfirm:disabled{opacity:.5;cursor:default}
+#deleteCancel{flex:none;border:1.6px solid rgba(200,215,245,.8);border-radius:5px;background:rgba(30,50,90,.9);
+ color:#fff;font-weight:900;font-size:14px;padding:0 14px;min-height:44px;cursor:pointer;font-family:inherit}
 #authSubmit:disabled,#setupSubmit:disabled,#createStart:disabled{opacity:.55;cursor:default}
 .authGhost{width:100%;margin-top:9px;background:none;border:0;color:#cfe0ff;font-weight:800;font-size:13px;min-height:34px;cursor:pointer}
 #authExit{border:1.4px solid rgba(255,170,180,.65);border-radius:5px;color:#ffb3c0}
@@ -230,6 +243,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
         <div id="slotInfo"></div>
         <div id="jobGrid" class="hidden"></div>
         <div id="createError" class="authError hidden"></div><button id="createStart">게임접속</button>
+        <button type="button" id="deleteCharBtn" class="hidden">2번 슬롯 캐릭터 삭제</button>
+        <div id="deleteBox" class="hidden">
+          <p class="delWarn" id="deleteWarn">2번 슬롯 캐릭터를 삭제해요. 되돌릴 수 없어요.<br>확인하려면 아래에 <b>삭제</b>라고 입력하세요.</p>
+          <div class="delRow">
+            <input id="deleteInput" type="text" maxlength="10" autocomplete="off" placeholder="삭제">
+            <button type="button" id="deleteConfirm" disabled>삭제하기</button>
+            <button type="button" id="deleteCancel">취소</button>
+          </div>
+        </div>
       </div>
       <div id="slotListWrap">
         <h2>캐릭터 슬롯</h2>
@@ -906,7 +928,7 @@ async function loadState(){
  if(data.online)toast('RPG3 접속 중에는 골드가 반영되지 않아요.');
  showCharSelect();
 }
-let pickedSlot=null,creatingSlot=null,createBusy=false;
+let pickedSlot=null,creatingSlot=null,createBusy=false,deleteBusy=false,deleteOpen=false;
 const createSel={jobId:'fighter'};
 const JOB_IMG={fighter:'job_fighter',fire:'job_fire',ice:'job_ice',bolt:'job_bolt',healer:'job_healer',dark:'job_dark'};
 const jobImg=c=>'https://rpg3.pages.dev/models/rpg3-heroes/ui/'+(JOB_IMG[c.jobId]||'job_fighter')+'.jpg';
@@ -936,12 +958,12 @@ function showCharSelect(){
    tx.querySelector('.slotName').textContent=c.name;
    tx.querySelector('.slotMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+' · '+fmt(c.gold)+' G';
    b.appendChild(tx);
-   b.onclick=()=>{pickedSlot=i;creatingSlot=null;showCharSelect();};
+   b.onclick=()=>{pickedSlot=i;creatingSlot=null;deleteOpen=false;$('deleteInput').value='';showCharSelect();};
   }else{
    b.classList.toggle('on',creatingSlot===i);
    b.innerHTML='<span class="slotEmptyIco">+</span><span class="slotText"><span class="slotNo">SLOT '+(i+1)+'</span>'+
     '<span class="slotName">새 캐릭터</span><span class="slotMeta">빈 슬롯 · 눌러서 생성</span></span>';
-   b.onclick=()=>{creatingSlot=i;pickedSlot=null;showCharSelect();};
+   b.onclick=()=>{creatingSlot=i;pickedSlot=null;deleteOpen=false;$('deleteInput').value='';showCharSelect();};
   }
   list.appendChild(b);
  }
@@ -965,8 +987,49 @@ function showCharSelect(){
   $('createStart').textContent='게임접속';
   $('createStart').disabled=!c;
  }
+ // 삭제는 2번 슬롯(index 1) 캐릭터를 골랐을 때만 표시 (1번 슬롯은 삭제 불가)
+ const canDelete=!creating&&pickedSlot===1&&!!bySlot[1];
+ if(!canDelete)deleteOpen=false;
+ $('deleteCharBtn').classList.toggle('hidden',!canDelete||deleteOpen);
+ $('deleteCharBtn').disabled=deleteBusy;
+ $('deleteBox').classList.toggle('hidden',!canDelete||!deleteOpen);
+ $('deleteConfirm').disabled=deleteBusy||$('deleteInput').value.trim()!=='삭제';
+ $('deleteConfirm').textContent=deleteBusy?'삭제 중…':'삭제하기';
+ $('createStart').disabled=$('createStart').disabled||deleteBusy;
  $('createWin').classList.remove('hidden');
 }
+$('deleteCharBtn').onclick=()=>{deleteOpen=true;$('deleteInput').value='';
+ $('createError').classList.add('hidden');showCharSelect();$('deleteInput').focus();};
+$('deleteCancel').onclick=()=>{deleteOpen=false;$('deleteInput').value='';showCharSelect();};
+$('deleteInput').addEventListener('input',()=>{
+ $('deleteConfirm').disabled=deleteBusy||$('deleteInput').value.trim()!=='삭제';});
+$('deleteInput').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!$('deleteConfirm').disabled)$('deleteConfirm').click();});
+$('deleteConfirm').onclick=async()=>{
+ if(deleteBusy||pickedSlot!==1||$('deleteInput').value.trim()!=='삭제')return;
+ deleteBusy=true;showCharSelect();
+ try{
+  $('createError').classList.add('hidden');
+  const{ok,status,data}=await api('/api/rpg3/hero/delete',{method:'POST',
+   body:JSON.stringify({slot:1,confirm:'삭제'})});
+  deleteBusy=false;
+  if(!ok){
+   const msg=status===404?'서버에 캐릭터 삭제 기능이 아직 없어요. 서버 파일(routes/rpg3.js) 교체 후 재시작이 필요해요. (404)'
+    :status===401?'로그인이 만료됐어요. 다시 로그인해 주세요. (401)'
+    :(data.error||'캐릭터 삭제에 실패했어요.')+' ('+status+')';
+   const ce=$('createError');ce.textContent=msg;ce.classList.remove('hidden');
+   toast(msg);showCharSelect();return;}
+  characters=data.characters||characters.filter(c=>c.slot!==1);
+  collectionWeapons=data.collectionWeapons||collectionWeapons;
+  if(sel&&sel.slot===1){sel=null;pending=0;pendingAuto=0;autoOn=false;updateAutoBtn();}
+  deleteOpen=false;$('deleteInput').value='';
+  pickedSlot=characters.some(c=>c.slot===0)?0:null;creatingSlot=null;
+  toast('2번 슬롯 캐릭터를 삭제했어요.');
+  showCharSelect();
+ }catch(e){deleteBusy=false;const ce=$('createError');
+  ce.textContent='서버 연결에 실패했어요. 네트워크를 확인해 주세요.';ce.classList.remove('hidden');
+  toast('서버 연결에 실패했어요.');showCharSelect();}
+};
 $('createStart').onclick=async()=>{
  if(creatingSlot!=null){
   if(createBusy)return;
