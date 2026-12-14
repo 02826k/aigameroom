@@ -45,6 +45,10 @@ button{font-family:inherit;cursor:pointer;border:0}
 .card .row b{color:#ffcf3f}
 .btn{display:block;width:100%;height:52px;border-radius:16px;font-size:18px;font-weight:900;margin-top:12px;color:#2a1f3d;background:linear-gradient(180deg,#ffe07a,#ffb72e);box-shadow:0 4px 0 #c98410}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c98410}
+label.btn{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+label.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+#photoMsg{display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#ffd6dc;background:rgba(255,60,90,.15);border:1px solid rgba(255,90,110,.4);border-radius:12px;padding:8px 10px}
+#photoMsg.show{display:block}
 .btn.sub{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
 #title{background:none;backdrop-filter:none}
 #titleBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(2px) brightness(.45)}
@@ -76,12 +80,12 @@ button{font-family:inherit;cursor:pointer;border:0}
     <div class="logo"><span>🔍</span>틀린그림찾기</div>
     <div class="sub2">두 그림에서 다른 곳 5군데를 찾아라!</div>
     <button class="btn" id="startBtn">▶ 시작하기</button>
-    <button class="btn sub" id="photoBtn">📷 내 사진으로 하기</button>
+    <label class="btn sub" id="photoBtn">📷 내 사진으로 하기<input type="file" id="fileIn" accept="image/*"></label>
+    <div id="photoMsg"></div>
     <div class="best" id="bestTxt"></div>
   </div>
 </div>
 <div id="modal" class="ov"><div class="card" id="modalCard"></div></div>
-<input type="file" id="fileIn" accept="image/*" hidden>
 
 <script>
 'use strict';
@@ -447,7 +451,11 @@ $('hintBtn').onclick=()=>{if(!G.running||!G.hints||(G.hint&&performance.now()<G.
 $('sndBtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('spotdiff_snd',soundOn?'1':'0');$('sndBtn').textContent=soundOn?'🔊':'🔇'};
 $('sndBtn').textContent=soundOn?'🔊':'🔇';
 $('startBtn').onclick=()=>{snd('hint');startGame('draw')};
-$('photoBtn').onclick=()=>$('fileIn').click();
+// 사진 선택 창이 실제로 열렸는지 확인 (앱 WebView가 막는 경우 안내)
+$('fileIn').addEventListener('click',()=>{$('photoMsg').classList.remove('show');let opened=false;
+  const mark=()=>{opened=true};window.addEventListener('blur',mark,{once:true});document.addEventListener('visibilitychange',mark,{once:true});
+  setTimeout(()=>{window.removeEventListener('blur',mark);document.removeEventListener('visibilitychange',mark);
+    if(!opened&&!G.running){$('photoMsg').innerHTML='📵 이 앱에서는 사진 선택 창이 열리지 않아요.<br>크롬 등 인터넷 브라우저에서 AI게임장에 들어오면 이용할 수 있어요.';$('photoMsg').classList.add('show')}},1500)});
 $('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const im=new Image();
   im.onload=()=>{G.photo=im;startGame('photo')};im.onerror=()=>alert('이미지를 열 수 없어요');im.src=url;e.target.value=''};
 
