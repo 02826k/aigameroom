@@ -70,7 +70,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
 .float{position:fixed;z-index:8;pointer-events:none;color:#fde047;font-weight:900;font-size:21px;
  text-shadow:0 2px 8px rgba(0,0,0,.75);animation:up .8s ease-out forwards}
 @keyframes up{to{transform:translateY(-66px);opacity:0}}
-#toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:30;
+#toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:200;
  background:rgba(2,6,23,.92);border:1px solid rgba(251,191,36,.55);color:#fde68a;
  border-radius:999px;padding:10px 19px;font-weight:900;display:none;max-width:92vw;text-align:center}
 #joy{position:fixed;left:18px;bottom:82px;width:112px;height:112px;border-radius:50%;z-index:6;
@@ -227,7 +227,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
         <img id="createPreview" alt="">
         <div id="slotInfo"></div>
         <div id="jobGrid" class="hidden"></div>
-        <button id="createStart">게임접속</button>
+        <div id="createError" class="authError hidden"></div><button id="createStart">게임접속</button>
       </div>
       <div id="slotListWrap">
         <h2>캐릭터 슬롯</h2>
@@ -1022,17 +1022,25 @@ $('createStart').onclick=async()=>{
   if(createBusy)return;
   createBusy=true;showCharSelect();
   try{
-   const{ok,data}=await api('/api/rpg3/hero/create',{method:'POST',
+   $('createError').classList.add('hidden');
+   const{ok,status,data}=await api('/api/rpg3/hero/create',{method:'POST',
     body:JSON.stringify({slot:creatingSlot,jobId:createSel.jobId,
      name:nickname||undefined})});
-   if(!ok){toast(data.error||'캐릭터 생성에 실패했어요.');createBusy=false;loadState();return;}
+   if(!ok){createBusy=false;
+    const msg=status===404?'서버에 캐릭터 생성 기능이 아직 없어요. 서버 파일(routes/rpg3.js) 교체 후 재시작이 필요해요. (404)'
+     :status===401?'로그인이 만료됐어요. 다시 로그인해 주세요. (401)'
+     :(data.error||'캐릭터 생성에 실패했어요.')+' ('+status+')';
+    const ce=$('createError');ce.textContent=msg;ce.classList.remove('hidden');
+    toast(msg);showCharSelect();return;}
    characters=data.characters||characters;
    collectionWeapons=data.collectionWeapons||collectionWeapons;
    const c=data.character||characters.find(x=>x.slot===creatingSlot);
    creatingSlot=null;createBusy=false;
    toast('캐릭터를 만들었어요. RPG3에서도 이 캐릭터로 플레이할 수 있어요.');
    if(c){pickedSlot=c.slot;selectChar(c);}else showCharSelect();
-  }catch(e){toast('서버 연결에 실패했어요.');createBusy=false;showCharSelect();}
+  }catch(e){createBusy=false;const ce=$('createError');
+   ce.textContent='서버 연결에 실패했어요. 네트워크를 확인해 주세요.';ce.classList.remove('hidden');
+   toast('서버 연결에 실패했어요.');showCharSelect();}
   return;
  }
  const c=characters.find(x=>x.slot===pickedSlot);
