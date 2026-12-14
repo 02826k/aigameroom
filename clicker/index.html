@@ -131,6 +131,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
 #slotInfo{min-height:52px;margin:2px 0 4px;line-height:1.55}
 #slotInfo .siName{font-size:20px;font-weight:900;color:#fff;font-family:"Noto Serif KR",serif}
 #slotInfo .siMeta{font-size:13px;font-weight:800;color:#bcd0f2}
+.createRow{display:flex;gap:7px;justify-content:center;margin:8px 0}
+.createRow button,.jobBtn{border:1.6px solid rgba(160,190,240,.7);border-radius:5px;background:rgba(30,50,90,.85);
+ color:#fff;font-weight:900;font-size:14px;padding:0 16px;min-height:40px;cursor:pointer;font-family:inherit}
+.createRow button.on,.jobBtn.on{background:linear-gradient(180deg,#ffe27a,#f2b01e);border-color:#fff;color:#3a2a04}
+#jobGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.jobBtn{min-height:46px;font-size:15px;padding:0 4px}
 #slotListWrap{flex:none;width:248px;display:flex;flex-direction:column;gap:7px}
 #slotListWrap h2{margin:2px 0 1px;font-size:15px;font-weight:900;letter-spacing:.2em;color:#ffd85a}
 #slotList{display:flex;flex-direction:column;gap:7px;flex:1}
@@ -221,6 +227,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
       <div id="createMain">
         <img id="createPreview" alt="">
         <div id="slotInfo"></div>
+        <div class="createRow hidden" id="genderRow">
+          <button type="button" data-gender="male">남</button>
+          <button type="button" data-gender="female">여</button>
+        </div>
+        <div id="jobGrid" class="hidden"></div>
+        <div class="createRow hidden" id="createRandomRow">
+          <button type="button" id="createRandom">랜덤</button>
+        </div>
         <button id="createStart">게임접속</button>
       </div>
       <div id="slotListWrap">
@@ -253,6 +267,7 @@ const del=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let token=TOKEN_KEYS.map(get).find(Boolean)||null;
 let username=USER_KEYS.map(get).find(Boolean)||null;
 let isVip=get('hero_clicker_is_vip')==='true';
+let nickname=get('aigameroom_nickname')||get('hero_clicker_nickname')||null;
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 let toastT=null;
@@ -496,7 +511,7 @@ function spawnCoin(pos,value){
  mesh.rotation.x=Math.PI/2.4;
  mesh.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.7,.55+Math.random()*.4,(Math.random()-.5)*.7));
  scene.add(mesh);
- coins.push({mesh,value:value||0,state:'fall',t:0,claim:null,born:Date.now()});
+ coins.push({mesh,value:value||0,state:'fall',t:0,stateT:0,claim:null,born:Date.now()});
 }
 function burstSparkle(pos,color,n){
  const geo=new THREE.BufferGeometry();
@@ -617,7 +632,11 @@ function attack(auto,x,y){
    Math.sin(hero.obj.rotation.y)*.14,0,Math.cos(hero.obj.rotation.y)*.14));
   clampArena(hero.obj.position);heroPos.copy(hero.obj.position);
  }
- if(mon&&dist<3.4){
+ if(mon&&dist<3.4)damageMonster(mon,x,y);
+ floatText('+1 G',x,y);
+}
+function damageMonster(mon,x,y){
+  if(!mon||mon.deadT>0)return;
   mon.hp-=1;mon.hitT=1;playAnim(mon,['hit'],true);
   if(Math.random()<.35)spawnCoin(mon.obj.position,0); // 펫이 주울 골드 연출
   const dir=mon.obj.position.clone().sub(heroPos).setY(0).normalize();
@@ -632,8 +651,16 @@ function attack(auto,x,y){
    const slot=mon.slot;
    setTimeout(()=>{scene.remove(mon.obj);
     if(mons[slot]===mon)mons[slot]=null;spawnMonster(slot);},1100);}
- }
- floatText('+1 G',x,y);
+}
+let counterT=0;
+function counterAttack(mon){ // 몬스터에게 맞으면 자동 반격 (골드/콤보는 클릭·자동공격만)
+ const now=performance.now();
+ if(!sel||!hero||!mon||mon.deadT>0||now-counterT<350)return;
+ counterT=now;
+ faceToward(hero,mon.obj.position.x,mon.obj.position.z);
+ playAnim(hero,['attack','special'],true);
+ beep(520,.07);
+ damageMonster(mon,innerWidth/2,innerHeight*.42);
 }
 function updateAutoBtn(){
  const b=$('autoBtn');
@@ -714,7 +741,7 @@ const clock=new THREE.Clock();let flashT=0;
     playAnim(m,['attack','special'],true);
     const dir=heroPos.clone().sub(p).setY(0).normalize();
     p.add(dir.multiplyScalar(.35));clampArena(p);
-    flashT=1;beep(180,.12);}
+    flashT=1;beep(180,.12);counterAttack(m);}
    else if(!m.cur)playAnim(m,['idle']);
   }
   const s=(m.baseScale||1)*(1+Math.sin(m.hitT*Math.PI)*.12);
@@ -728,11 +755,16 @@ const clock=new THREE.Clock();let flashT=0;
    if(c.mesh.position.y<=.23)c.state='idle';
   }else if(c.state==='idle'){
    c.mesh.position.y=.22+Math.sin(t*6+i)*.05;
-   if(!petObjs.length&&Date.now()-c.born>900)c.state='toHero'; // 펫 없으면 자동 회수
+   if(c.claim&&!petObjs.includes(c.claim))c.claim=null;
+   if((!petObjs.length&&Date.now()-c.born>900)||Date.now()-c.born>6000){c.state='toHero';c.stateT=0;c.claim=null;} // 펫 없거나 오래되면 자동 회수
   }else if(c.state==='toHero'){
+   c.stateT=(c.stateT||0)+dt;
    const dest=heroPos.clone();dest.y=1.15;
-   c.mesh.position.lerp(dest,Math.min(1,dt*7));
-   if(c.mesh.position.distanceTo(dest)<.32){
+   // 이동 중인 캐릭터보다 빠르게 추적하고, 일정 시간 뒤에는 반드시 도착 처리(코인 잔류 방지)
+   const toDest=dest.clone().sub(c.mesh.position),dist=toDest.length();
+   const step=Math.min(dist,dt*(7+c.stateT*22));
+   if(dist>0)c.mesh.position.add(toDest.multiplyScalar(step/dist));
+   if(dist<.38||c.stateT>1.1){
     burstSparkle(heroPos,0xffd54f,10);
     if(c.value>0){addGold(c.value,false);
      floatText('🐾 +'+c.value+' G',innerWidth/2,innerHeight*.42,'combo');}
@@ -766,7 +798,7 @@ const clock=new THREE.Clock();let flashT=0;
    p.obj.position.lerp(target,Math.min(1,dt*4.2));
    faceToward(p,coin.mesh.position.x,coin.mesh.position.z);
    if(p.obj.position.distanceTo(target)<.42){
-    coin.state='toHero';coin.claim=null;p.coin=null;
+    coin.state='toHero';coin.stateT=0;coin.claim=null;p.coin=null;
     burstSparkle(p.obj.position,0xffe082,8);}
   }else{
    target=heroPos.clone().add(new THREE.Vector3(
@@ -828,6 +860,8 @@ function handleAuthSuccess(data,fallbackNick){
  if(data.token){token=data.token;TOKEN_KEYS.forEach(k=>set(k,token));}
  if(data.username){username=data.username;USER_KEYS.forEach(k=>set(k,username));}
  if(typeof data.isVip==='boolean'){isVip=data.isVip;set('hero_clicker_is_vip',String(isVip));}
+ const nick=data.nickname||fallbackNick;
+ if(nick){nickname=nick;set('aigameroom_nickname',nick);set('hero_clicker_nickname',nick);}
  updateAutoBtn();
  if(data.needsNickname){showLogin(true);return;}
  $('loginWin').classList.add('hidden');
@@ -923,51 +957,109 @@ async function loadState(){
  characters=data.characters||[];collectionWeapons=data.collectionWeapons||[];
  if(data.isVip===true)isVip=true;
  try{const v=await api('/api/load?gameId=rpg3');   // 계정 VIP 확정 조회
-  if(v.ok&&typeof v.data.isVip==='boolean')isVip=v.data.isVip;}catch(e){}
+  if(v.ok&&typeof v.data.isVip==='boolean')isVip=v.data.isVip;
+  if(v.ok&&v.data.nickname){nickname=v.data.nickname;set('aigameroom_nickname',nickname);}}catch(e){}
  set('hero_clicker_is_vip',String(isVip));
  updateAutoBtn();
  if(data.online)toast('RPG3 접속 중에는 골드가 반영되지 않아요.');
  showCharSelect();
 }
-let pickedSlot=null;
+let pickedSlot=null,creatingSlot=null,createBusy=false;
+const createSel={jobId:'fighter',gender:'male',
+ appearance:{skin:'#d9a878',hair:'#2e2a26',hairStyle:0,outfit:'#6e4a2e'}};
+const SKIN_TONES=['#f2c9a0','#e8b088','#d9a878','#b97a4e','#8a5632','#6e4026'];
+const HAIR_COLORS=['#2e2a26','#5a3a22','#8a5a2e','#c9a13c','#b03a2e','#7a4a9a','#2a5a94','#c9c9c2','#3a6a4a'];
+const OUTFIT_COLORS=['#45301f','#2e3a46','#4a1e26','#2a3a28','#2e2442','#5c4614','#1e323e','#3a243c'];
 const JOB_IMG={fighter:'job_fighter',fire:'job_fire',ice:'job_ice',bolt:'job_bolt',healer:'job_healer',dark:'job_dark'};
 const jobImg=c=>'https://rpg3.pages.dev/models/rpg3-heroes/ui/'+(JOB_IMG[c.jobId]||'job_fighter')+'.jpg';
+function renderCreateForm(){
+ document.querySelectorAll('#genderRow button').forEach(b=>
+  b.classList.toggle('on',b.dataset.gender===createSel.gender));
+ const grid=$('jobGrid');grid.innerHTML='';
+ Object.entries(JOBS).forEach(([id,name])=>{
+  const b=document.createElement('button');b.type='button';
+  b.className='jobBtn'+(createSel.jobId===id?' on':'');b.textContent=name;
+  b.onclick=()=>{createSel.jobId=id;showCharSelect();};
+  grid.appendChild(b);});
+}
+document.querySelectorAll('#genderRow button').forEach(b=>{
+ b.onclick=()=>{createSel.gender=b.dataset.gender;showCharSelect();};});
+$('createRandom').onclick=()=>{
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ createSel.appearance={skin:pick(SKIN_TONES),hair:pick(HAIR_COLORS),
+  hairStyle:Math.floor(Math.random()*4),outfit:pick(OUTFIT_COLORS)};
+ showCharSelect();};
 function showCharSelect(){
  $('loginWin').classList.add('hidden');
  const list=$('slotList');list.innerHTML='';
- const chars=characters.slice(0,2);
- if(pickedSlot==null||!chars.some(c=>c.slot===pickedSlot))
-  pickedSlot=chars.length?chars[0].slot:null;
+ const bySlot={};characters.forEach(c=>{if(c.slot<2)bySlot[c.slot]=c;});
+ if(creatingSlot!=null&&bySlot[creatingSlot])creatingSlot=null;
+ if(pickedSlot==null||(!bySlot[pickedSlot]&&creatingSlot==null))
+  pickedSlot=bySlot[0]?0:(bySlot[1]?1:null);
+ if(pickedSlot==null&&creatingSlot==null)creatingSlot=0; // 캐릭터가 없으면 바로 생성 화면
  for(let i=0;i<2;i++){
-  const c=chars[i],b=document.createElement('button');b.type='button';b.className='slotBtn';
+  const c=bySlot[i],b=document.createElement('button');b.type='button';b.className='slotBtn';
   if(c){
-   b.classList.toggle('on',c.slot===pickedSlot);
+   b.classList.toggle('on',creatingSlot==null&&i===pickedSlot);
    const img=document.createElement('img');img.src=jobImg(c);img.alt='';b.appendChild(img);
    const tx=document.createElement('span');tx.className='slotText';
    tx.innerHTML='<span class="slotNo">SLOT '+(i+1)+'</span><span class="slotName"></span><span class="slotMeta"></span>';
    tx.querySelector('.slotName').textContent=c.name;
    tx.querySelector('.slotMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+' · '+fmt(c.gold)+' G';
    b.appendChild(tx);
-   b.onclick=()=>{pickedSlot=c.slot;showCharSelect();};
+   b.onclick=()=>{pickedSlot=i;creatingSlot=null;showCharSelect();};
   }else{
+   b.classList.toggle('on',creatingSlot===i);
    b.innerHTML='<span class="slotEmptyIco">+</span><span class="slotText"><span class="slotNo">SLOT '+(i+1)+'</span>'+
-    '<span class="slotName">빈 슬롯</span><span class="slotMeta">RPG3에서 캐릭터를 만들어 주세요</span></span>';
-   b.onclick=()=>toast('RPG3에서 캐릭터를 먼저 만들어 주세요.');
+    '<span class="slotName">새 캐릭터</span><span class="slotMeta">빈 슬롯 · 눌러서 생성</span></span>';
+   b.onclick=()=>{creatingSlot=i;pickedSlot=null;showCharSelect();};
   }
   list.appendChild(b);
  }
- const c=chars.find(x=>x.slot===pickedSlot);
- $('createPreview').src=c?jobImg(c):'https://rpg3.pages.dev/models/rpg3-heroes/ui/keyart.jpg';
- $('slotInfo').innerHTML=c?'<div class="siName"></div><div class="siMeta"></div>':
-  '<div class="siName">캐릭터가 없어요</div><div class="siMeta">먼저 RPG3에서 캐릭터를 만들어 주세요</div>';
- if(c){$('slotInfo').querySelector('.siName').textContent=c.name;
-  $('slotInfo').querySelector('.siMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+
-   (c.pets&&c.pets.length?' · 펫 '+c.pets.length:'')+' · '+fmt(c.gold)+' G';}
- $('createStart').disabled=!c;
+ const creating=creatingSlot!=null;
+ $('genderRow').classList.toggle('hidden',!creating);
+ $('jobGrid').classList.toggle('hidden',!creating);
+ $('createRandomRow').classList.toggle('hidden',!creating);
+ if(creating){
+  renderCreateForm();
+  $('createPreview').src=jobImg(createSel);
+  $('slotInfo').innerHTML='<div class="siName">새 캐릭터</div><div class="siMeta"></div>';
+  $('slotInfo').querySelector('.siMeta').textContent=
+   (JOBS[createSel.jobId]||createSel.jobId)+' · '+(createSel.gender==='female'?'여':'남')+
+   ' · RPG3에도 같은 캐릭터가 생겨요';
+  $('createStart').textContent=createBusy?'생성 중…':'생성하고 접속';
+  $('createStart').disabled=createBusy;
+ }else{
+  const c=bySlot[pickedSlot];
+  $('createPreview').src=c?jobImg(c):'https://rpg3.pages.dev/models/rpg3-heroes/ui/keyart.jpg';
+  $('slotInfo').innerHTML=c?'<div class="siName"></div><div class="siMeta"></div>':'';
+  if(c){$('slotInfo').querySelector('.siName').textContent=c.name;
+   $('slotInfo').querySelector('.siMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+
+    (c.pets&&c.pets.length?' · 펫 '+c.pets.length:'')+' · '+fmt(c.gold)+' G';}
+  $('createStart').textContent='게임접속';
+  $('createStart').disabled=!c;
+ }
  $('createWin').classList.remove('hidden');
 }
-$('createStart').onclick=()=>{
- const c=characters.slice(0,2).find(x=>x.slot===pickedSlot);
+$('createStart').onclick=async()=>{
+ if(creatingSlot!=null){
+  if(createBusy)return;
+  createBusy=true;showCharSelect();
+  try{
+   const{ok,data}=await api('/api/rpg3/hero/create',{method:'POST',
+    body:JSON.stringify({slot:creatingSlot,jobId:createSel.jobId,gender:createSel.gender,
+     appearance:createSel.appearance,name:nickname||undefined})});
+   if(!ok){toast(data.error||'캐릭터 생성에 실패했어요.');createBusy=false;loadState();return;}
+   characters=data.characters||characters;
+   collectionWeapons=data.collectionWeapons||collectionWeapons;
+   const c=data.character||characters.find(x=>x.slot===creatingSlot);
+   creatingSlot=null;createBusy=false;
+   toast('캐릭터를 만들었어요. RPG3에서도 이 캐릭터로 플레이할 수 있어요.');
+   if(c){pickedSlot=c.slot;selectChar(c);}else showCharSelect();
+  }catch(e){toast('서버 연결에 실패했어요.');createBusy=false;showCharSelect();}
+  return;
+ }
+ const c=characters.find(x=>x.slot===pickedSlot);
  if(c)selectChar(c);};
 function selectChar(c){
  sel=c;gold=c.gold;pending=0;pendingAuto=0;autoOn=false;updateAutoBtn();updateGold();
@@ -1034,7 +1126,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
  if(openTab)renderDrawer();
 });
 function showMenu(){
- $('menuWho').textContent=token?((username||'로그인 중')+(isVip?' · 👑 VIP':'')):'로그인 안 됨';
+ $('menuWho').textContent=token?(isVip?'👑 VIP':'로그인 중'):'로그인 안 됨';
  $('loginBtn').textContent=token?'로그아웃':'로그인';
  $('sfxBtn').textContent='효과음 '+(sfxOn?'ON':'OFF');
  $('bgmBtn').textContent='배경음 '+(bgmOn?'ON':'OFF');
