@@ -152,7 +152,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
 .jobBtn{border:1.6px solid rgba(160,190,240,.7);border-radius:5px;background:rgba(30,50,90,.85);
  color:#fff;font-weight:900;font-size:14px;padding:0 16px;min-height:40px;cursor:pointer;font-family:inherit}
 .jobBtn.on{background:linear-gradient(180deg,#ffe27a,#f2b01e);border-color:#fff;color:#3a2a04}
-#jobGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+#jobGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}
 .jobBtn{min-height:46px;font-size:15px;padding:0 4px}
 #slotListWrap{flex:none;width:248px;display:flex;flex-direction:column;gap:7px}
 #slotListWrap h2{margin:2px 0 1px;font-size:15px;font-weight:900;letter-spacing:.2em;color:#ffd85a}
@@ -292,11 +292,11 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 let toastT=null;
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';
  clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600);}
-const JOBS={fighter:'전투가',fire:'화염사',ice:'아이스맨',bolt:'전기맨',healer:'힐러',dark:'흑마법사'};
-const JOB_COLOR={fighter:'#b45309',fire:'#dc2626',ice:'#0284c7',bolt:'#ca8a04',healer:'#059669',dark:'#7c3aed'};
-const HERO_FILE={fighter_m:'hero_fighter_m.glb',fighter_f:'hero_fighter_f.glb',fire:'hero_fire.glb',
+const JOBS={fighter:'전투가',archer:'아처',guard:'가디언',fire:'화염사',ice:'아이스맨',bolt:'전기맨',healer:'힐러',dark:'흑마법사'};
+const JOB_COLOR={fighter:'#b45309',archer:'#4d7c0f',guard:'#b8862a',fire:'#dc2626',ice:'#0284c7',bolt:'#ca8a04',healer:'#059669',dark:'#7c3aed'};
+const HERO_FILE={fighter_m:'hero_fighter_m.glb',fighter_f:'hero_fighter_f.glb',archer:'hero_archer.glb',guard:'hero_fighter_f.glb',fire:'hero_fire.glb',
  ice:'hero_ice.glb',bolt:'hero_bolt.glb',healer:'hero_healer.glb',dark:'hero_dark.glb'};
-const JOB_WEAPON={fighter:'great',fire:'staff_fire',ice:'staff_ice',bolt:'wand_bolt',healer:'mace_holy',dark:'staff_dark'};
+const JOB_WEAPON={fighter:'great',archer:'bow',guard:'sword',fire:'staff_fire',ice:'staff_ice',bolt:'wand_bolt',healer:'mace_holy',dark:'staff_dark'};
 const REGIONS=[
  {id:'village',name:'기본 마을',sky:'#1e3a5f',sky2:'#0f172a',floor:'#8a7a5c',ring:'#d97706'},
  {id:'forest',name:'포레스트',sky:'#14532d',sky2:'#052e16',floor:'#5c6b4a',ring:'#22c55e'},
@@ -502,7 +502,7 @@ let mons=[],petObjs=[];
 function placeHero(){
  if(hero){scene.remove(hero.obj);hero=null;}
  if(!sel)return;
- const key=sel.jobId==='fighter'?(sel.gender==='female'?'fighter_f':'fighter_m'):sel.jobId;
+ const key=sel.jobId==='fighter'?'fighter_m':sel.jobId;   // [Claude 12-15j] 전투가=남자, 가디언=여자 모델
  const file=HERO_FILE[key]||HERO_FILE.fighter_m;
  loadModel(['rpg3-heroes/'+file,'rpg19-heroes/'+file],1.85,h=>{
   if(!h){toast('캐릭터 모델을 불러오지 못했어요.');return;}
@@ -950,7 +950,7 @@ async function loadState(){
 }
 let pickedSlot=null,creatingSlot=null,createBusy=false,deleteBusy=false,deleteOpen=false;
 const createSel={jobId:'fighter'};
-const JOB_IMG={fighter:'job_fighter',fire:'job_fire',ice:'job_ice',bolt:'job_bolt',healer:'job_healer',dark:'job_dark'};
+const JOB_IMG={fighter:'job_fighter',archer:'job_archer',guard:'job_guard',fire:'job_fire',ice:'job_ice',bolt:'job_bolt',healer:'job_healer',dark:'job_dark'};
 const jobImg=c=>'https://rpg3.pages.dev/models/rpg3-heroes/ui/'+(JOB_IMG[c.jobId]||'job_fighter')+'.jpg';
 function renderCreateForm(){
  const grid=$('jobGrid');grid.innerHTML='';
