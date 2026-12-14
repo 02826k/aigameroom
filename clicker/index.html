@@ -131,10 +131,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
 #slotInfo{min-height:52px;margin:2px 0 4px;line-height:1.55}
 #slotInfo .siName{font-size:20px;font-weight:900;color:#fff;font-family:"Noto Serif KR",serif}
 #slotInfo .siMeta{font-size:13px;font-weight:800;color:#bcd0f2}
-.createRow{display:flex;gap:7px;justify-content:center;margin:8px 0}
-.createRow button,.jobBtn{border:1.6px solid rgba(160,190,240,.7);border-radius:5px;background:rgba(30,50,90,.85);
+.jobBtn{border:1.6px solid rgba(160,190,240,.7);border-radius:5px;background:rgba(30,50,90,.85);
  color:#fff;font-weight:900;font-size:14px;padding:0 16px;min-height:40px;cursor:pointer;font-family:inherit}
-.createRow button.on,.jobBtn.on{background:linear-gradient(180deg,#ffe27a,#f2b01e);border-color:#fff;color:#3a2a04}
+.jobBtn.on{background:linear-gradient(180deg,#ffe27a,#f2b01e);border-color:#fff;color:#3a2a04}
 #jobGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
 .jobBtn{min-height:46px;font-size:15px;padding:0 4px}
 #slotListWrap{flex:none;width:248px;display:flex;flex-direction:column;gap:7px}
@@ -227,14 +226,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
       <div id="createMain">
         <img id="createPreview" alt="">
         <div id="slotInfo"></div>
-        <div class="createRow hidden" id="genderRow">
-          <button type="button" data-gender="male">남</button>
-          <button type="button" data-gender="female">여</button>
-        </div>
         <div id="jobGrid" class="hidden"></div>
-        <div class="createRow hidden" id="createRandomRow">
-          <button type="button" id="createRandom">랜덤</button>
-        </div>
         <button id="createStart">게임접속</button>
       </div>
       <div id="slotListWrap">
@@ -965,16 +957,10 @@ async function loadState(){
  showCharSelect();
 }
 let pickedSlot=null,creatingSlot=null,createBusy=false;
-const createSel={jobId:'fighter',gender:'male',
- appearance:{skin:'#d9a878',hair:'#2e2a26',hairStyle:0,outfit:'#6e4a2e'}};
-const SKIN_TONES=['#f2c9a0','#e8b088','#d9a878','#b97a4e','#8a5632','#6e4026'];
-const HAIR_COLORS=['#2e2a26','#5a3a22','#8a5a2e','#c9a13c','#b03a2e','#7a4a9a','#2a5a94','#c9c9c2','#3a6a4a'];
-const OUTFIT_COLORS=['#45301f','#2e3a46','#4a1e26','#2a3a28','#2e2442','#5c4614','#1e323e','#3a243c'];
+const createSel={jobId:'fighter'};
 const JOB_IMG={fighter:'job_fighter',fire:'job_fire',ice:'job_ice',bolt:'job_bolt',healer:'job_healer',dark:'job_dark'};
 const jobImg=c=>'https://rpg3.pages.dev/models/rpg3-heroes/ui/'+(JOB_IMG[c.jobId]||'job_fighter')+'.jpg';
 function renderCreateForm(){
- document.querySelectorAll('#genderRow button').forEach(b=>
-  b.classList.toggle('on',b.dataset.gender===createSel.gender));
  const grid=$('jobGrid');grid.innerHTML='';
  Object.entries(JOBS).forEach(([id,name])=>{
   const b=document.createElement('button');b.type='button';
@@ -982,13 +968,6 @@ function renderCreateForm(){
   b.onclick=()=>{createSel.jobId=id;showCharSelect();};
   grid.appendChild(b);});
 }
-document.querySelectorAll('#genderRow button').forEach(b=>{
- b.onclick=()=>{createSel.gender=b.dataset.gender;showCharSelect();};});
-$('createRandom').onclick=()=>{
- const pick=a=>a[Math.floor(Math.random()*a.length)];
- createSel.appearance={skin:pick(SKIN_TONES),hair:pick(HAIR_COLORS),
-  hairStyle:Math.floor(Math.random()*4),outfit:pick(OUTFIT_COLORS)};
- showCharSelect();};
 function showCharSelect(){
  $('loginWin').classList.add('hidden');
  const list=$('slotList');list.innerHTML='';
@@ -1017,16 +996,13 @@ function showCharSelect(){
   list.appendChild(b);
  }
  const creating=creatingSlot!=null;
- $('genderRow').classList.toggle('hidden',!creating);
  $('jobGrid').classList.toggle('hidden',!creating);
- $('createRandomRow').classList.toggle('hidden',!creating);
  if(creating){
   renderCreateForm();
   $('createPreview').src=jobImg(createSel);
   $('slotInfo').innerHTML='<div class="siName">새 캐릭터</div><div class="siMeta"></div>';
   $('slotInfo').querySelector('.siMeta').textContent=
-   (JOBS[createSel.jobId]||createSel.jobId)+' · '+(createSel.gender==='female'?'여':'남')+
-   ' · RPG3에도 같은 캐릭터가 생겨요';
+   (JOBS[createSel.jobId]||createSel.jobId)+' · RPG3에도 같은 캐릭터가 생겨요';
   $('createStart').textContent=createBusy?'생성 중…':'생성하고 접속';
   $('createStart').disabled=createBusy;
  }else{
@@ -1047,8 +1023,8 @@ $('createStart').onclick=async()=>{
   createBusy=true;showCharSelect();
   try{
    const{ok,data}=await api('/api/rpg3/hero/create',{method:'POST',
-    body:JSON.stringify({slot:creatingSlot,jobId:createSel.jobId,gender:createSel.gender,
-     appearance:createSel.appearance,name:nickname||undefined})});
+    body:JSON.stringify({slot:creatingSlot,jobId:createSel.jobId,
+     name:nickname||undefined})});
    if(!ok){toast(data.error||'캐릭터 생성에 실패했어요.');createBusy=false;loadState();return;}
    characters=data.characters||characters;
    collectionWeapons=data.collectionWeapons||collectionWeapons;
