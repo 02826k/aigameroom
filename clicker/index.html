@@ -213,8 +213,22 @@ function loadModel(paths,targetH,onOk){
  const tryNext=i=>{ if(i>=paths.length){onOk(null);return;}
   loader.load(MODEL_BASE+paths[i],g=>{
    const o=g.scene;const box=new THREE.Box3().setFromObject(o);
-   const h=Math.max(.001,box.max.y-box.min.y);o.scale.setScalar(targetH/h);
-   const b2=new THREE.Box3().setFromObject(o);o.position.y-=b2.min.y;
+   // 스킨드 메쉬(히어로 등)는 지오메트리 박스가 실제 렌더 크기와 다름
+   // (Armature 0.01 스케일 때문에 박스 높이가 ~0.012로 잡혀 100배 이상 거대해짐)
+   // 본 월드 위치 범위가 박스보다 훨씬 크면 본 기준으로 정규화
+   const boneBox=new THREE.Box3();let hasBone=false;
+   o.updateMatrixWorld(true);
+   o.traverse(n=>{if(n.isBone){hasBone=true;
+    boneBox.expandByPoint(new THREE.Vector3().setFromMatrixPosition(n.matrixWorld));}});
+   const boxH=box.max.y-box.min.y;
+   const boneH=hasBone?boneBox.max.y-boneBox.min.y:0;
+   const useBone=hasBone&&boneH>boxH*3;
+   const b=useBone?boneBox:box;
+   const h=Math.max(.001,b.max.y-b.min.y),sf=targetH/h;
+   o.scale.setScalar(sf);
+   // 본 기준일 땐 원점이 지면(발바닥 y=0)이므로 띄우지 않음
+   o.position.set(-(b.min.x+b.max.x)/2*sf,
+    (useBone?-Math.min(0,b.min.y):-b.min.y)*sf,-(b.min.z+b.max.z)/2*sf);
    const wrap=new THREE.Group();wrap.add(o);
    o.traverse(m=>{if(m.isMesh)m.castShadow=true;});
    let mixer=null,actions={};
@@ -360,8 +374,8 @@ $('autoBtn').onclick=()=>{
 function resize(){renderer.setSize(innerWidth,innerHeight);
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  const portrait=innerHeight>innerWidth;
- camera.position.set(0,portrait?14.5:11.5,portrait?13.5:10.5);
- camera.lookAt(0,0,-.4);}
+ camera.position.set(0,portrait?17:13.5,portrait?15.5:12.5);
+ camera.lookAt(0,0,-.2);}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let flashT=0;
 (function loop(){requestAnimationFrame(loop);
