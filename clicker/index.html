@@ -318,7 +318,9 @@ const MONSTERS=[
 const PET_NAMES={oviraptor:'오비랍토르',carnotaurus:'카르노타우루스',pterodactylus:'프테로닥틸루스',
  plesiosaurus:'플레시오사우루스',triceratops:'트리케라톱스',stegosaurus:'스테고사우루스'};
 const PET_FILE={oviraptor:'Oviraptor.glb',carnotaurus:'Carnotaurus.glb',pterodactylus:'Pterodactylus.glb',
- plesiosaurus:'Plesiosaurus.glb',triceratops:'Oviraptor.glb',stegosaurus:'Carnotaurus.glb'};
+ plesiosaurus:'Plesiosaurus.glb',triceratops:'Triceratops.glb',stegosaurus:'Stegosaurus.glb'};
+const PET_KINDS=Object.keys(PET_NAMES); // 전시용: RPG3 보유 펫(DB)과 무관하게 전체 종류를 바로 보여줌
+const petDisplay=new Set();            // 전시 중인 펫 종류 (여러 마리 동시 배치 가능)
 let characters=[],collectionWeapons=[],sel=null,gold=0,pending=0,pendingAuto=0,syncing=false;
 let region=REGIONS.find(r=>r.id===get('hero_region'))||REGIONS[0];
 let monster=MONSTERS.find(m=>m.id===get('hero_monster'))||MONSTERS[0];
@@ -569,13 +571,20 @@ function placeMonsters(){
  mons.forEach(m=>{if(m)scene.remove(m.obj);});mons=[];
  for(let i=0;i<3;i++)spawnMonster(i);
 }
+let petLoadSeq=0;
 function placePets(){
+ const seq=++petLoadSeq; // 빠르게 토글해도 옛 로딩 결과가 끼어들지 않게
  petObjs.forEach(p=>scene.remove(p.obj));petObjs=[];
- if(!sel)return;
- sel.pets.filter(p=>p.on).slice(0,6).forEach((p,i)=>{
-  loadModel(['gobkit-dino-pack/'+(PET_FILE[p.kind]||'Oviraptor.glb')],.8,o=>{
-   if(!o)return;o.obj.position.copy(heroPos).add(new THREE.Vector3(-1.2-i*.7,0,.8));
-   scene.add(o.obj);playAnim(o,['walk','run','idle']);petObjs.push(o);});
+ const kinds=PET_KINDS.filter(k=>petDisplay.has(k));
+ const r=ARENA_R+1.6; // 울타리(ARENA_R+.55) 바깥 잔디 위
+ kinds.forEach((kind,i)=>{
+  const a=-Math.PI/2+i/kinds.length*Math.PI*2; // 첫 마리는 뒤쪽(화면 위)부터 둘레로 균등 배치
+  const x=Math.cos(a)*r,z=Math.sin(a)*r;
+  loadModel(['gobkit-dino-pack/'+(PET_FILE[kind]||'Oviraptor.glb')],1.0,o=>{
+   if(!o||seq!==petLoadSeq||!petDisplay.has(kind))return;
+   o.kind=kind;o.obj.position.set(x,0,z);
+   o.faceY=Math.atan2(-x,-z);o.obj.rotation.y=o.faceY; // 경기장 중앙을 바라봄
+   scene.add(o.obj);playAnim(o,['idle','walk']);petObjs.push(o);});
  });
 }
 placeMonsters();
@@ -755,13 +764,8 @@ const clock=new THREE.Clock();let flashT=0;
   const s=(m.baseScale||1)*(1+Math.sin(m.hitT*Math.PI)*.12);
   m.obj.scale.set(s,(m.baseScale||1)/Math.sqrt(1+Math.sin(m.hitT*Math.PI)*.12),s);
  });
- petObjs.forEach((p,i)=>{
-  const target=heroPos.clone().add(new THREE.Vector3(
-   Math.sin(t*.7+i*2.1)*1.7,0,Math.cos(t*.7+i*2.1)*1.7));
-  clampArena(target);
-  p.obj.position.lerp(target,dt*2.2);
-  faceToward(p,heroPos.x,heroPos.z);
-  p.obj.position.y=Math.abs(Math.sin(t*5+i))*.1;
+ petObjs.forEach((p,i)=>{ // 전시용 펫은 경기장 바깥 제자리에서 중앙을 바라봄
+  p.obj.rotation.y=(p.faceY||0)+Math.sin(t*.8+i*1.7)*.12;
  });
  // 클릭 공격 휘두르기 연출 (무기 회전 + 몸 기울임)
  if(hero&&swingT>0){
@@ -983,7 +987,7 @@ function showCharSelect(){
   $('slotInfo').innerHTML=c?'<div class="siName"></div><div class="siMeta"></div>':'';
   if(c){$('slotInfo').querySelector('.siName').textContent=c.name;
    $('slotInfo').querySelector('.siMeta').textContent=(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+
-    (c.pets&&c.pets.length?' · 펫 '+c.pets.length:'')+' · '+fmt(c.gold)+' G';}
+    ' · '+fmt(c.gold)+' G';}
   $('createStart').textContent='게임접속';
   $('createStart').disabled=!c;
  }
@@ -1108,11 +1112,12 @@ function renderDrawer(){
   REGIONS.forEach(r=>grid.appendChild(card('🗺️ '+r.name,region.id===r.id,()=>{
    region=r;set('hero_region',r.id);buildArena();renderDrawer();})));
  }else if(openTab==='pets'){
-  const pets=sel?sel.pets:[];
-  if(!pets.length)dr.innerHTML='<div class="empty">보유한 펫이 없어요.</div>';
-  pets.forEach(p=>grid.appendChild(card('🐾 '+esc(PET_NAMES[p.kind]||p.kind)+
-   '<small>'+(p.on?'함께하는 중':'쉬는 중')+'</small>',p.on,()=>{
-   p.on=!p.on;placePets();renderDrawer();})));
+  // 전시용: 보유 여부와 상관없이 전체 펫을 보여주고, 클릭한 펫들을 경기장 바깥에 둘러 배치
+  PET_KINDS.forEach(kind=>grid.appendChild(card('🐾 '+esc(PET_NAMES[kind])+
+   '<small>'+(petDisplay.has(kind)?'전시 중 · 눌러서 내리기':'눌러서 전시하기')+'</small>',
+   petDisplay.has(kind),()=>{
+   if(petDisplay.has(kind))petDisplay.delete(kind);else petDisplay.add(kind);
+   placePets();renderDrawer();})));
  }
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
