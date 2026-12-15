@@ -3,6 +3,10 @@
   ================================================================================
   [RPG3 — 전체이용가 버전]  (Claude 2026-12-14 시작, RPG19 muse 최종본 기반 복사)
   ※ muse.ai 와 번갈아 작업: 아래 규칙 유지, 바꾼 곳은 [RPG3] / [Claude 날짜] 표시
+  - [muse 12-16] 깃(GitHub Pages)용 자동 로그인: 로비(aigameroom)에서 넘어올 때 주소 해시(#token=...)로
+      받은 토큰을 즉시 주소창에서 지우고, 서버 /api/load로 검증해 닉네임·VIP·관리자 여부를
+      서버 값으로 확정 후 바로 입장. 같은 도메인 localStorage 토큰도 동일하게 서버 검증 후 자동 로그인.
+      만료/무효 토큰이면 토큰을 지우고 로그인 화면으로, 네트워크 오류면 저장된 정보로 진행
   - [muse 12-16] 얼굴 보기 수정: Shift 없이 , 키(또는 Shift+,=<)로 얼굴 보기, . 키(또는 Shift+.=>)로 복귀,
       오른쪽 < 버튼은 pointerdown으로 즉시 토글. 각 창은 마지막에 닫은 위치를 SETTINGS.winPos에 저장해
       다시 열 때 그 자리로 복원(처음 열 때만 스크린샷 기본배치, 설정에서 에너지바와 함께 초기화 가능)
@@ -15344,7 +15348,9 @@ function loadGame(){
   const id=currentAccountId();
   if(!id)return false;   // 로그인 전에는 적용하지 않음 (로그인 시 주인 확인)
   if(d.owner&&!saveOwnerMatches(d.owner)){
-    discardLocalSave();  // 다른 계정 저장은 버림 (서버에서 본인 저장만 불러옴)
+    /* 깃용 토큰 핸드오프는 서버 검증(authBoot) 전이라 아직 버리지 않는다.
+       검증 후 prepareAccountSave가 다른 계정 저장을 버리고 서버 저장만 불러온다. */
+    if(!(typeof AUTH!=="undefined"&&AUTH.handoff))discardLocalSave();
     return false;
   }
   /* 주인 없는 구버전 저장: 자동 로그인 세션이 살아 있을 때만 현재 계정으로 귀속.
@@ -15513,7 +15519,37 @@ const AUTH_VIP_KEY="hero_clicker_is_vip";
 const AUTH_ADMIN_KEY="rpg3_is_admin";   // [RPG3]   // 로그인 응답 isAdmin 보관 (자동 로그인 유지)
 const NICKNAME_REGEX=/^[가-힣a-zA-Z]{1,10}$/;
 const AUTH={token:null,username:null,nickname:null,isVip:false,isAdmin:false,
-  entered:false,reconnect:false};
+  entered:false,reconnect:false,handoff:false};
+/* [깃용] 로비에서 토큰 넘겨받기: aigameroom 로비가 로그인 상태로 RPG3를 열면
+   주소 해시에 #token=...&username=...&nickname=... 을 붙여 보낸다.
+   해시는 서버로 전송되지 않고, 읽자마자 replaceState로 주소창에서 지운다.
+   username/nickname은 힌트일 뿐이고, VIP·관리자·닉네임 확정은 authBoot의 서버 검증으로 한다. */
+const AUTH_HANDOFF=(()=>{
+  try{
+    const raw=(location.hash||"").replace(/^#/,"");
+    const q=new URLSearchParams(location.search||"");
+    const h=new URLSearchParams(raw);
+    const token=h.get("token")||h.get("authToken")||q.get("token")||q.get("authToken")||"";
+    const hintUser=h.get("username")||q.get("username")||null;
+    const hintNick=h.get("nickname")||q.get("nickname")||null;
+    if(!token)return null;
+    /* 토큰이 주소창·히스토리에 남지 않게 즉시 제거 (다른 해시/쿼리는 유지) */
+    h.delete("token"); h.delete("authToken"); h.delete("username"); h.delete("nickname");
+    q.delete("token"); q.delete("authToken"); q.delete("username"); q.delete("nickname");
+    const qs=q.toString(), hs=h.toString();
+    history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+(hs?"#"+hs:""));
+    if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null; // JWT 형식만
+    return {token,username:hintUser,nickname:hintNick};
+  }catch(e){ return null; }
+})();
+function decodeJwtUsername(token){
+  try{
+    const part=String(token||"").split(".")[1]; if(!part)return null;
+    const json=atob(part.replace(/-/g,"+").replace(/_/g,"/"));
+    const payload=JSON.parse(decodeURIComponent(escape(json)));
+    return payload&&payload.username?String(payload.username):null;
+  }catch(e){ return null; }
+}
 let authOpen=true;                 // 로그인 화면이 떠 있는 동안 게임 입력 차단
 let authRegisterMode=false;
 const regNick={checked:false,value:""}, setupNick={checked:false,value:""};
@@ -15525,6 +15561,20 @@ const regNick={checked:false,value:""}, setupNick={checked:false,value:""};
     AUTH.isVip=localStorage.getItem(AUTH_VIP_KEY)==="true";
     AUTH.isAdmin=localStorage.getItem(AUTH_ADMIN_KEY)==="true";
   }catch(e){}
+  if(AUTH_HANDOFF){
+    /* 로비가 넘긴 토큰이 우선. 다른 계정 토큰이면 이전 계정 정보가 섞이지 않게 비우고,
+       VIP·관리자는 서버 검증 전까지 false로 둔다 (힌트만으로 권한을 주지 않음). */
+    if(AUTH_HANDOFF.token!==AUTH.token){
+      AUTH.username=AUTH_HANDOFF.username||decodeJwtUsername(AUTH_HANDOFF.token);
+      AUTH.nickname=AUTH_HANDOFF.nickname||null;
+      AUTH.isVip=false; AUTH.isAdmin=false;
+    }else{
+      AUTH.username=AUTH.username||AUTH_HANDOFF.username||decodeJwtUsername(AUTH_HANDOFF.token);
+      AUTH.nickname=AUTH.nickname||AUTH_HANDOFF.nickname||null;
+    }
+    AUTH.token=AUTH_HANDOFF.token;
+    AUTH.handoff=true;
+  }
 })();
 function syncAuthStorage(){
   try{
@@ -15693,11 +15743,65 @@ setInterval(async()=>{
   }catch(e){/* 네트워크 오류는 무시 */}
   sessionCheckBusy=false;
 },30000);
-function authBoot(){
+async function authBoot(){
   applyAuthToPlayer();
-  if(AUTH.token&&AUTH.nickname)enterGame();        // 이미 로그인: 바로 캐릭터 선택/이어하기
-  else if(AUTH.token)showLogin(true);              // 별명 미등록 계정: 별명부터 설정
-  else showLogin(false);
+  if(!AUTH.token){ showLogin(false); return; }
+  /* 토큰이 있으면(로비 핸드오프/같은 도메인 localStorage) 서버로 한 번 검증해
+     닉네임·VIP·관리자 여부를 서버 값으로 확정하고 바로 입장한다.
+     만료/무효(401·403)면 토큰을 지우고 로그인 화면으로, 네트워크 오류면
+     저장된 닉네임이 있을 때만 기존처럼 진행한다. */
+  authOpen=true;
+  $("loginWin").classList.remove("hidden");
+  $("authMain").classList.add("hidden");
+  $("nickSetup").classList.add("hidden");
+  let checking=$("authChecking");
+  if(!checking){
+    checking=document.createElement("p");
+    checking.id="authChecking"; checking.className="authSub";
+    checking.textContent="AI게임장 로그인 정보를 확인하고 있어요...";
+    $("loginPanel").appendChild(checking);
+  }
+  checking.classList.remove("hidden");
+  const doneChecking=()=>{ checking.classList.add("hidden"); };
+  try{
+    const ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+    const res=await fetch(API_BASE_URL+"/api/load?gameId=rpg&_="+Date.now(),{
+      headers:{"Authorization":"Bearer "+AUTH.token},cache:"no-store",
+      signal:ctrl?ctrl.signal:undefined});
+    if(timer)clearTimeout(timer);
+    if(res.ok){
+      let data={}; try{ data=await res.json(); }catch(e){}
+      AUTH.username=AUTH.username||decodeJwtUsername(AUTH.token);
+      AUTH.nickname=data.nickname||AUTH.nickname||null;
+      AUTH.isVip=!!data.isVip;
+      AUTH.isAdmin=!!data.isAdmin;
+      AUTH.handoff=false;
+      syncAuthStorage();                 // 검증된 계정 정보를 같은 도메인 키에 저장
+      applyAuthToPlayer();
+      doneChecking();
+      if(AUTH.nickname)enterGame();      // 자동 로그인 완료: 바로 캐릭터 선택/이어하기
+      else showLogin(true);              // 별명 미등록 계정: 별명부터 설정
+      return;
+    }
+    if(res.status===401||res.status===403){
+      AUTH.token=null; AUTH.username=null; AUTH.nickname=null;
+      AUTH.isVip=false; AUTH.isAdmin=false; AUTH.handoff=false;
+      syncAuthStorage();                 // 만료/무효 토큰 삭제
+      applyAuthToPlayer();
+      doneChecking();
+      showLogin(false);
+      authError("로그인 정보가 만료됐어요. 다시 로그인해 주세요.");
+      return;
+    }
+    throw new Error("session check "+res.status);
+  }catch(e){
+    /* 네트워크 오류: 서버 확인 불가. 저장된 닉네임이 있으면 기존 자동 로그인으로 진행 */
+    doneChecking();
+    if(AUTH.nickname){ AUTH.handoff=false; syncAuthStorage(); enterGame(); }
+    else if(AUTH.handoff){ showLogin(false); authError("서버 연결에 실패했어요. 잠시 후 다시 시도하거나 직접 로그인해 주세요."); }
+    else showLogin(true);
+  }
 }
 /* ----- Google 로그인 (AI게임장과 같은 클라이언트 ID) ----- */
 window.handleRpgGoogleCredential=async(response)=>{
