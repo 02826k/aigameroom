@@ -142,7 +142,7 @@
 
   </main>
 
-  <!-- VIP 가입 / 결제 모달 (결제 우선 진행 → 완료 후 별명/VIP 반영) -->
+  <!-- VIP 가입 / 결제 모달 (로그인/회원가입 후 결제 → 계정에 VIP 반영) -->
   <div id="vipModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
     <div class="w-full max-w-md bg-slate-900 border-2 border-purple-500/60 rounded-2xl shadow-2xl overflow-hidden my-auto text-slate-100 modal-pop">
       <div class="bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-900 px-5 py-4 border-b border-purple-500/30 flex items-center justify-between">
@@ -164,7 +164,7 @@
         <div id="vipAccountInfoWrap" class="bg-slate-950/90 border border-purple-500/30 rounded-xl p-3.5 text-xs">
           <div class="font-extrabold text-purple-300 mb-1">✨ 간편 VIP 가입 안내</div>
           <p id="vipAccountStatusText" class="text-slate-300 leading-relaxed">
-            결제 완료 후 기존 계정은 별명 그대로 VIP로 전환되며, 신규 사용자는 결제 뒤 별명을 등록합니다.
+            로그인한 계정에 VIP가 연결됩니다. 결제 완료 시 모든 게임에 즉시 적용됩니다.
           </p>
         </div>
 
@@ -240,7 +240,7 @@
   <div id="authModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl text-slate-100 modal-pop">
       <div class="flex items-center justify-between mb-2">
-        <h2 class="text-base font-extrabold text-amber-300">🟨 AI게임장 통합 로그인</h2>
+        <h2 id="authModalTitle" class="text-base font-extrabold text-amber-300">🟨 AI게임장 통합 로그인</h2>
         <button id="authCloseBtn" type="button" class="text-slate-400 hover:text-white font-bold px-2 py-1 cursor-pointer">✕</button>
       </div>
       <p id="authModalSub" class="text-xs text-slate-400 mb-3">Google 계정 또는 기존 휴대폰 번호로 간편하게 로그인하세요.</p>
@@ -251,7 +251,7 @@
 
       <div class="relative flex py-2 items-center mb-3">
         <div class="flex-grow border-t border-slate-700"></div>
-        <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-400">또는 휴대폰 번호 로그인</span>
+        <span id="authDividerText" class="flex-shrink mx-3 text-[11px] font-bold text-slate-400">또는 휴대폰 번호 로그인</span>
         <div class="flex-grow border-t border-slate-700"></div>
       </div>
 
@@ -883,8 +883,13 @@
             updateHeaderAuthBtn();
             syncVipModalState();
             googleNicknameModal.classList.add('hidden');
-            showToast(isVipUser ? `👑 ${currentNickname}님 VIP 등록 완료!` : `✨ ${currentNickname}님, 환영합니다!`);
-            redirectBackIfNeeded();
+            const vipContinuation = continueVipAfterAuthIfNeeded();
+            if (vipContinuation === 'vip') {
+              showToast(`✨ ${currentNickname}님, 이제 VIP 결제를 진행해주세요!`);
+            } else if (!vipContinuation) {
+              showToast(isVipUser ? `👑 ${currentNickname}님 VIP 등록 완료!` : `✨ ${currentNickname}님, 환영합니다!`);
+              redirectBackIfNeeded();
+            }
           } else {
             setGoogleNickStatus(data.error || '별명 등록에 실패했습니다.', false);
           }
@@ -921,8 +926,13 @@
             if (data.needsNickname || !currentNickname) {
               openNicknamePrompt(false);
             } else {
-              showToast(isVipUser ? `👑 ${currentNickname}님 VIP 구글 로그인 완료!` : `✅ ${currentNickname}님 구글 로그인 완료!`);
-              redirectBackIfNeeded();
+              const vipContinuation = continueVipAfterAuthIfNeeded();
+              if (vipContinuation === 'vip') {
+                showToast(`✅ ${currentNickname}님, 이제 VIP 결제를 진행해주세요!`);
+              } else if (!vipContinuation) {
+                showToast(isVipUser ? `👑 ${currentNickname}님 VIP 구글 로그인 완료!` : `✅ ${currentNickname}님 구글 로그인 완료!`);
+                redirectBackIfNeeded();
+              }
             }
           } else {
             showToast(data.error || '구글 로그인에 실패했습니다.');
@@ -963,7 +973,7 @@
       }
 
       // ==========================================
-      // 👑 VIP 모달 (결제 우선 진행 → 성공 시 기존 별명 유지 또는 신규 별명 입력)
+      // 👑 VIP 모달 (로그인/회원가입·별명 등록 후 결제 → 로그인 계정에 VIP 반영)
       // ==========================================
       const vipModal = document.getElementById('vipModal');
       const vipCloseBtn = document.getElementById('vipCloseBtn');
@@ -980,6 +990,35 @@
         if (e.target === webPayNoticeModal) webPayNoticeModal.classList.add('hidden');
       });
 
+      // VIP를 누른 비로그인 유저는 회원가입/로그인을 먼저 마친 뒤 결제창으로 돌아온다.
+      // 새로고침·앱 구글 로그인 복귀에도 의도가 유지되도록 sessionStorage에 남긴다.
+      const PENDING_VIP_AFTER_AUTH_KEY = 'aigameroom_pending_vip_after_auth';
+      let pendingVipAfterAuth = false;
+      try { pendingVipAfterAuth = sessionStorage.getItem(PENDING_VIP_AFTER_AUTH_KEY) === '1'; } catch (e) {}
+
+      function setPendingVipAfterAuth(value) {
+        pendingVipAfterAuth = Boolean(value);
+        try {
+          if (pendingVipAfterAuth) sessionStorage.setItem(PENDING_VIP_AFTER_AUTH_KEY, '1');
+          else sessionStorage.removeItem(PENDING_VIP_AFTER_AUTH_KEY);
+        } catch (e) {}
+      }
+
+      function hasVipReadyAccount() {
+        return Boolean(authToken && currentUsername && currentNickname);
+      }
+
+      function continueVipAfterAuthIfNeeded() {
+        if (!pendingVipAfterAuth || !hasVipReadyAccount()) return false;
+        setPendingVipAfterAuth(false);
+        if (isVipUser && safeReturnTo) {
+          redirectBackIfNeeded();
+          return 'redirect';
+        }
+        openVipModal();
+        return 'vip';
+      }
+
       function syncVipModalState() {
         if (authToken || currentUsername) {
           logoutBtn.classList.remove('hidden');
@@ -994,11 +1033,27 @@
         } else if (currentNickname) {
           vipAccountStatusText.innerHTML = `기존 별명 <strong class="text-amber-300">${currentNickname}</strong> 그대로 유지되며, 결제 완료 시 즉시 <strong>VIP</strong>로 변경됩니다.`;
         } else {
-          vipAccountStatusText.innerHTML = '결제창에서 7,000원 결제 완료 후 사용할 <strong>별명</strong>을 바로 입력하실 수 있습니다.';
+          vipAccountStatusText.innerHTML = '로그인한 계정에 <strong>VIP</strong>가 연결됩니다. 결제 완료 시 모든 게임에 즉시 적용됩니다.';
         }
       }
 
       function openVipModal() {
+        // 결제부터 받지 않는다. 계정이 있어야 VIP를 안전하게 연결하고 복구할 수 있다.
+        if (!authToken || !currentUsername) {
+          setPendingVipAfterAuth(true);
+          vipModal.classList.add('hidden');
+          openAuthModal(true);
+          showToast('VIP 결제를 계정에 연결하려면 먼저 로그인하거나 회원가입해주세요.');
+          return;
+        }
+        if (!currentNickname) {
+          setPendingVipAfterAuth(true);
+          vipModal.classList.add('hidden');
+          openNicknamePrompt(false);
+          showToast('별명을 먼저 등록하면 바로 VIP 결제로 이어집니다.');
+          return;
+        }
+        setPendingVipAfterAuth(false);
         syncVipModalState();
         vipModal.classList.remove('hidden');
       }
@@ -1021,6 +1076,7 @@
         currentNickname = null;
         isVipUser = false;
         isAdminUser = false;
+        setPendingVipAfterAuth(false);
         if (wipeStorage) syncAuthStorage(null, null, false, null);
         if (lobbySocket) {
           try { lobbySocket.disconnect(); } catch (e) {}
@@ -1137,7 +1193,9 @@
       // 🔐 기존 휴대폰 번호 로그인 / 회원가입 모달
       // ==========================================
       const authModal = document.getElementById('authModal');
+      const authModalTitle = document.getElementById('authModalTitle');
       const authModalSub = document.getElementById('authModalSub');
+      const authDividerText = document.getElementById('authDividerText');
       const registerNicknameWrap = document.getElementById('registerNicknameWrap');
       const loginNicknameInput = document.getElementById('loginNickname');
       const checkNicknameBtn = document.getElementById('checkNicknameBtn');
@@ -1159,11 +1217,19 @@
       function setAuthMode(register) {
         isRegisterMode = register;
         authErrorMsg.classList.add('hidden');
+        authModalTitle.textContent = pendingVipAfterAuth
+          ? '👑 VIP 가입 전 로그인/회원가입'
+          : '🟨 AI게임장 통합 로그인';
+        authDividerText.textContent = register
+          ? '또는 휴대폰 번호로 회원가입'
+          : '또는 휴대폰 번호 로그인';
         if (register) {
           document.getElementById('modeRegisterBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer';
           document.getElementById('modeLoginBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer';
           document.getElementById('authSubmitBtn').textContent = '회원가입';
-          authModalSub.textContent = '게임에 표시될 별명(한글·영문 10자 이내)과 휴대폰 번호·비밀번호를 입력하세요.';
+          authModalSub.textContent = pendingVipAfterAuth
+            ? 'VIP 결제를 계정에 안전하게 연결하려면 먼저 회원가입해주세요. 완료하면 바로 VIP 결제창으로 돌아갑니다.'
+            : '게임에 표시될 별명(한글·영문 10자 이내)과 휴대폰 번호·비밀번호를 입력하세요.';
           registerNicknameWrap.classList.remove('hidden');
           registerNicknameWrap.classList.add('flex');
           loginNicknameInput.required = true;
@@ -1171,7 +1237,9 @@
           document.getElementById('modeLoginBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer';
           document.getElementById('modeRegisterBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer';
           document.getElementById('authSubmitBtn').textContent = '로그인';
-          authModalSub.textContent = 'Google 계정 또는 기존 휴대폰 번호로 간편하게 로그인하세요.';
+          authModalSub.textContent = pendingVipAfterAuth
+            ? '이미 계정이 있다면 로그인해주세요. 완료하면 바로 VIP 결제창으로 돌아갑니다.'
+            : 'Google 계정 또는 기존 휴대폰 번호로 간편하게 로그인하세요.';
           registerNicknameWrap.classList.add('hidden');
           registerNicknameWrap.classList.remove('flex');
           loginNicknameInput.required = false;
@@ -1192,8 +1260,12 @@
         }
       });
 
-      document.getElementById('authCloseBtn').addEventListener('click', () => authModal.classList.add('hidden'));
-      authModal.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.add('hidden'); });
+      function closeAuthModal() {
+        setPendingVipAfterAuth(false);
+        authModal.classList.add('hidden');
+      }
+      document.getElementById('authCloseBtn').addEventListener('click', closeAuthModal);
+      authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
       document.getElementById('modeLoginBtn').addEventListener('click', () => setAuthMode(false));
       document.getElementById('modeRegisterBtn').addEventListener('click', () => {
         setAuthMode(true);
@@ -1300,9 +1372,18 @@
             nicknameStatusMsg.classList.add('hidden');
             claimLobbySession();
             connectLobbySocket();
-            showToast(isVipUser ? `👑 ${currentNickname || ''} VIP 로그인 완료!` : `✅ ${currentNickname ? currentNickname + '님 ' : ''}로그인되었습니다!`);
             syncFavoritesFromServer();
-            redirectBackIfNeeded();
+            if (!currentNickname) {
+              openNicknamePrompt(false);
+            } else {
+              const vipContinuation = continueVipAfterAuthIfNeeded();
+              if (vipContinuation === 'vip') {
+                showToast(`✅ ${currentNickname}님, 이제 VIP 결제를 진행해주세요!`);
+              } else if (!vipContinuation) {
+                showToast(isVipUser ? `👑 ${currentNickname || ''} VIP 로그인 완료!` : `✅ ${currentNickname ? currentNickname + '님 ' : ''}로그인되었습니다!`);
+                redirectBackIfNeeded();
+              }
+            }
           } else {
             authErrorMsg.textContent = data.error || '처리에 실패했습니다.';
             authErrorMsg.classList.remove('hidden');
@@ -1314,7 +1395,7 @@
       });
 
       // ==========================================
-      // 💳 Android WebView (AndroidBilling) 결제 우선 진행 & 소비(consume) 처리
+      // 💳 Android WebView (AndroidBilling) 로그인 계정 결제 & 소비(consume) 처리
       // ==========================================
       let pendingAndroidVip = null;
 
@@ -1437,6 +1518,10 @@
       };
 
       vipPaySubmitBtn.addEventListener('click', async () => {
+        if (!hasVipReadyAccount()) {
+          openVipModal();
+          return;
+        }
         const reqInfo = {
           fullPhoneId: currentUsername || '',
           vipNick: currentNickname || ''
@@ -1689,6 +1774,8 @@
             openAuthModal(false);
           }
         }
+      } else if (pendingVipAfterAuth) {
+        openVipModal();
       }
     })();
   </script>
