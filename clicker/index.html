@@ -35,19 +35,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1120;color:#f1f5f9;
  background:rgba(69,26,3,.78);color:#fde68a;backdrop-filter:blur(6px)}
 #autoBtn.on{background:linear-gradient(#fbbf24,#d97706);color:#1c1005}
 #autoBtn.locked{opacity:.75;border-color:rgba(148,163,184,.45);color:#cbd5e1;background:rgba(2,6,23,.66)}
-#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:6px;z-index:5}
-#tabs button{background:rgba(2,6,23,.66);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;
- border-radius:999px;padding:10px 17px;font-weight:900;font-size:14px;cursor:pointer;backdrop-filter:blur(6px)}
-#tabs button.on{background:rgba(217,119,6,.9);color:#fff7ed;border-color:#fbbf24}
-#drawer{position:fixed;left:50%;transform:translateX(-50%);bottom:66px;width:min(700px,94vw);
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:7px;z-index:5;
+ width:min(520px,96vw);justify-content:center}
+#tabs button{flex:1;white-space:nowrap;background:linear-gradient(180deg,rgba(30,64,44,.92),rgba(16,42,28,.94));
+ border:1.5px solid rgba(134,239,172,.45);color:#ecfdf5;border-radius:16px;padding:12px 4px;
+ font-weight:900;font-size:15px;cursor:pointer;backdrop-filter:blur(6px);
+ box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .1s}
+#tabs button:active{transform:scale(.96)}
+#tabs button.on{background:linear-gradient(180deg,#fbbf24,#d97706);color:#2a1602;border-color:#fde68a;
+ box-shadow:0 6px 18px rgba(217,119,6,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+#drawer{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;width:min(700px,94vw);
  max-height:46vh;overflow:auto;background:rgba(2,6,23,.9);border:1px solid rgba(148,163,184,.35);
  border-radius:18px;padding:14px;z-index:7;display:none;backdrop-filter:blur(10px)}
 #drawer.open{display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
-.card{background:rgba(30,41,59,.88);border:1px solid rgba(148,163,184,.3);border-radius:14px;
- padding:12px 10px;text-align:center;font-weight:900;cursor:pointer;font-size:14px}
-.card.on{border-color:#fbbf24;background:rgba(120,53,15,.78)}
-.card small{display:block;color:#94a3b8;font-weight:700;margin-top:3px}
+.card{background:linear-gradient(180deg,rgba(51,65,85,.92),rgba(30,41,59,.94));
+ border:1.5px solid rgba(148,163,184,.35);border-radius:16px;padding:13px 10px;text-align:center;
+ font-weight:900;cursor:pointer;font-size:15px;color:#f1f5f9;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:transform .1s}
+.card:active{transform:scale(.97)}
+.card.on{border-color:#fbbf24;background:linear-gradient(180deg,rgba(180,83,9,.92),rgba(120,53,15,.94));color:#fff7ed}
+.card small{display:block;color:#cbd5e1;font-weight:700;margin-top:3px;font-size:12px}
+.card.on small{color:#fde68a}
 .empty{text-align:center;color:#94a3b8;padding:22px;font-weight:800}
 .overlay{position:fixed;inset:0;background:rgba(2,6,23,.66);display:none;align-items:center;
  justify-content:center;z-index:20;padding:16px;backdrop-filter:blur(4px)}
@@ -324,6 +333,7 @@ const PET_FILE={oviraptor:'Oviraptor.glb',carnotaurus:'Carnotaurus.glb',pterodac
  plesiosaurus:'Plesiosaurus.glb',triceratops:'Triceratops.glb',stegosaurus:'Stegosaurus.glb'};
 const PET_KINDS=Object.keys(PET_NAMES); // 전시용: RPG3 보유 펫(DB)과 무관하게 전체 종류를 바로 보여줌
 const petDisplay=new Set();            // 전시 중인 펫 종류 (여러 마리 동시 배치 가능)
+let petOrder=[];try{petOrder=JSON.parse(get('hero_pet_order')||'[]');}catch(e){petOrder=[];}
 let characters=[],collectionWeapons=[],sel=null,gold=0,pending=0,pendingAuto=0,syncing=false;
 let region=REGIONS.find(r=>r.id===get('hero_region'))||REGIONS[0];
 let monster=MONSTERS.find(m=>m.id===get('hero_monster'))||MONSTERS[0];
@@ -331,7 +341,6 @@ let weaponId=get('hero_weapon')||null;
 let sfxOn=get('hero_sfx')!=='0',bgmOn=get('hero_bgm')!=='0';
 let autoOn=false,autoT=0;
 let combo=0,comboLast=0,comboTimer=null;
-let nextGoldenAt=Date.now()+25000+Math.random()*15000; // 첫 황금 몬스터 25~40초
 let rotateAt=Date.now()+60000;
 
 /* ---------- 3D 경기장 ---------- */
@@ -535,55 +544,36 @@ function floatText(txt,x,y,cls){
  f.textContent=txt;
  f.style.left=((x||innerWidth/2)-16)+'px';f.style.top=((y||innerHeight/2)-28)+'px';
  document.body.appendChild(f);setTimeout(()=>f.remove(),900);}
-function makeGolden(m){
- m.golden=true;m.hp=35;m.maxHp=35;m.goldenT=25;m.baseScale=1.14;
- m.obj.scale.setScalar(1.14);
- m.obj.traverse(o=>{if(o.isMesh&&o.material){
-  const mats=Array.isArray(o.material)?o.material:[o.material];
-  o.material=mats.map(mt=>{const c=mt.clone();
-   if(c.color)c.color.set(0xffc107);
-   c.metalness=.88;c.roughness=.24;
-   if(c.emissive){c.emissive.set(0x9a6200);c.emissiveIntensity=.5;}
-   return c;});
-  if(!Array.isArray(o.material))o.material=o.material[0];}});
- const li=new THREE.PointLight(0xffc107,1.15,6);li.position.y=1.5;m.obj.add(li);
-}
 function spawnMonster(slot){
  loadModel([monster.path],1.55,m=>{
   if(!m)return;
   const a=Math.random()*Math.PI*2,r=ARENA_R-1.4;
   m.obj.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
-  m.hp=20;m.maxHp=20;m.slot=slot;m.atkT=1+Math.random();m.hitT=0;m.deadT=0;m.golden=false;m.baseScale=1;
-  // 황금 몬스터: 예정 시간이 됐고 다른 황금이 없을 때만 등장
-  if(sel&&Date.now()>=nextGoldenAt&&!mons.some(x=>x&&x.golden&&x.deadT<=0)){
-   makeGolden(m);nextGoldenAt=Infinity;
-   toast('✨ 황금 '+monster.name+' 등장! 25초 안에 잡으면 +50 G');
-   beep(1180,.18);setTimeout(()=>beep(1560,.22),130);}
+  m.hp=20;m.maxHp=20;m.slot=slot;m.atkT=1+Math.random();m.hitT=0;m.deadT=0;m.baseScale=1;
   scene.add(m.obj);playAnim(m,['walk','run','idle']);
   mons[slot]=m;
  });
 }
 function placeMonsters(){
- if(mons.some(m=>m&&m.golden&&m.deadT<=0)&&nextGoldenAt===Infinity)
-  nextGoldenAt=Date.now()+30000+Math.random()*30000; // 교체로 황금이 사라지면 재예약
- mons.forEach(m=>{if(m)scene.remove(m.obj);});mons=[];
+  mons.forEach(m=>{if(m)scene.remove(m.obj);});mons=[];
  for(let i=0;i<3;i++)spawnMonster(i);
 }
 let petLoadSeq=0;
+function petSlotX(i,n){return n<=1?0:(i/(n-1)-.5)*10.4;}
+function layoutPets(){
+ const list=petObjs.slice().sort((a,b)=>(petOrder.indexOf(a.kind)<0?99:petOrder.indexOf(a.kind))-(petOrder.indexOf(b.kind)<0?99:petOrder.indexOf(b.kind)));
+ list.forEach((o,i)=>{o.slotX=petSlotX(i,list.length);o.slotZ=-5.6;});
+}
 function placePets(){
- const seq=++petLoadSeq; // 빠르게 토글해도 옛 로딩 결과가 끼어들지 않게
+ const seq=++petLoadSeq;
  petObjs.forEach(p=>scene.remove(p.obj));petObjs=[];
  const kinds=PET_KINDS.filter(k=>petDisplay.has(k));
- const r=ARENA_R+1.6; // 울타리(ARENA_R+.55) 바깥 잔디 위
- kinds.forEach((kind,i)=>{
-  const a=-Math.PI/2+i/kinds.length*Math.PI*2; // 첫 마리는 뒤쪽(화면 위)부터 둘레로 균등 배치
-  const x=Math.cos(a)*r,z=Math.sin(a)*r;
-  loadModel(['gobkit-dino-pack/'+(PET_FILE[kind]||'Oviraptor.glb')],1.0,o=>{
+ kinds.forEach(kind=>{
+  loadModel(['gobkit-dino-pack/'+(PET_FILE[kind]||'Oviraptor.glb')],1.05,o=>{
    if(!o||seq!==petLoadSeq||!petDisplay.has(kind))return;
-   o.kind=kind;o.obj.position.set(x,0,z);
-   o.faceY=Math.atan2(-x,-z);o.obj.rotation.y=o.faceY; // 경기장 중앙을 바라봄
-   scene.add(o.obj);playAnim(o,['idle','walk']);petObjs.push(o);});
- });
+   o.kind=kind;o.obj.position.set(0,0,-5.6);o.obj.rotation.y=0;
+   scene.add(o.obj);playAnim(o,['idle','walk']);petObjs.push(o);layoutPets();
+   o.obj.position.x=o.slotX;});});
 }
 placeMonsters();
 
@@ -603,10 +593,40 @@ function joyMove(e){const r=joy.getBoundingClientRect();
  const d=Math.hypot(dx,dy);if(d>1){dx/=d;dy/=d;}
  joyVec={x:dx,y:dy};
  knob.style.transform=`translate(calc(-50% + ${dx*32}px),calc(-50% + ${dy*32}px))`;}
+let dragPet=null;
+const petRay=new THREE.Raycaster();
+function petAtPoint(cx,cy){
+ const v=new THREE.Vector2((cx/innerWidth)*2-1,-(cy/innerHeight)*2+1);
+ petRay.setFromCamera(v,camera);
+ const hits=petRay.intersectObjects(petObjs.map(p=>p.obj),true);
+ if(!hits.length)return null;
+ let o=hits[0].object;
+ while(o&&!petObjs.some(p=>p.obj===o))o=o.parent;
+ return petObjs.find(p=>p.obj===o)||null;
+}
+function groundX(cx,cy){
+ const v=new THREE.Vector2((cx/innerWidth)*2-1,-(cy/innerHeight)*2+1);
+ petRay.setFromCamera(v,camera);
+ const t=-petRay.ray.origin.y/petRay.ray.direction.y;
+ return petRay.ray.origin.x+petRay.ray.direction.x*t;
+}
 stage.addEventListener('pointerdown',e=>{
  if(!sel){if(token)showCharSelect();else showLogin();return;}
+ const pet=petAtPoint(e.clientX,e.clientY);
+ if(pet){dragPet=pet;pet.obj.position.y=.35;try{stage.setPointerCapture(e.pointerId);}catch(err){}return;}
  attack(false,e.clientX,e.clientY);
 });
+stage.addEventListener('pointermove',e=>{
+ if(!dragPet)return;
+ dragPet.obj.position.x=Math.max(-5.6,Math.min(5.6,groundX(e.clientX,e.clientY)));
+ const sorted=petObjs.slice().sort((a,b)=>a.obj.position.x-b.obj.position.x);
+ petOrder=sorted.map(p=>p.kind);
+ sorted.forEach((o,i)=>{o.slotX=petSlotX(i,sorted.length);});
+});
+const endPetDrag=()=>{if(!dragPet)return;dragPet.obj.position.y=0;dragPet=null;
+ set('hero_pet_order',JSON.stringify(petOrder));layoutPets();};
+stage.addEventListener('pointerup',endPetDrag);
+stage.addEventListener('pointercancel',endPetDrag);
 function nearestMonster(){
  let best=null,bd=1e9;
  mons.forEach(m=>{if(!m||m.deadT>0)return;
@@ -650,11 +670,7 @@ function damageMonster(mon,x,y){
   const dir=mon.obj.position.clone().sub(heroPos).setY(0).normalize();
   mon.obj.position.add(dir.multiplyScalar(.28));clampArena(mon.obj.position);
   if(mon.hp<=0){mon.deadT=1.1;playAnim(mon,['death','die'],true);
-   if(mon.golden){addGold(50,false);
-    floatText('✨ 황금 몬스터 +50 G',x,(y||innerHeight/2)-110,'goldBig');
-    toast('✨ 황금 몬스터 처치! +50 G');
-    nextGoldenAt=Date.now()+60000+Math.random()*30000;} // 다음 황금 60~90초 뒤
-   const slot=mon.slot;
+      const slot=mon.slot;
    setTimeout(()=>{scene.remove(mon.obj);
     if(mons[slot]===mon)mons[slot]=null;spawnMonster(slot);},1100);}
 }
@@ -735,13 +751,6 @@ const clock=new THREE.Clock();let flashT=0;
   if(openTab==='monsters')renderDrawer();}
  // 몬스터 AI: 다가와서 공격 (캐릭터는 무적, 표시 없음)
  mons.forEach(m=>{if(!m||m.deadT>0)return;
-  if(m.golden){m.goldenT-=dt;
-   if(m.goldenT<=0){m.deadT=1;    toast('✨ 황금 몬스터가 도망갔어요…');
-    nextGoldenAt=Date.now()+45000+Math.random()*30000;
-    const slot=m.slot;
-    setTimeout(()=>{scene.remove(m.obj);
-     if(mons[slot]===m)mons[slot]=null;spawnMonster(slot);},900);
-    return;}}
   if(m.hitT>0)m.hitT=Math.max(0,m.hitT-dt*3);
   const p=m.obj.position,d=p.distanceTo(heroPos);
   if(sel&&d>1.35){
@@ -762,8 +771,11 @@ const clock=new THREE.Clock();let flashT=0;
   const s=(m.baseScale||1)*(1+Math.sin(m.hitT*Math.PI)*.12);
   m.obj.scale.set(s,(m.baseScale||1)/Math.sqrt(1+Math.sin(m.hitT*Math.PI)*.12),s);
  });
- petObjs.forEach((p,i)=>{ // 전시용 펫은 경기장 바깥 제자리에서 중앙을 바라봄
-  p.obj.rotation.y=(p.faceY||0)+Math.sin(t*.8+i*1.7)*.12;
+ petObjs.forEach((p,i)=>{
+  if(dragPet!==p&&p.slotX!==undefined){
+   p.obj.position.x+=(p.slotX-p.obj.position.x)*Math.min(1,dt*7);
+   p.obj.position.z+=((p.slotZ||-5.6)-p.obj.position.z)*Math.min(1,dt*7);}
+  p.obj.rotation.y=Math.sin(t*.8+i*1.7)*.12;
  });
  // 클릭 공격 휘두르기 연출 (무기 회전 + 몸 기울임)
  if(hero&&swingT>0){
@@ -786,12 +798,23 @@ function beep(f,d){if(!sfxOn)return;try{actx=actx||new(window.AudioContext||webk
  const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='triangle';
  g.gain.setValueAtTime(.1,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
+let bgmTimer=null;
 function bgm(on){try{
- if(bgmNodes){bgmNodes.forEach(n=>{try{n.stop()}catch(e){}});bgmNodes=null;}
+ if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
+ if(bgmNodes){bgmNodes.forEach(n=>{try{n.disconnect()}catch(e){}});bgmNodes=null;}
  if(!on)return;actx=actx||new(window.AudioContext||webkitAudioContext)();
- const g=actx.createGain();g.gain.value=.022;g.connect(actx.destination);
- bgmNodes=[196,247,294].map(f=>{const o=actx.createOscillator();o.type='sine';
-  o.frequency.value=f;o.connect(g);o.start();return o;});}catch(e){}}
+ if(actx.state==='suspended')actx.resume();
+ const master=actx.createGain();master.gain.value=.05;
+ const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
+ master.connect(lp);lp.connect(actx.destination);bgmNodes=[master];
+ const notes=[262,330,392,523,392,330,294,392];let step=0;
+ const play=()=>{if(!bgmTimer)return;const t=actx.currentTime;
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type='sine';o.frequency.value=notes[step%notes.length];step++;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.06);
+  g.gain.exponentialRampToValueAtTime(.001,t+1.6);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+1.7);};
+ bgmTimer=setInterval(play,620);play();}catch(e){}}
 
 /* ---------- 서버 연동 (RPG3 공유) ---------- */
 /* [Claude 12-15h] RPG3 ↔ 용사키우기 이중로그인: 이 탭의 세션 번호(hs). 진입 시 claim=1 로 자리 차지 → RPG3는 로그아웃,
@@ -1082,7 +1105,6 @@ function selectChar(c){
  sel=c;gold=c.gold;pending=0;pendingAuto=0;autoOn=false;updateAutoBtn();updateGold();
  combo=0;$('combo').style.display='none';
  rotateAt=Date.now()+60000;
- nextGoldenAt=Date.now()+25000+Math.random()*15000;
  $('who').textContent=c.name+' · '+(JOBS[c.jobId]||c.jobId)+' Lv.'+c.lv+(isVip?' 👑':'');
  $('createWin').classList.add('hidden');
  placeHero();placePets();placeMonsters();bgm(bgmOn);
