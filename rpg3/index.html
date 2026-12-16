@@ -1144,6 +1144,33 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
 #vipSellTabs.hidden{display:none}
 #vipSellTabs button{min-height:46px;border:1.6px solid #7a2a1e;border-radius:5px;font-size:14px;
   font-weight:900;background:linear-gradient(180deg,#f0e2c0,#e0cda0);color:#5c2016}
+/* [몽이 12-17] AI게임장 VIP 패키지 모달 (인벤토리 VIP 버튼) */
+#vipPkgWin{position:fixed;inset:0;z-index:62;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,6,18,.62);padding:14px}
+#vipPkgWin.hidden{display:none}
+#vipPkgPanel{width:430px;max-width:96vw;max-height:94dvh;overflow-y:auto;border-radius:16px;color:#f2eefc;
+  background:linear-gradient(180deg,#241436,#17102a 55%,#120c22);border:1.6px solid #6a4a9a;
+  box-shadow:0 22px 60px rgba(0,0,0,.65);padding:18px 16px 16px;box-sizing:border-box}
+.vipPkgHead{display:flex;align-items:flex-start;gap:10px}
+.vipPkgCrown{flex:none;width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;background:rgba(90,50,140,.45);border:1.4px solid #8a5ac0}
+.vipPkgTitle{flex:1;font-size:19px;font-weight:900;color:#ffb347;line-height:1.3}
+.vipPkgBadge{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:900;
+  color:#ffe9b0;background:rgba(120,70,180,.5);border:1.2px solid #a87ae0;vertical-align:2px;white-space:nowrap}
+.vipPkgSub{margin-top:3px;font-size:12.5px;font-weight:700;color:#cbb8ec}
+#vipPkgClose{flex:none;width:34px;height:34px;border:0;background:none;color:#d8ccf2;font-size:20px;font-weight:900;cursor:pointer}
+.vipPkgBox{margin-top:14px;border-radius:12px;padding:13px 14px;line-height:1.55}
+.vipPkgBox.purple{background:rgba(64,32,110,.42);border:1.4px solid #7a4ab0}
+.vipPkgBox.green{background:rgba(10,60,48,.5);border:1.4px solid #1f8a6a;text-align:center}
+.vipPkgBoxT{font-size:14.5px;font-weight:900;color:#ffb347;margin-bottom:5px}
+.vipPkgBox.green .vipPkgBoxT{color:#3ae0b0}
+.vipPkgBox p{margin:0;font-size:13.5px;font-weight:700;color:#efe9fc}
+.vipPkgBox p b{color:#ffd94a}
+#vipPkgBuy{width:100%;min-height:54px;margin-top:16px;border:0;border-radius:12px;cursor:pointer;
+  font-size:16px;font-weight:900;color:#14202e;
+  background:linear-gradient(90deg,#5eead4,#a7f36d 45%,#fde68a);box-shadow:0 8px 22px rgba(94,234,212,.28)}
+#vipPkgLogout{width:100%;min-height:46px;margin-top:10px;border-radius:12px;cursor:pointer;
+  font-size:14px;font-weight:900;color:#e8e2f6;background:rgba(40,30,70,.65);border:1.4px solid #5a4a86}
 #settingsWin{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;
   background:rgba(12,16,8,.55);padding:14px}
 #settingsPanel{width:460px;max-width:96vw;max-height:94dvh;overflow-y:auto;color:#f3e3b3;
@@ -2022,6 +2049,29 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
     </div>
   </div>
 </section>
+
+<!-- AI게임장 VIP 패키지 모달 -->
+<div id="vipPkgWin" class="hidden" role="dialog" aria-label="AI게임장 VIP 패키지">
+  <div id="vipPkgPanel">
+    <div class="vipPkgHead">
+      <div class="vipPkgCrown">👑</div>
+      <div class="vipPkgTitle">AI게임장 VIP 패키지<span class="vipPkgBadge">7,000원 / 평생 적용</span>
+        <div class="vipPkgSub">VIP 결제는 모든 게임에 VIP 혜택이 적용됩니다</div>
+      </div>
+      <button id="vipPkgClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="vipPkgBox purple">
+      <div class="vipPkgBoxT">✨ 간편 VIP 가입 안내</div>
+      <p id="vipPkgStatus"></p>
+    </div>
+    <div class="vipPkgBox green">
+      <div class="vipPkgBoxT">결제 시스템 안내</div>
+      <p>Google Play 스토어 앱 환경에서 7,000원 1회 결제 시<br>AI게임장의 모든 게임에 VIP가 즉시 적용됩니다.</p>
+    </div>
+    <button id="vipPkgBuy">💳 Google Play로 7,000원 결제하기</button>
+    <button id="vipPkgLogout">현재 계정 로그아웃</button>
+  </div>
+</div>
 
 <!-- 강화 창 (강화 장인) -->
 <section class="win hidden" id="enhanceWin" aria-label="장비 강화">
@@ -7278,27 +7328,38 @@ const VIP_ONLY_INV_SHOP=true;   // [Claude 12-15] VIP 전용으로 전환
 /* VIP 가입 안내 버튼이 여는 주소 — AI게임장 VIP 가입 페이지 주소가 정해지면 여기에 넣으세요 */
 const VIP_JOIN_URL="https://play.google.com/store/apps/details?id=com.vusana.aigame";
 const VIP_ASK_URL="https://open.kakao.com/o/sVoSavYi";
-function canUseInvShop(){ return !VIP_ONLY_INV_SHOP || !!player.vip || !!AUTH.isAdmin; }
-function showVipPromo(){
-  $("vipStatus").innerHTML=`<div class="vipPromo"><div class="vipPromoT">👑 VIP 기능입니다</div>
-    어디서든 <b>물약상점 · 아이템판매 · 창고</b>를 바로 열 수 있어요.<br>
-    VIP는 구글스토어 <b>AI게임장 앱</b>에서 가입할 수 있어요.</div>
-    <button id="vipJoinBtn">${VIP_JOIN_URL?"구글스토어에서 가입하세요~":"VIP 가입 문의 (카카오톡)"}</button>`;
-  $("vipJoinBtn").onclick=()=>{ try{ open(VIP_JOIN_URL||VIP_ASK_URL,"_blank","noopener"); }catch(e){} };
-  ["vipPotion","vipSell","vipVault","vipSoon"].forEach(id=>$(id).classList.add("hidden"));
-  $("vipSellTabs").classList.add("hidden");
-  $("vipWin").classList.remove("hidden");
+function canUseInvShop(){ return !VIP_ONLY_INV_SHOP || !!player.vip || !!AUTH.isVip || !!AUTH.isAdmin; }
+function showVipPromo(){ showVipPkg(); }
+function showVipPkg(){
+  const nick=AUTH.nickname||AUTH.username||player.name||"";
+  const isVip=!!(player.vip||AUTH.isVip||AUTH.isAdmin);
+  $("vipPkgStatus").innerHTML=isVip
+    ?`현재 <b>${escHtml(nick)}</b> 님 계정에 VIP가 적용되어 있습니다.`
+    :`현재 <b>${escHtml(nick)}</b> 님 계정은 아직 VIP가 아닙니다.`;
+  $("vipWin").classList.add("hidden");
+  $("vipPkgWin").classList.remove("hidden");
   beep(520,.08,"sine",.04);
 }
+function closeVipPkg(){ $("vipPkgWin").classList.add("hidden"); }
+$("vipPkgClose").onclick=()=>closeVipPkg();
+$("vipPkgWin").addEventListener("pointerdown",e=>{ if(e.target===$("vipPkgWin"))closeVipPkg(); });
+$("vipPkgBuy").onclick=()=>{
+  /* 폰 앱(웹뷰) 안에서는 외부 사이트를 열지 않음 — 앱 대기실 VIP 결제로 안내 */
+  if(window.AndroidBridge||window.AndroidBilling){
+    log("앱 대기실의 VIP 메뉴에서 결제할 수 있어요.","sys"); beep(440,.08,"sine",.04); return;
+  }
+  try{ open(VIP_JOIN_URL,"_blank","noopener"); }catch(e){}
+};
+$("vipPkgLogout").onclick=()=>{ closeVipPkg(); authLogout(); };
 function openVipWin(){
-  $("vipSellTabs").classList.add("hidden");
-  if(!canUseInvShop()){ showVipPromo(); return; }
-  ["vipPotion","vipSell","vipVault","vipSoon"].forEach(id=>$(id).classList.remove("hidden"));
-  $("vipStatus").innerHTML=player.vip
-    ? "👑 <b>VIP 회원</b>이에요. 물약상점·아이템판매·창고를 이용할 수 있어요."
-    : "관리자 계정이에요. 물약상점·아이템판매·창고를 이용할 수 있어요.";
-  $("vipWin").classList.remove("hidden");
-  beep(700,.08,"sine",.04);
+  /* 인벤토리 [VIP] 분기: VIP(관리자 포함)는 기존 VIP 메뉴, 일반 유저는 결제 모달 */
+  if(!canUseInvShop()){ showVipPkg(); return; }
+  closeVipPkg();
+  const w=$("vipWin");
+  if(!w.classList.contains("hidden")){ w.classList.add("hidden"); beep(440,.06,"sine",.03); return; }
+  $("vipStatus").innerHTML="👑 VIP 적용 중 — 물약상점 · 아이템판매 · 창고를 어디서든 쓸 수 있어요.";
+  w.classList.remove("hidden");
+  beep(620,.06,"sine",.03);
 }
 $("vipPotion").onclick=()=>{ $("vipWin").classList.add("hidden"); openInvShop("buy"); };
 $("vipSell").onclick=()=>{ $("vipSellTabs").classList.toggle("hidden"); beep(620,.05,"sine",.03); };
@@ -11195,6 +11256,8 @@ addEventListener("keydown",e=>{
     const shop=$("shopWin");
     if(invShopMode&&shopTab==="sell"&&!shop.classList.contains("hidden")){
       shop.classList.add("hidden"); beep(440,.06,"sine",.03);
+    }else if(!canUseInvShop()){
+      showVipPromo();   /* 일반 유저: 결제 모달만 */
     }else{
       openInvShop("sell",sellCat);
       $("invWin").classList.remove("hidden"); renderInv(); arrangeWins();
@@ -11203,7 +11266,7 @@ addEventListener("keydown",e=>{
   }
   else if(k==="escape"){
     /* 열린 창이 있으면 그 창부터 닫고, 없으면 메뉴창 */
-    const openIds=["invWin","charWin","statWin","helpWin","skillWin","shopWin","advWin","playerWin","dlgWin","partyReqWin","playerMenu","equipViewWin","vaultWin","vipWin","settingsWin","chatMenu","portalWin","enhanceWin","affixBoardWin","equipBoardWin","petWin","gemWin","buyConfirmWin"]
+    const openIds=["invWin","charWin","statWin","helpWin","skillWin","shopWin","advWin","playerWin","dlgWin","partyReqWin","playerMenu","equipViewWin","vaultWin","vipWin","vipPkgWin","settingsWin","chatMenu","portalWin","enhanceWin","affixBoardWin","equipBoardWin","petWin","gemWin","buyConfirmWin"]
       .filter(id=>!$(id).classList.contains("hidden"));
     if(openIds.length||TRADE.id||TRADE.pendingReq||mapToggled){
       if(TRADE.pendingReq)respondTrade(false);
