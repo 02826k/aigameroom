@@ -2471,6 +2471,7 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
     <button class="menuBtn" id="menuSettings">설정</button>
     <button class="menuBtn hidden" id="menuPartyLeave">파티 탈퇴</button>
     <button class="menuBtn" id="menuLogout">로그아웃</button>
+    <button class="menuBtn exitBtn" id="menuExit">게임종료</button>
     <div id="menuConfirm" class="hidden">
       <p id="menuConfirmText"></p>
       <div class="menuConfirmRow">
@@ -2561,11 +2562,11 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
 
 <!-- 모바일 버튼 -->
 <div id="touchBtns">
-  <button id="btnAtk">공격</button>
-  <button id="btnInv">인벤</button>
-  <button id="btnSkill">스킬</button>
-  <button id="btnAdv">모험</button>
   <button id="btnRecall" title="누르고 있으면 마을로 귀환 (B)">마을로</button>
+  <button id="btnAdv">모험</button>
+  <button id="btnSkill">스킬</button>
+  <button id="btnInv">인벤</button>
+  <button id="btnAtk">공격</button>
 </div>
 
 <!-- 파티원 목록 (채팅 위) -->
@@ -10610,21 +10611,26 @@ $("hudResetPos").onclick=()=>{
   saveSettings(); applyHudPos(); arrangeWins(); saveGame(false);
   log("에너지바와 창 위치를 기본 위치로 되돌렸어요.","sys"); beep(560,.06,"sine",.03);
 };
-/* 게임종료: 저장 후 창 닫기 시도, 브라우저가 막으면 빈 화면으로 교체.
-   직접 연 탭은 보안상 스크립트로 닫을 수 없어서, 이게 가장 가까운 종료 방식이다. */
+/* [몽이 12-16] 게임종료: 저장 후 AI게임장 대기실로 이동.
+   폰 앱(웹뷰)에서는 사이트를 열지 않고 뒤로가기로 앱 대기실로 복귀,
+   컴퓨터에서는 대기실 사이트로 이동 */
 function exitGame(){
   try{ saveGame(false); }catch(e){}
   try{ if(typeof mpSave==="function")mpSave(); }catch(e){}
-  try{ window.open("","_self"); }catch(e){}
-  try{ window.close(); }catch(e){}
-  /* 서버 저장 전송이 나갈 시간을 준 뒤, 창이 아직 열려 있으면 빈 화면으로 교체 */
+  const inApp=!!(window.AndroidBridge||window.AndroidBilling);
   setTimeout(()=>{
-    try{ location.replace("about:blank"); }catch(e){}
-    setTimeout(()=>{ $("exitWin").classList.remove("hidden"); },400);
+    if(inApp){
+      if(history.length>1){ history.back(); return; }
+      try{ window.close(); }catch(e){}
+      setTimeout(()=>{ $("exitWin").classList.remove("hidden"); },400);
+    }else{
+      location.replace("https://02826k.github.io/aigameroom/");
+    }
   },600);
 }
 $("authExit").onclick=exitGame;
 $("settingsExit").onclick=exitGame;
+$("menuExit").onclick=exitGame;
 $("exitBack").onclick=()=>$("exitWin").classList.add("hidden");
 $("setBgm").addEventListener("input",e=>{
   SETTINGS.bgm=clamp(+e.target.value/100,0,1);
@@ -23242,6 +23248,40 @@ requestAnimationFrame(frame);
   el.addEventListener("click",e=>{
     if(el.dataset.justDragged){ e.stopPropagation(); e.preventDefault(); }
   },true);
+})();
+</script>
+<script>
+/* [몽이 12-16] 몬스터·힐 대상 상태창 드래그 이동 + 마지막 위치 기억 */
+(function(){
+  ["targetWin","healTargetWin"].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    el.style.cursor="move"; el.style.touchAction="none";
+    const key="rpg3-"+id+"-pos";
+    try{ const p=JSON.parse(localStorage.getItem(key)||"null");
+      if(p&&isFinite(p.x)&&isFinite(p.y)){
+        el.style.left=Math.max(0,Math.min(innerWidth-120,p.x))+"px";
+        el.style.top=Math.max(0,Math.min(innerHeight-60,p.y))+"px";
+        el.style.transform="none";
+      } }catch(e){}
+    let drag=null;
+    el.addEventListener("pointerdown",e=>{
+      if(e.button!=null&&e.button!==0)return;
+      const r=el.getBoundingClientRect();
+      drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+      e.preventDefault(); e.stopPropagation();
+    });
+    addEventListener("pointermove",e=>{
+      if(!drag)return;
+      const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-drag.dx));
+      const y=Math.max(0,Math.min(innerHeight-40,e.clientY-drag.dy));
+      el.style.left=x+"px"; el.style.top=y+"px"; el.style.transform="none";
+      e.preventDefault();
+    },{passive:false});
+    addEventListener("pointerup",()=>{
+      if(!drag)return; drag=null;
+      try{ localStorage.setItem(key,JSON.stringify({x:parseInt(el.style.left)||0,y:parseInt(el.style.top)||0})); }catch(e){}
+    });
+  });
 })();
 </script>
 </body>
