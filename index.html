@@ -1511,9 +1511,15 @@
         }
 
         // 테스트 구매·잘못된 상품은 재시도해도 성공하지 않으므로 복구 영수증을 정리한다.
+        // 이때 Play 쪽 구매도 소비(consume)해야 한다. 소비하지 않으면 그 계정에
+        // 상품이 '보유 중'으로 남아, 라이선스 테스터에서 빠져 실제 결제를 하려 해도
+        // 재구매가 막혀 결제 오류가 난다.
         // 로그인 필요·계정 불일치·별명 필요는 로그인/별명 등록 후 복구할 수 있어 남겨둔다.
-        if (data.code === 'TEST_PURCHASE' || data.code === 'INVALID_PRODUCT') {
+        if (data.code === 'TEST_PURCHASE' || data.code === 'INVALID_PRODUCT' || data.code === 'REWARDED_PURCHASE_NOT_ALLOWED') {
           clearPendingPurchaseLocally();
+          if (window.AndroidBilling && typeof window.AndroidBilling.consumeVipPurchase === 'function') {
+            try { window.AndroidBilling.consumeVipPurchase(purchaseToken); } catch (e) {}
+          }
         }
         return { ok: false, code: data.code || null, message: data.message || data.error || '⚠️ 영수증 확인이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.' };
       }
