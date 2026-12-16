@@ -7339,15 +7339,113 @@ function showVipPkg(){
   $("vipWin").classList.add("hidden");
   $("vipPkgWin").classList.remove("hidden");
   beep(520,.08,"sine",.04);
+  if(!isVip)vipRetryPending();   // 이전 결제 영수증이 남아 있으면 복구 시도
 }
 function closeVipPkg(){ $("vipPkgWin").classList.add("hidden"); }
 $("vipPkgClose").onclick=()=>closeVipPkg();
 $("vipPkgWin").addEventListener("pointerdown",e=>{ if(e.target===$("vipPkgWin"))closeVipPkg(); });
+/* ===== 폰 앱 VIP 실제 결제 (AI게임장 대기실과 동일 방식) =====
+   대기실 원본: AndroidBilling.startVipPurchase(SKU) 호출 →
+   네이티브가 window.onAndroidBillingSuccess(productId,purchaseToken) 콜백 →
+   POST /api/vip/google-verify (로그인 토큰 헤더) 서버 검증 →
+   성공/409/테스트구매 거부 시 AndroidBilling.consumeVipPurchase(token).
+   검증 전 영수증은 localStorage에 먼저 저장해 실패해도 복구한다. */
+const VIP_PLAY_SKU="vip_lifetime_pass";
+const VIP_PENDING_KEY="aigameroom_pending_vip_purchase";   // 대기실과 같은 키
+let vipPendingReq=null;
+function vipBuyBtnReset(){
+  const b=$("vipPkgBuy"); b.disabled=false;
+  b.textContent="💳 Google Play로 7,000원 결제하기";
+}
+function vipSavePending(productId,purchaseToken){
+  try{ localStorage.setItem(VIP_PENDING_KEY,JSON.stringify({
+    productId:productId||VIP_PLAY_SKU,purchaseToken,
+    username:AUTH.username||null,nickname:AUTH.nickname||null,savedAt:Date.now()
+  })); }catch(e){}
+}
+function vipClearPending(){ try{ localStorage.removeItem(VIP_PENDING_KEY); }catch(e){} }
+function vipConsume(purchaseToken){
+  if(window.AndroidBilling&&typeof window.AndroidBilling.consumeVipPurchase==="function"){
+    try{ window.AndroidBilling.consumeVipPurchase(purchaseToken); }catch(e){}
+  }
+}
+async function vipVerifyPurchase(productId,purchaseToken,opts={}){
+  const pid=productId||VIP_PLAY_SKU;
+  vipSavePending(pid,purchaseToken);   // 검증 전에 먼저 저장 (영수증 유실 방지)
+  const headers={"Content-Type":"application/json"};
+  if(AUTH.token)headers["Authorization"]="Bearer "+AUTH.token;
+  const res=await fetch(API_BASE_URL+"/api/vip/google-verify",{
+    method:"POST",headers,
+    body:JSON.stringify({username:AUTH.username||undefined,
+      nickname:AUTH.nickname||undefined,productId:pid,purchaseToken})
+  });
+  const data=await res.json().catch(()=>({}));
+  if(res.ok&&(data.ok||data.isVip||data.token)){
+    vipClearPending(); vipConsume(purchaseToken);
+    if(data.token)AUTH.token=data.token;
+    if(data.username)AUTH.username=data.username;
+    AUTH.isVip=true; player.vip=true;
+    syncAuthStorage(); applyAuthToPlayer();
+    if(!$("vipPkgWin").classList.contains("hidden"))showVipPkg();   // 모달 문구 갱신
+    if(!opts.silent){ log(`👑 ${AUTH.nickname||""}님 VIP 적용 완료!`,"sys"); beep(880,.12,"sine",.05); }
+    return {ok:true};
+  }
+  if(res.status===409){   // 이미 사용된 영수증 정리 (대기실과 동일)
+    vipClearPending(); vipConsume(purchaseToken);
+    return {ok:false,message:data.message||"이미 사용된 결제 내역을 정리했습니다. 다시 결제하기를 눌러 주세요."};
+  }
+  /* 테스트구매·잘못된 상품은 재시도해도 안 되므로 영수증+Play 구매를 정리해야
+     재구매가 막히지 않는다 (대기실과 동일). 로그인 필요 등은 복구 가능해 남긴다. */
+  if(data.code==="TEST_PURCHASE"||data.code==="INVALID_PRODUCT"||data.code==="REWARDED_PURCHASE_NOT_ALLOWED"){
+    vipClearPending(); vipConsume(purchaseToken);
+  }
+  return {ok:false,message:data.message||data.error||"⚠️ 영수증 확인이 지연되고 있습니다. 잠시 후 다시 시도해 주세요."};
+}
+window.onAndroidBillingSuccess=async(productId,purchaseToken)=>{
+  vipPendingReq=null;
+  if(!purchaseToken){ vipBuyBtnReset(); log("⚠️ 결제 토큰을 받지 못했습니다.","sys"); return; }
+  vipSavePending(productId,purchaseToken);
+  $("vipPkgBuy").textContent="결제 영수증 확인 중...";
+  try{
+    const r=await vipVerifyPurchase(productId,purchaseToken);
+    if(!r.ok)log(r.message,"sys");
+  }catch(e){
+    log("⚠️ 네트워크가 불안정해 영수증이 저장되었습니다. 연결 후 다시 확인됩니다.","sys");
+  }finally{ vipBuyBtnReset(); }
+};
+window.onAndroidBillingCancel=()=>{
+  vipPendingReq=null; vipBuyBtnReset(); log("결제가 취소되었습니다.","sys");
+};
+window.onAndroidBillingError=(msg)=>{
+  vipPendingReq=null; vipBuyBtnReset();
+  log(msg||"⚠️ 결제 처리 중 오류가 발생했습니다.","sys");
+};
+async function vipRetryPending(){   // 저장된 영수증 복구 (대기실 retryPendingPurchaseIfAny와 동일 취지)
+  if(!AUTH.token||!AUTH.nickname||AUTH.isVip)return;
+  let p=null; try{ p=JSON.parse(localStorage.getItem(VIP_PENDING_KEY)||"null"); }catch(e){}
+  if(!p||!p.purchaseToken)return;
+  if(p.username&&AUTH.username&&p.username!==AUTH.username)return;   // 다른 계정 영수증은 건드리지 않음
+  try{ await vipVerifyPurchase(p.productId,p.purchaseToken,{silent:true}); }catch(e){}
+}
+window.addEventListener("load",()=>setTimeout(vipRetryPending,1500));
 $("vipPkgBuy").onclick=()=>{
-  /* 폰 앱(웹뷰) 안에서는 외부 사이트를 열지 않음 — 앱 대기실 VIP 결제로 안내 */
-  if(window.AndroidBridge||window.AndroidBilling){
+  /* 폰 앱(브리지 존재): 대기실과 같은 네이티브 결제창 호출 */
+  if(window.AndroidBilling&&typeof window.AndroidBilling.startVipPurchase==="function"){
+    if(!AUTH.token||!AUTH.nickname){
+      log("로그인 후 결제할 수 있어요.","sys"); beep(440,.08,"sine",.04); return;
+    }
+    vipPendingReq={username:AUTH.username,nickname:AUTH.nickname};
+    const b=$("vipPkgBuy"); b.disabled=true; b.textContent="Google Play 결제창 여는 중...";
+    try{ window.AndroidBilling.startVipPurchase(VIP_PLAY_SKU); }
+    catch(e){ vipPendingReq=null; vipBuyBtnReset();
+      log("⚠️ 결제창을 여는 중 오류가 발생했습니다.","sys"); }
+    return;
+  }
+  /* 앱 웹뷰인데 결제 브리지가 없으면 외부 사이트를 열지 않고 안내 */
+  if(window.AndroidBridge){
     log("앱 대기실의 VIP 메뉴에서 결제할 수 있어요.","sys"); beep(440,.08,"sine",.04); return;
   }
+  /* 웹(브리지 없음): 기존 Play 스토어 링크 유지 */
   try{ open(VIP_JOIN_URL,"_blank","noopener"); }catch(e){}
 };
 $("vipPkgLogout").onclick=()=>{ closeVipPkg(); authLogout(); };
