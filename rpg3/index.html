@@ -3,7 +3,11 @@
   ================================================================================
   [RPG3 — 전체이용가 버전]  (Claude 2026-12-14 시작, RPG19 muse 최종본 기반 복사)
   ※ muse.ai 와 번갈아 작업: 아래 규칙 유지, 바꾼 곳은 [RPG3] / [Claude 날짜] 표시
+  - [muse 12-16] 창고 단일화: 이름변경 입력칸·버튼 삭제, 창고 1개면 번호 탭 버튼 숨김
+      (예전 다중 탭에 아이템이 남아 있으면 탭 버튼을 보여줘 접근 보장, 저장 데이터 호환 유지)
   - [muse 12-16] 아이콘 적용: 빈 파비콘(data:,) 제거, index.html 옆 icon.png를 파비콘·즐겨찾기·홈화면 아이콘으로 연결
+  - [muse 12-16] 보석상인 미라 "모든보석 제련하기": 한 번 클릭으로 노멀→매직→레어→유니크까지
+      가능한 제련을 끝까지 연쇄 실행(새로 생긴 상위 보석 포함), 짜잔 연출·로그는 최종 요약 1회만
   - [muse 12-16] 깃(GitHub Pages)용 자동 로그인: 로비(aigameroom)에서 넘어올 때 주소 해시(#token=...)로
       받은 토큰을 즉시 주소창에서 지우고, 서버 /api/load로 검증해 닉네임·VIP·관리자 여부를
       서버 값으로 확정 후 바로 입장. 같은 도메인 localStorage 토큰도 동일하게 서버 검증 후 자동 로그인.
@@ -957,10 +961,9 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
 .vaultHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;
   font-size:12px;font-weight:800;color:#5a4f36}
 .vaultHead b{color:#8a6414}
-.vaultHead input{flex:1;min-width:90px;border:1.4px solid #8a7a52;border-radius:3px;background:#f8f2de;
-  padding:5px 8px;font-size:12.5px;font-family:inherit;font-weight:700;min-height:32px}
 .vaultHead button{min-height:32px;padding:0 11px;border:1px solid #8a7a52;background:#e8dec2;border-radius:3px;
   font-size:11.5px;font-weight:900;color:#4c4430}
+#vaultSort{margin-left:auto}
 .petPick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
 .petPickB{position:relative;display:flex;flex-direction:column;align-items:center;padding:4px 2px;border:1.5px solid #b9a77a;border-radius:6px;background:#fffaf0;cursor:pointer;font:inherit}
 .petPickB.on{border-color:#e08a2c;background:#ffe9c4;box-shadow:0 0 0 2px #f3b65a66}
@@ -1688,6 +1691,8 @@ body{background:#16243e;color:#eaf1ff}
 #gemSynth button{min-height:36px;border-radius:5px;font-weight:800;cursor:pointer;
   border:1.4px solid #b08ae0;background:linear-gradient(180deg,#4a2e6e,#2e1a4a);color:#f0e4ff}
 #gemSynth button.alt{border-color:#6a8ac0;background:linear-gradient(180deg,#2e4a7a,#1d3258);color:#e6f0ff}
+#gemSynth button.gemSynthAll{margin-top:4px;min-height:42px;border-color:#f2c94c;
+  background:linear-gradient(180deg,#8a6420,#5c3f10);color:#fff3d6;font-size:14px}
 #gemSynth button:disabled{opacity:.5;cursor:default}
 .vipPromo{text-align:center;color:#e8eefc;font-weight:700;line-height:1.6;padding:6px 2px 10px}
 .vipPromoT{font-size:18px;font-weight:900;color:#f2c94c;margin-bottom:6px}
@@ -1752,7 +1757,6 @@ body{background:#16243e;color:#eaf1ff}
 #vaultTabs button.on{background:#6e1a10;color:#fff6de;border-color:#e8a49a}
 .vaultHead{font-size:13.5px;color:#f0e4c8}
 .vaultHead b{color:#ffd94a}
-.vaultHead input{background:#fff8e6;color:#241f14;border-color:#a8843c;font-size:13.5px;font-weight:800}
 .vaultHead button{min-height:36px;background:#4a3826;color:#ffe9a8;border-color:#c9a13c;font-size:13px}
 #vaultCol,#vaultCardCol{background:linear-gradient(180deg,#33261a,#281c12);border-color:#a8843c}
 .colHead{color:#fff3d6}
@@ -1937,8 +1941,6 @@ body{background:#16243e;color:#eaf1ff}
     <div class="vaultHead">
       <span>소지 <b><span id="vaultGold">0</span> G</b></span>
       <span id="vaultCap"></span>
-      <input id="vaultTabName" maxlength="12" placeholder="탭 이름" autocomplete="off">
-      <button id="vaultRename">이름 변경</button>
       <button id="vaultSort">정리</button>
     </div>
     <div id="vaultGrid"><div id="vaultDropHi"></div></div>
@@ -2074,12 +2076,12 @@ body{background:#16243e;color:#eaf1ff}
       <span><kbd>M</kbd></span><span>모험 기록 — 오늘의 현상금·일일/주간 목표·수집 도감·업적 (강화·마법부여는 강화 장인, 보석 제련은 보석상인, 환생은 스킬장인)</span>
       <span><kbd>Tab</kbd></span><span>누르는 동안 맵 확대 (미니맵 클릭으로도 가능)</span>
       <span><kbd>Alt</kbd></span><span>바닥에 떨어진 아이템·골드 이름 표시예요 (등급 색상, 수량·골드 금액 포함). Esc 설정의 <b>바닥 아이템 표시</b>에서 <b>눌러서 표시</b>(평소에는 안 보이다가 Alt를 누르고 있는 동안만 표시) 또는 <b>고정 표시</b>(Alt를 누를 때마다 보였다가 다시 누르면 안 보이게 토글)를 고를 수 있어요</span>
-      <span><kbd>Ctrl</kbd>+호버 / <kbd>Ctrl</kbd>+<kbd>클릭</kbd></span><span>인벤토리(I) 가방 장비에 마우스를 올리고 Ctrl을 누르면 장착 중인 아이템과 나란히 비교 툴팁이 떠요. 기본 스탯·마법부여 차이가 ▲ 녹색(더 좋음)/▼ 빨강(더 나쁨)으로 표시돼요. <b>창고가 열려 있으면</b> 가방 아이템(펫 포함)을 Ctrl+클릭해 현재 창고 탭에 바로 넣을 수 있고, 창고 아이템 Ctrl+클릭은 가방으로 옮겨져요. 가방 아이템·펫을 <b>Shift+클릭</b>하면 📌 핀 고정돼요 — 정리 버튼을 눌러도 그 칸에 그대로 남고 드래그·창고 Ctrl/더블클릭 이동이 막혀요(일반 클릭 선택·더블클릭 사용/장착은 그대로, 다시 Shift+클릭하면 해제)</span>
+      <span><kbd>Ctrl</kbd>+호버 / <kbd>Ctrl</kbd>+<kbd>클릭</kbd></span><span>인벤토리(I) 가방 장비에 마우스를 올리고 Ctrl을 누르면 장착 중인 아이템과 나란히 비교 툴팁이 떠요. 기본 스탯·마법부여 차이가 ▲ 녹색(더 좋음)/▼ 빨강(더 나쁨)으로 표시돼요. <b>창고가 열려 있으면</b> 가방 아이템(펫 포함)을 Ctrl+클릭해 창고에 바로 넣을 수 있고, 창고 아이템 Ctrl+클릭은 가방으로 옮겨져요. 가방 아이템·펫을 <b>Shift+클릭</b>하면 📌 핀 고정돼요 — 정리 버튼을 눌러도 그 칸에 그대로 남고 드래그·창고 Ctrl/더블클릭 이동이 막혀요(일반 클릭 선택·더블클릭 사용/장착은 그대로, 다시 Shift+클릭하면 해제)</span>
       <span>미니맵 <kbd>N</kbd><kbd>E</kbd><kbd>S</kbd><kbd>W</kbd></span><span>카메라 방향 전환 — <kbd>[</kbd> <kbd>]</kbd> 키나 오른쪽 위 미니맵 가장자리의 N(북)·E(동)·S(남)·W(서)를 누르면 카메라가 90도씩 회전해요. 지금 바라보는 방향이 미니맵 위쪽에 오도록 N/E/S/W 표시와 미니맵 안 지형·점·플레이어 위치도 함께 돌아가요(Tab 큰 지도는 북쪽 고정). 자유 회전은 없고, 휠로 줌만 돼요</span>
       <span><kbd>,</kbd> / <kbd>.</kbd></span><span>얼굴 보기 — , 키(Shift+,인 &lt;도 가능)나 오른쪽 &lt; 버튼을 누르면 카메라가 주인공 앞으로 이동해 얼굴을 비추고, . 키(Shift+.인 &gt;도 가능)나 &gt; 버튼을 누르면 원래 시점으로 돌아와요. 각 창은 마지막에 닫은 위치를 기억해 다시 열 때 그 자리에 떠요</span>
       <span><kbd>C</kbd></span><span>캐릭터 상세 정보 (C칸에 스킬이 있으면 그 스킬이 먼저 발동)</span>
       <span><kbd>P</kbd></span><span>이 도움말 / 기획 메모</span>
-      <span><kbd>U</kbd></span><span>VIP 아이템 팔기 창 열기 / 닫기 (가방·창고 현재 탭 판매)</span>
+      <span><kbd>U</kbd></span><span>VIP 아이템 팔기 창 열기 / 닫기 (가방·창고 판매)</span>
       <span><kbd>O</kbd></span><span>VIP 창고 열기 / 닫기</span>
       <span><kbd>L</kbd></span><span>캐릭터 상태창 열기 / 닫기 (공격력·방어력 등 수치만 표시)</span>
       <span><kbd>Enter</kbd></span><span>채팅 입력 (전체 채팅은 말풍선도 떠요)</span>
@@ -2112,7 +2114,7 @@ body{background:#16243e;color:#eaf1ff}
       <li>특정 유니크 무기에는 고유 특수효과가 있어요: 헬플레그(확률로 작은 메테오), 윈드포스(관통+빙결, 빙결된 적 추가 피해), 라이트세이버(체인 라이트닝), 둠브링어(높은 피흡 대신 최대 HP 감소), 그랜드파더(HP 30% 이하 적 피해 2배).</li>
       <li>처음 시작하면 가방·장비창이 전부 비어 있고 맨손으로 싸워요. 장비는 사냥 드랍과 상점에서 구하세요.</li>
       <li>가방은 <b>12×5칸</b>이고 아이템마다 차지하는 칸이 달라요. 드래그로 옮기고 끼우며, 더블클릭으로 바로 장착해요. 우클릭 메뉴에서 사용·장착·<b>바닥에 버리기</b>를 고를 수 있고, 아이템을 게임 화면으로 끌어다 놓아도 버려져요. 버린 아이템은 같은 맵 누구나 주울 수 있고 1분 뒤 사라져요. 넘치는 아이템은 창고로 옮기세요.</li>
-      <li><b>창고:</b> 마을 북쪽 광장 큰 금고를 클릭하면 열려요. 창고는 <b>가로 20×세로 30칸</b>이고 탭 이름도 바꿀 수 있어요(기존에 열어둔 탭은 그대로 유지). 가방과 창고 사이를 Ctrl+클릭(창고 열렸을 때)·드래그·더블클릭으로 옮기고, 정리 버튼으로 정렬해요. 가방 아이템·펫은 Shift+클릭으로 📌 핀 고정할 수 있어요(정리해도 그 칸 유지, 드래그·창고 이동 차단, 다시 Shift+클릭하면 해제). 창고 창 상단 탭에서 <b>[창고]</b>와 <b>[컬렉션]</b>을 오갈 수 있어요. 컬렉션에는 유니크 전체와 <b>보석류(퍼펙트 보석 4종)·강화석</b>이 분류 탭(무기/방패/방어구/악세서리/보석/재료)으로 표시되고, 미등록은 흐리게 미리 볼 수 있어요. 강화석은 1개를 등록하면 소비되고 해제하면 반환돼요. 보유한 유니크의 칸을 눌러(또는 끌어다 놓아) 등록하면 아이템 1개가 소비되어 컬렉션에 보관되고 칸이 선명해져요. 등록된 칸을 눌러 해제하면 아이템이 그대로 반환되고 칸이 다시 흐려져요. 오른쪽 <b>[몬스터카드]</b> 탭에는 몬스터 50종 이미지가 있고, 해당 몬스터 카드를 칸을 눌러(또는 끌어다 놓아) 넣으면 카드 1장이 소비되고 칸이 채워져요.</li>
+      <li><b>창고:</b> 마을 북쪽 광장 큰 금고를 클릭하면 열려요. 창고는 <b>가로 20×세로 30칸</b> 1개예요. 가방과 창고 사이를 Ctrl+클릭(창고 열렸을 때)·드래그·더블클릭으로 옮기고, 정리 버튼으로 정렬해요. 가방 아이템·펫은 Shift+클릭으로 📌 핀 고정할 수 있어요(정리해도 그 칸 유지, 드래그·창고 이동 차단, 다시 Shift+클릭하면 해제). 창고 창 상단 탭에서 <b>[창고]</b>와 <b>[컬렉션]</b>을 오갈 수 있어요. 컬렉션에는 유니크 전체와 <b>보석류(퍼펙트 보석 4종)·강화석</b>이 분류 탭(무기/방패/방어구/악세서리/보석/재료)으로 표시되고, 미등록은 흐리게 미리 볼 수 있어요. 강화석은 1개를 등록하면 소비되고 해제하면 반환돼요. 보유한 유니크의 칸을 눌러(또는 끌어다 놓아) 등록하면 아이템 1개가 소비되어 컬렉션에 보관되고 칸이 선명해져요. 등록된 칸을 눌러 해제하면 아이템이 그대로 반환되고 칸이 다시 흐려져요. 오른쪽 <b>[몬스터카드]</b> 탭에는 몬스터 50종 이미지가 있고, 해당 몬스터 카드를 칸을 눌러(또는 끌어다 놓아) 넣으면 카드 1장이 소비되고 칸이 채워져요.</li>
       <li>투구 · 상의 · 하의 · 무기 · 방패 · 신발은 실제 캐릭터 모습에 반영돼요.</li>
     </ul>
     <h3>상점 · 골드</h3>
@@ -2152,7 +2154,7 @@ body{background:#16243e;color:#eaf1ff}
     <h3>무한 콘텐츠</h3>
     <ul>
       <li><b>강화 장인:</b> 마을 강화 장인 가르드를 클릭하면 강화 창이 열려요. 장비를 올려두고(가방에서 드래그 또는 목록 클릭) 강화 버튼을 누르면 강화석 1개와 골드를 소비해 시도해요. 골드 비용은 목표 단계(+1 1,000G → +10 55,000G)와 아이템 레벨이 높을수록 비싸지고, 골드가 부족하면 시도할 수 없어요. 최대 +10, 성공 확률 +1 시도 100% → +10 시도 10%, 실패해도 단계는 유지되지만 강화석과 골드는 소모돼요. 강화하면 표시되는 기본능력치(공격력·방어력·HP·SP·치명타 %)가 +1~3 각 +10%, +4~6 각 +20%, +7~9 각 +30%, +10 +50% 올라 누적 +230%예요. 마법부여 수치는 오르지 않아요.</li>
-      <li><b>장비 파밍 + 강화:</b> 매직(마법부여 3개)/레어(마법부여 4개)는 마법부여 종류와 수치가 랜덤이라 더 좋은 걸 계속 찾게 돼요(노멀·유니크는 고정, 보석류는 마법부여 없음). 강화 최대 +10 (성공률 +1 시도 100% → +10 시도 10%, 실패해도 단계 유지, 표시 기본능력치 누적 +230%·마법부여 제외), 보석 제련(종류 구분 없이 같은 등급 보석 3개 → 한 등급 위, 노멀→매직→레어→유니크), 매직/레어 마법부여 재롤이 있고 재료(강화석·마법부여석)는 사냥으로만 얻어요.</li>
+      <li><b>장비 파밍 + 강화:</b> 매직(마법부여 3개)/레어(마법부여 4개)는 마법부여 종류와 수치가 랜덤이라 더 좋은 걸 계속 찾게 돼요(노멀·유니크는 고정, 보석류는 마법부여 없음). 강화 최대 +10 (성공률 +1 시도 100% → +10 시도 10%, 실패해도 단계 유지, 표시 기본능력치 누적 +230%·마법부여 제외), 보석 제련(종류 구분 없이 같은 등급 보석 3개 → 한 등급 위, 노멀→매직→레어→유니크, 모든보석 제련하기로 한 번에 연쇄 제련), 매직/레어 마법부여 재롤이 있고 재료(강화석·마법부여석)는 사냥으로만 얻어요.</li>
       <li><b>무한 심연탑:</b> 마왕성 북쪽 탑 건물 입구 포탈로 들어가요. 1층 Lv.100부터 층마다 몬스터 HP/공격/경험치/골드가 20%씩 복리로 강해지고 10층마다 보스가 나와요. 층마다 몬스터 종류가 바뀌어요(1~28층 휴먼, 29층 미니언, 30~42층 동물·새·농장·공룡, 43~44층 곤충, 45층부터 다시 반복). 맵 배치는 층마다 90도씩 돌아가고(5층부터 다시 1층 방향), 층간 텔레포트는 어느 층이든 남쪽에 고정돼요. 각 층 입구 포탈을 클릭하면 층 목록(약 10칸, 스크롤)이 열려요. 가장 아래는 1층 고정, 도달한 층이 중간쯤에 표시되고 그 위는 도전(다음 층)·미도전(선택 불가)으로 구분돼요. 층별 레벨/배율을 보고 원하는 층이나 탑 밖으로 이동해요. <b>기록은 그냥 올라가서는 남지 않고, 10층 단위 보스 층의 보스를 잡아야 그 층이 기록돼요.</b> 입구 포탈 오른쪽 순위 게시판 면에 보스 기록 TOP 20(별명·직업)이 표시되고, 파티로 잡으면 파티원 전원 등록돼요. 같은 층이면 먼저 달성한 사람이 위에 있어요.</li>
       <li><b>환생:</b> 마을 스킬장인 오르딘에게서. Lv.99에서 Lv.1로 돌아가며 영구 스탯(공격력·HP)을 얻어요. 환생 횟수가 표시됩니다.</li>
       <li><b>수집 도감:</b> 몬스터 카드, 장비 도감, 업적. 모으면 영구 보너스가 붙어요.</li>
@@ -4207,6 +4209,10 @@ function findSpot(w,h){   /* [Claude 12-15] 가방 펫 자리도 피해서 배�
   for(let y=0;y<=INV_H-h;y++) for(let x=0;x<=INV_W-w;x++) if(canPlace(w,h,x,y)) return {x,y};
   return null; }
 function vaultTabItems(tab=vault.cur){ return vault.tabs[tab]||[]; }
+/* 창고는 1개: 2번 이후 탭에 예전 아이템이 남아 있을 때만 탭 버튼을 보여줘 접근을 보장한다
+   (저장 데이터의 tabs/names/unlocked 구조는 그대로 유지 — 호환·유실 방지) */
+const vaultIsSingle=()=>!vault.tabs.slice(1).some(t=>t&&t.length>0);
+const vaultLabel=(ti=vault.cur)=>vaultIsSingle()?"창고":`창고 '${vault.names[ti]||ti+1}' 탭`;
 /* 보석 개편 마이그레이션: 삭제된 보석조각(gemShard) 기존 보유분은
    3개당 무작위 노멀 보석 1개로 변환한다(나머지도 1개로 올림, 유실 방지).
    변환된 보석이 같은 칸에 겹치면 가방/창고 정규화 단계에서 빈칸으로 재배치된다. */
@@ -4267,6 +4273,7 @@ function normalizeVaultData(d){
       inst.x=0; inst.y=0; vault.tabs[from].push(inst);   /* 극단 상황: 버리지 않고 남김 */
     });
     vault.cur=clamp(vault.cur,0,vault.unlocked-1);
+    if(vaultIsSingle())vault.cur=0;   /* 창고 1개: 로드 시점부터 첫 탭 고정 */
   }
   /* 컬렉션: 유니크 전체 (구간 장비 유니크 포함, 12-15j). 등록 시 소비한 아이템(inst)을 함께 보관해
      등록 해제 때 그대로 반환한다. 구버전(id 문자열만) 등록은 inst=null (소비된 적 없음) */
@@ -5573,7 +5580,7 @@ function confirmSell(inst,fromVault=false){
   const d=itemDef(inst), unit=sellPrice(inst), stack=!isEquippable(inst);
   const name=stack?instDisplayName(inst):`${instDisplayName(inst)} (${GRADES[safeGrade(inst.grade)].label})`;
   openBuyConfirm({sell:true,title:"판매 확인",name,
-    desc:(fromVault?`창고 '${vault.names[vault.cur]}' 탭에서 판매 · `:"")
+    desc:(fromVault?`${vaultLabel()}에서 판매 · `:"")
       +(stack?d.desc:`${SLOT_LABEL[d.slot]} · ${instStatText(inst)} · ${d.desc}`),
     price:unit,iconHtml:iconSvg(d),
     nameColor:isEquippable(inst)?GRADES[safeGrade(inst.grade)].color:null,
@@ -5704,7 +5711,8 @@ $("invSort").onclick=()=>{
 };
 
 /* ================= 창고 (마을 큰 금고 · VIP 창고) =================
-   상단 탭 [창고][컬렉션][몬스터카드] 나란히. 창고는 가로20×세로30 그리드, 기존 탭 유지(추가 삭제), 이름 변경 가능. */
+   상단 탭 [창고][컬렉션][몬스터카드] 나란히. 창고는 가로20×세로30 그리드 1개(이름변경·번호 탭 삭제).
+   예전 다중 탭에 아이템이 남아 있으면 그 탭 버튼만 보여줘 접근 보장. */
 let vaultSelUid=null, pendingVault=false, vaultPane="vault";   // "vault" | "col" | "card"
 function applyVaultPane(){
   $("vaultPane").classList.toggle("hidden",vaultPane!=="vault");
@@ -5872,7 +5880,7 @@ function unregisterUnique(id){
         .filter(i=>i!==vault.cur)];
       for(const ti of order){
         const vs=findSpotIn(vault.tabs[ti],VAULT_W,VAULT_H,sz.w,sz.h);
-        if(vs){ inst.x=vs.x; inst.y=vs.y; dest=`창고 ${vault.names[ti]} 탭`;
+        if(vs){ inst.x=vs.x; inst.y=vs.y; dest=vaultLabel(ti);
           vault.tabs[ti].push(inst); break; }
       }
     }
@@ -6127,8 +6135,13 @@ function renderVault(){
   renderCollection();
   renderMonsterCardCollection();
   const tabs=$("vaultTabs"); if(!tabs)return;
+  if(vaultIsSingle())vault.cur=0;   /* 창고 1개: 항상 첫 탭 */
   tabs.innerHTML="";
-  for(let i=0;i<vault.unlocked;i++){   /* 이미 열어둔 탭만 표시 (탭 추가 삭제) */
+  tabs.style.display=vaultIsSingle()?"none":"";   /* 단일 창고면 번호 버튼 숨김 */
+  /* 예전 다중 탭 저장분: 아이템이 있는 탭까지 버튼 표시(갇힘·유실 방지) */
+  const tabCount=Math.max(vault.unlocked,
+    vault.tabs.reduce((m,t,i)=>t&&t.length?i+1:m,0));
+  for(let i=0;i<tabCount;i++){
     const b=document.createElement("button");
     b.textContent=vault.names[i]||String(i+1);
     b.className=i===vault.cur?"on":"";
@@ -6142,9 +6155,8 @@ function renderVault(){
   $("vaultGold").textContent=gold.toLocaleString();
   const items=vaultTabItems();
   const used=items.reduce((a,it)=>{const sz=instSize(it);return a+sz.w*sz.h;},0);
-  $("vaultCap").textContent=`${vault.names[vault.cur]} 탭 · ${used} / ${VAULT_W*VAULT_H}칸`;
-  const nameInput=$("vaultTabName");
-  if(document.activeElement!==nameInput)nameInput.value=vault.names[vault.cur]||"";
+  $("vaultCap").textContent=(vaultIsSingle()?"":`${vault.names[vault.cur]} 탭 · `)
+    +`${used} / ${VAULT_W*VAULT_H}칸`;
   const grid=$("vaultGrid");
   grid.querySelectorAll(".invItem").forEach(e=>e.remove());
   items.forEach(inst=>{
@@ -6167,8 +6179,8 @@ function renderVault(){
 function showVaultInfo(inst){
   const info=$("vaultInfo"); if(!info)return;
   if(!inst){
-    info.innerHTML="아이템을 눌러보세요. 가방(I) 아이템을 <b>Ctrl+클릭</b>하면 이 창고 탭에 바로 들어가고, 창고 아이템 Ctrl+클릭은 가방으로 옮겨져요. 드래그·더블클릭도 돼요. 가방 아이템·펫 <b>Shift+클릭</b>은 📌 핀 고정(정리해도 그 칸 유지·창고 이동 차단)이에요. "+
-      "선택한 아이템은 이 창에서 바로 팔 수도 있어요 (현재 탭 아이템만). "+
+    info.innerHTML="아이템을 눌러보세요. 가방(I) 아이템을 <b>Ctrl+클릭</b>하면 창고에 바로 들어가고, 창고 아이템 Ctrl+클릭은 가방으로 옮겨져요. 드래그·더블클릭도 돼요. 가방 아이템·펫 <b>Shift+클릭</b>은 📌 핀 고정(정리해도 그 칸 유지·창고 이동 차단)이에요. "+
+      "선택한 아이템은 이 창에서 바로 팔 수도 있어요. "+
       "유니크 컬렉션은 위 [컬렉션] 탭, 몬스터카드는 [몬스터카드] 탭에서 채울 수 있어요.";
     return;
   }
@@ -6196,17 +6208,6 @@ function showVaultInfo(inst){
   const colBtn=$("vaultColBtn"); if(colBtn)colBtn.onclick=()=>registerUnique(inst.id,inst);
   const cardBtn=$("vaultCardBtn"); if(cardBtn)cardBtn.onclick=()=>{ vaultPane="card"; applyVaultPane(); registerMonsterCard(inst.monsterKind,inst); };
 }
-$("vaultRename").onclick=()=>{
-  const name=$("vaultTabName").value.trim().slice(0,12);
-  if(!name){ log("탭 이름을 입력하세요.","warn"); return; }
-  vault.names[vault.cur]=name;
-  log(`창고 탭 이름을 '${name}'(으)로 바꿨어요.`,"sys");
-  renderVault(); saveGame(false); mpSave();
-};
-$("vaultTabName").addEventListener("keydown",e=>{
-  if(e.key==="Enter"){ e.preventDefault(); $("vaultRename").click(); }
-  e.stopPropagation();
-});
 $("vaultSort").onclick=()=>{
   const order={equip:0,gem:1,pet:2,use:3,etc:4};
   const items=[...vaultTabItems()].sort((a,b)=>{
@@ -6233,14 +6234,15 @@ function moveToVault(inst){
     inventory.splice(idx,1);
   }else{
     const sz=instSize(inst), spot=findSpotIn(tab,VAULT_W,VAULT_H,sz.w,sz.h);
-    if(!spot){ log("창고 이 탭에 빈 공간이 없어요. 다른 탭을 열어보세요.","warn");
+    if(!spot){ log(vaultIsSingle()?"창고에 빈 공간이 없어요. 창고를 비운 뒤 다시 넣어보세요."
+        :"창고 이 탭에 빈 공간이 없어요. 다른 탭을 열어보세요.","warn");
       beep(160,.09,"square",.04); return false; }
     inventory.splice(idx,1);
     delete inst.pinned; inst.x=spot.x; inst.y=spot.y; tab.push(inst);
   }
   if(selectedUid===inst.uid)selectedUid=null;
   vaultSelUid=stack?stack.uid:inst.uid;
-  log(`${instDisplayName(inst)}을(를) 창고 '${vault.names[vault.cur]}' 탭에 넣었어요.`,"sys");
+  log(`${instDisplayName(inst)}을(를) ${vaultLabel()}에 넣었어요.`,"sys");
   beep(700,.08,"sine",.04);
   renderInv(); renderVault(); refreshStatus(); saveGame(false); mpSave();
   return true;
@@ -7308,7 +7310,7 @@ function renderShop(){
   const list=$("shopList"); list.innerHTML="";
   if(shopMode==="sell"){
     renderSellList(list,sellableItems(),sellSource==="vault"
-      ?`창고 '${vault.names[vault.cur]}' 탭에 팔 수 있는 ${shopNpc.shop==="equip"?"장비":"소비 아이템"}이 없어요.`
+      ?`${vaultLabel()}에 팔 수 있는 ${shopNpc.shop==="equip"?"장비":"소비 아이템"}이 없어요.`
       :(shopNpc.shop==="equip"
         ?"팔 수 있는 장비가 없어요. (착용 중인 장비는 팔 수 없어요)"
         :"팔 수 있는 소비 아이템이 없어요."),
@@ -7388,7 +7390,8 @@ function addSellSourceTabs(tabs){
     const b=document.createElement("button");
     b.textContent=label;
     b.className="shopModeTab"+(sellSource===id?" on":"");
-    b.title=id==="vault"?"지금 보고 있는 창고 탭 아이템만 표시·판매":"가방 아이템 표시·판매";
+    b.title=id==="vault"?(vaultIsSingle()?"창고 아이템만 표시·판매"
+      :"지금 보고 있는 창고 탭 아이템만 표시·판매"):"가방 아이템 표시·판매";
     b.onclick=()=>{ sellSource=id; renderShop(); beep(600,.05,"sine",.03); };
     tabs.appendChild(b);
   });
@@ -7401,7 +7404,8 @@ function renderSellList(list,sellable,emptyMsg,fromVault=false){
   }
   const hint=document.createElement("div"); hint.className="skillFoot";
   hint.textContent=(fromVault
-    ?`창고 '${vault.names[vault.cur]}' 탭 아이템만 보여요. 탭을 바꾸면 목록도 바로 바뀌어요. `
+    ?(vaultIsSingle()?"창고 아이템만 보여요. "
+      :`창고 '${vault.names[vault.cur]}' 탭 아이템만 보여요. 탭을 바꾸면 목록도 바로 바뀌어요. `)
     :"가방 아이템을 보여요. ")
     +"가격을 누르면 판매 확인창이 떠요. 인벤토리·창고에서 상점창으로 드래그해서 놓아도 팔 수 있어요.";
   list.appendChild(hint);
@@ -7490,7 +7494,7 @@ function renderInvShop(){
     });
   }else{
     renderSellList(list,sellableItems(),sellSource==="vault"
-      ?`창고 '${vault.names[vault.cur]}' 탭에 팔 수 있는 ${sellCat==="equip"?"장비":sellCat==="gem"?"보석":"소비"} 아이템이 없어요.`
+      ?`${vaultLabel()}에 팔 수 있는 ${sellCat==="equip"?"장비":sellCat==="gem"?"보석":"소비"} 아이템이 없어요.`
       :`팔 수 있는 ${sellCat==="equip"?"장비":sellCat==="gem"?"보석":"소비"} 아이템이 없어요.${sellCat==="equip"||sellCat==="gem"?" (착용 중인 아이템은 팔 수 없어요)":""}`,
       sellSource==="vault");
     sellWinSig=sellWinSignature();
@@ -9806,7 +9810,7 @@ function ownedUniqueGems(){   // 가방·창고·착용 중인 유니크 보석 
   const add=(inst,where)=>{ if(inst&&inst.grade==="unique"&&isEquippable(inst)
       &&itemDef(inst).slot==="gem")out.push({inst,where}); };
   inventory.forEach(inst=>add(inst,"가방"));
-  vault.tabs.forEach((t,ti)=>t.forEach(inst=>add(inst,`창고 ${vault.names[ti]} 탭`)));
+  vault.tabs.forEach((t,ti)=>t.forEach(inst=>add(inst,vaultLabel(ti))));
   Object.values(equipped).forEach(inst=>add(inst,"착용 중"));
   return out;
 }
@@ -9863,6 +9867,17 @@ function renderGemShop(){
   });
   if(!syn.children.length){ const t=document.createElement("div"); t.className="gemEmpty";
     t.textContent="보석 최하등급은 노멀 보석이에요. 종류 구분 없이 같은 등급 보석 3개가 모이면 한 등급 위로 제련할 수 있어요 (노멀→매직→레어→유니크)."; syn.appendChild(t); }
+  /* 모든보석 제련하기: 제련 영역 가장 아래. 새로 생긴 상위 보석까지 한 번에 연쇄 제련 */
+  const allCount=gemSynthAllCount(gemGroups);
+  const allBtn=document.createElement("button");
+  allBtn.className="gemSynthAll";
+  allBtn.disabled=allCount<1;
+  allBtn.textContent=allCount>0?`모든보석 제련하기 (총 ${allCount}회)`:"모든보석 제련하기";
+  allBtn.title=allCount>0
+    ?"노멀→매직→레어→유니크까지 가능한 제련을 한 번에 끝까지 해요. 거래 중인 보석은 재료에서 빠져요."
+    :"같은 등급 보석 3개가 모이면 사용할 수 있어요.";
+  allBtn.onclick=()=>{ doGemSynthAll(); renderGemShop(); };
+  syn.appendChild(allBtn);
 }
 $("gemExchangeBtn").onclick=()=>{
   const found=ownedUniqueGems().find(g=>g.inst.uid===gemSelUid);
@@ -9948,7 +9963,8 @@ function petToVault(pet){
   if(!pet||!pets.includes(pet))return false;
   if(pet.pinned){ warnPinned(PET_MODELS[pet.kind].name+" 펫"); return false; }   /* 📌 핀 중엔 창고 이동 차단 */
   const tab=vaultTabItems(), spot=findSpotIn(tab,VAULT_W,VAULT_H,2,2);
-  if(!spot){ log("창고 이 탭에 펫(2×2칸)이 들어갈 자리가 없어요. 다른 탭을 열어보세요.","warn"); beep(160,.09,"square",.04); return false; }
+  if(!spot){ log(vaultIsSingle()?"창고에 펫(2×2칸)이 들어갈 자리가 없어요. 창고를 비운 뒤 다시 넣어보세요."
+        :"창고 이 탭에 펫(2×2칸)이 들어갈 자리가 없어요. 다른 탭을 열어보세요.","warn"); beep(160,.09,"square",.04); return false; }
   pets.splice(pets.indexOf(pet),1);
   const inst=makeItem("petItem_"+pet.kind); inst.x=spot.x; inst.y=spot.y; tab.push(inst);
   if(selectedPetUid===pet.uid)selectedPetUid=null;
@@ -11071,7 +11087,7 @@ addEventListener("keydown",e=>{
     }else{
       openInvShop("sell",sellCat);
       $("invWin").classList.remove("hidden"); renderInv(); arrangeWins();
-      log("VIP 아이템 팔기 창을 열었어요. 가방/창고 탭을 골라 가격을 확인하고 파세요. (U 키로 닫기)","sys");
+      log("VIP 아이템 팔기 창을 열었어요. 가방/창고를 골라 가격을 확인하고 파세요. (U 키로 닫기)","sys");
     }
   }
   else if(k==="escape"){
@@ -14998,24 +15014,89 @@ function doReroll(){
   beep(880,.18,"triangle",.05);
   recalcStats(); renderInv(); renderAdventure(); refreshStatus(); scheduleSave();
 }
-function doGemSynth(grade){
-  if(!needNpc("gemShop","보석 제련은 마을의 보석상인 미라에게서만 할 수 있어요."))return;
-  const order=["normal","magic","rare","unique"];
-  const gi=order.indexOf(grade);
-  if(gi<0||gi>=3)return;
-  /* 종류 구분 없이 같은 등급 3개. 강화 안 한 보석·중복 많은 종류부터 소비해
-     아끼던 보석이 먼저 사라지지 않게 한다. 결과 종류는 재료 3개 중 무작위. */
-  const pool=inventory.filter(i=>itemDef(i).slot==="gem"&&safeGrade(i.grade)===grade&&!tradeLocked(i.uid));
-  if(pool.length<3){log(`${GRADES[grade].label} 보석 3개가 필요해요.`,"warn");return;}
+/* 보석 제련 재료 풀: 가방 보석만(착용·창고 제외), 거래 제안에 올린 보석은 제외 */
+function gemSynthPool(grade){
+  return inventory.filter(i=>itemDef(i).slot==="gem"&&safeGrade(i.grade)===grade&&!tradeLocked(i.uid));
+}
+/* 모든보석 제련 시 총 횟수 미리 계산 (등급별 개수만으로 결정됨) */
+function gemSynthAllCount(groups){
+  const c={normal:groups.normal||0,magic:groups.magic||0,rare:groups.rare||0};
+  let total=0;
+  GRADE_ORDER.slice(0,3).forEach((grade,gi)=>{
+    const n=Math.floor(c[grade]/3);
+    total+=n; c[grade]-=n*3;
+    const next=GRADE_ORDER[gi+1];
+    if(next in c)c[next]+=n;   /* 새로 생긴 상위 보석도 이어서 제련 */
+  });
+  return total;
+}
+/* 제련 1회만 실행하고 결과 보석을 반환 (로그·연출·저장은 호출 쪽에서).
+   종류 구분 없이 같은 등급 3개. 핀 고정·강화한 보석·중복 적은 종류는 뒤로 미뤄
+   아끼던 보석이 먼저 사라지지 않게 한다. 결과 종류는 재료 3개 중 무작위.
+   결과 보석을 가방에 못 넣으면 재료를 원래 자리로 되돌려 유실을 막는다. */
+function gemSynthOnce(grade){
+  const gi=GRADE_ORDER.indexOf(grade);
+  if(gi<0||gi>=3)return null;   /* 유니크는 더 이상 제련 안 함 */
+  const pool=gemSynthPool(grade);
+  if(pool.length<3)return null;
   const typeCount={}; pool.forEach(g=>typeCount[g.id]=(typeCount[g.id]||0)+1);
-  const gems=[...pool].sort((a,b)=>((a.plus||0)-(b.plus||0))||(typeCount[b.id]-typeCount[a.id])).slice(0,3);
+  const gems=[...pool].sort((a,b)=>((a.pinned?1:0)-(b.pinned?1:0))
+    ||((a.plus||0)-(b.plus||0))||(typeCount[b.id]-typeCount[a.id])).slice(0,3);
   const id=gems[Math.floor(Math.random()*gems.length)].id;
   const ilv=Math.max(...gems.map(g=>g.ilv||1),[1,10,20,30][gi+1]);
-  gems.forEach(g=>inventory.splice(inventory.indexOf(g),1));
-  const inst=makeItem(id,order[gi+1],ilv);
-  if(!addInstance(inst)){log("가방에 빈 공간이 없어요.","warn");return;}
+  const removed=gems.map(g=>({g,index:inventory.indexOf(g)}))
+    .sort((a,b)=>b.index-a.index);
+  removed.forEach(({index})=>inventory.splice(index,1));
+  const inst=makeItem(id,GRADE_ORDER[gi+1],ilv);
+  if(!addInstance(inst)){
+    removed.slice().sort((a,b)=>a.index-b.index)
+      .forEach(({g,index})=>inventory.splice(Math.min(index,inventory.length),0,g));
+    return null;
+  }
+  return inst;
+}
+function doGemSynth(grade){
+  if(!needNpc("gemShop","보석 제련은 마을의 보석상인 미라에게서만 할 수 있어요."))return;
+  if(gemSynthPool(grade).length<3){log(`${GRADES[grade].label} 보석 3개가 필요해요.`,"warn");return;}
+  const inst=gemSynthOnce(grade);
+  if(!inst){log("가방에 빈 공간이 없어요.","warn");return;}
   log(`보석 제련 성공! ${instDisplayName(inst)} (${GRADES[safeGrade(inst.grade)].label})`,"sys");
   showEnhanceFx(inst,true,`${GRADES[safeGrade(inst.grade)].label} 보석 완성~!`);   /* 강화와 같은 빛->짜잔 연출, 결과 종류 바로 확인 */
+  renderInv(); renderAdventure(); refreshStatus(); scheduleSave();
+}
+/* 모든보석 제련하기: 가능한 제련을 끝까지 반복한다.
+   노멀→매직으로 생긴 매직, 매직→레어로 생긴 레어도 이어서 제련하고 유니크에서 멈춘다.
+   짜잔 연출과 로그는 수십 번 뜨지 않게 최종 요약 1회만 보여준다. */
+function doGemSynthAll(){
+  if(!needNpc("gemShop","보석 제련은 마을의 보석상인 미라에게서만 할 수 있어요."))return;
+  const counts={normal:0,magic:0,rare:0};
+  let total=0,bestInst=null,bestGradeIdx=-1,spaceFailed=false,guard=0;
+  let progressed=true;
+  while(progressed&&!spaceFailed&&guard<10000){
+    progressed=false;
+    for(const grade of GRADE_ORDER.slice(0,3)){
+      while(gemSynthPool(grade).length>=3&&guard<10000){
+        const inst=gemSynthOnce(grade);
+        if(!inst){ spaceFailed=true; break; }   /* 재료는 되돌려진 상태 */
+        counts[grade]++; total++; guard++; progressed=true;
+        const gi=GRADE_ORDER.indexOf(safeGrade(inst.grade));
+        if(gi>=bestGradeIdx){ bestGradeIdx=gi; bestInst=inst; }
+      }
+      if(spaceFailed)break;
+    }
+  }
+  if(!total){
+    log(spaceFailed?"가방에 빈 공간이 없어요."
+      :"제련할 수 있는 보석이 없어요. 같은 등급 보석 3개가 필요해요.","warn");
+    beep(160,.09,"square",.04);
+    return;
+  }
+  const parts=GRADE_ORDER.slice(0,3)
+    .filter(grade=>counts[grade]>0)
+    .map(grade=>`${GRADES[grade].label}→${GRADES[GRADE_ORDER[GRADE_ORDER.indexOf(grade)+1]].label} ${counts[grade]}회`);
+  log(`모든보석 제련 완료! ${parts.join(" · ")} (총 ${total}회)`,"sys");
+  if(spaceFailed)log("가방 공간이 부족해 일부 보석은 제련하지 못했어요.","warn");
+  if(bestInst)showEnhanceFx(bestInst,true,`모든보석 ${total}회 제련 완료~!`);
   renderInv(); renderAdventure(); refreshStatus(); scheduleSave();
 }
 function doRebirth(){
