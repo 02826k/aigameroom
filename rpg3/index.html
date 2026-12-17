@@ -203,7 +203,7 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 #hudBars.dragging{cursor:grabbing;opacity:.92}
 #hudBars{
   bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  width:min(259px,calc(100vw - 16px));background:rgba(24,30,18,.72); /* 버프 아이콘 8개(27px*8+간격 3px*7=237px)+좌우 패딩·테두리 22px */border:1px solid rgba(138,111,53,.6);
+  width:min(259px,calc(100vw - 16px));background:rgba(24,30,18,.72); /* 버프는 넘치면 2줄 */border:1px solid rgba(138,111,53,.6);
   border-radius:5px;padding:6px 10px 8px;box-shadow:0 4px 14px rgba(10,14,6,.45)}
 #hudTop{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;row-gap:1px;color:#f3e3b3;font-size:11px;font-weight:800;margin-bottom:2px}
 #hudTop b{font-size:12.5px}
@@ -623,7 +623,7 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
   #vaultWin{max-height:calc(100dvh - 16px)}
 }
 @media (max-width:640px){
-  #hudBars{width:min(243px,calc(100vw - 16px)); /* 모바일 버프 아이콘 25px*8+간격 3px*7=221px+패딩·테두리 22px */bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #hudBars{width:min(172px,calc(100vw - 16px)); /* 모바일 스킬창 폭과 동일: 30px*5+간격 3px*4+패딩·테두리 10px. 버프는 넘치면 2줄 */bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #minimap{width:92px;height:92px}
   #chatWin{flex:1;width:auto;min-width:0}#chatLog{height:62px}
   #chatTabs{gap:3px;padding:4px 4px 0}
@@ -1832,13 +1832,13 @@ button:disabled{opacity:.6}
 #mapName{margin:0}
 #mpMini{position:static;margin:0}
 #buffBar{margin-top:5px}
-#buffBar .pmSkills{display:flex;flex-wrap:wrap;gap:3px}
-#buffBar .pmSkill{position:relative;width:27px;height:27px;flex:none;pointer-events:auto;cursor:help;
+#buffBar .pmSkills{display:flex;flex-wrap:nowrap;gap:var(--buffGap,3px)}
+#buffBar .pmSkill{position:relative;width:var(--buffIco,27px);height:var(--buffIco,27px);flex:none;pointer-events:auto;cursor:help;
   border:1.4px solid #8a7a52;border-radius:4px;background:rgba(10,14,22,.85);padding:1px;box-sizing:border-box}
 #buffBar .pmSkill .itemImgW{width:100%;height:100%}
 #buffBar .pmSkill.debuff{border-color:#ff5a4a!important;background:rgba(64,14,10,.92);box-shadow:0 0 5px rgba(255,70,50,.55)}
 #buffBar .pmSkill:hover,#buffBar .pmSkill:focus,#buffBar .pmSkill:focus-visible{outline:1.6px solid #ffd23c;outline-offset:0;z-index:41}
-#buffBar .pmSkill .pmTime{position:absolute;right:-1px;bottom:-1px;font-style:normal;font-size:8px;font-weight:900;
+#buffBar .pmSkill .pmTime{position:absolute;right:-1px;bottom:-1px;font-style:normal;font-size:var(--buffTimeFs,8px);font-weight:900;
   line-height:1.25;color:#fff;background:rgba(0,0,0,.78);border-radius:2px;padding:0 2px;pointer-events:none}
 #buffBar .pmSkill::after{content:attr(data-tip);position:absolute;left:-2px;bottom:calc(100% + 6px);
   width:196px;box-sizing:border-box;padding:7px 9px;border:1.4px solid #6f95d6;border-radius:5px;
@@ -1846,14 +1846,20 @@ button:disabled{opacity:.6}
   white-space:pre-line;text-shadow:none;opacity:0;visibility:hidden;pointer-events:none;z-index:42;
   box-shadow:0 8px 22px rgba(0,0,0,.6)}
 #buffBar .pmSkill:hover::after,#buffBar .pmSkill:focus::after,#buffBar .pmSkill:focus-visible::after{opacity:1;visibility:visible}
-@media (max-width:640px){ #buffBar .pmSkill{width:25px;height:25px} }
+@media (max-width:640px){ #buffBar .pmSkill{width:var(--buffIco,25px);height:var(--buffIco,25px)} }
 
-/* 폰 하단 배치: 스킬창 오른쪽 바짝, +/-는 스킬창 오른쪽 끝 위, 채팅 버튼은 메뉴 버튼 크기 */
+/* 하단 배치 (PC/폰 공통): 스킬창 오른쪽 바짝, +/-는 스킬창 오른쪽 끝 위, 채팅 버튼은 메뉴 버튼 크기 */
+#bottomUI{right:0}
+#hotbarWrap{position:relative;margin-left:auto;gap:0}
+#hotbarBtns{position:absolute;right:0;bottom:calc(100% + 4px);flex-direction:row;gap:4px;z-index:2}
+#chatOpenBtn{width:52px;min-width:52px;min-height:34px;height:34px;padding:0 10px;font-size:13px;border-radius:6px}
+/* 적 대상 에너지바 드래그 이동 */
+#targetWin{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#targetWin .bar{cursor:grab}
+#targetWin.dragging{cursor:grabbing;opacity:.92}
+#targetWin.dragging .bar{cursor:grabbing}
 @media (max-width:640px){
-  #bottomUI{left:4px;right:0;gap:4px}
-  #hotbarWrap{position:relative;margin-left:auto;gap:0}
-  #hotbarBtns{position:absolute;right:0;bottom:calc(100% + 4px);flex-direction:row;gap:4px;z-index:2}
-  #chatOpenBtn{width:52px;min-width:52px;min-height:34px;height:34px;padding:0 10px;font-size:13px;border-radius:6px}
+  #bottomUI{left:4px;gap:4px}
   #hudBars{left:4px;transform:none}
 }
 </style>
@@ -1879,7 +1885,7 @@ button:disabled{opacity:.6}
 </div>
 
 <!-- 타겟 -->
-<section class="win hidden" id="targetWin">
+<section class="win hidden" id="targetWin" title="드래그해서 위치 이동">
   <div class="bar"><span id="targetName">몬스터</span></div>
   <div class="body">
     <div id="targetHpTrack"><div id="targetHpFill"></div></div>
@@ -4667,7 +4673,7 @@ const iconSvg=(d)=>{
 const $=id=>document.getElementById(id);
 /* ===== 설정 (배경음·효과음·채팅 줄 수) — localStorage + 저장 데이터에 보관 ===== */
 const SETTINGS_KEY="rpg3-settings-v1", BLOCKED_KEY="rpg3-blocked-v1";   // [RPG3] RPG19와 분리
-const SETTINGS={bgm:.45,sfx:.7,   /* [RPG3] 배경음 기본 0.45 */ bgmMute:false,sfxMute:false,chatLines:5,hudPos:null,winPos:{},itemLabelMode:"hold",layoutVer:0};
+const SETTINGS={bgm:.45,sfx:.7,   /* [RPG3] 배경음 기본 0.45 */ bgmMute:false,sfxMute:false,chatLines:5,hudPos:null,targetPos:null,winPos:{},itemLabelMode:"hold",layoutVer:0};
 try{ const raw=localStorage.getItem(SETTINGS_KEY);
   if(raw)Object.assign(SETTINGS,JSON.parse(raw)); }catch(e){}
 SETTINGS.chatLines=clamp(Math.floor(SETTINGS.chatLines)||5,5,20);
@@ -4827,6 +4833,57 @@ function applyHudPos(){
   el.addEventListener("contextmenu",e=>e.preventDefault());
   addEventListener("resize",applyHudPos);
   applyHudPos();
+})();
+/* ===== 적 대상 에너지바(상단 타겟 창) 드래그 이동 (위치 저장, 화면 밖 방지) =====
+   본인 에너지바(hudPos)와 같은 방식: 화면 크기에 대한 비율(fx,fy)로 저장해
+   새로고침·다음 접속·다른 화면에서도 유지. 폰 터치(pointer) 드래그 지원. */
+function applyTargetPos(){
+  const el=$("targetWin"); if(!el||el.classList.contains("hidden"))return;
+  if(el.classList.contains("dragging"))return;
+  const pos=SETTINGS.targetPos;
+  if(!pos||typeof pos.fx!=="number"||typeof pos.fy!=="number"){
+    el.style.left=""; el.style.top=""; el.style.right=""; el.style.bottom=""; el.style.transform="";
+    return;
+  }
+  const w=el.offsetWidth,h=el.offsetHeight;
+  const maxX=Math.max(4,innerWidth-w-4), maxY=Math.max(4,innerHeight-h-4);
+  el.style.transform="none"; el.style.right="auto"; el.style.bottom="auto";
+  el.style.left=clamp(pos.fx*maxX,4,maxX)+"px";
+  el.style.top=clamp(pos.fy*maxY,4,maxY)+"px";
+}
+(function initTargetDrag(){
+  const el=$("targetWin"); if(!el)return;
+  let drag=null;
+  el.addEventListener("pointerdown",e=>{
+    if(e.button===2)return;                 // 우클릭은 기존 동작 유지
+    e.preventDefault(); e.stopPropagation(); // 캐릭터 이동 클릭과 충돌 방지
+    const r=el.getBoundingClientRect();
+    drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+    el.classList.add("dragging");
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  el.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    e.preventDefault();
+    const w=el.offsetWidth,h=el.offsetHeight;
+    const left=clamp(e.clientX-drag.dx,4,Math.max(4,innerWidth-w-4));
+    const top=clamp(e.clientY-drag.dy,4,Math.max(4,innerHeight-h-4));
+    el.style.transform="none"; el.style.right="auto"; el.style.bottom="auto";
+    el.style.left=left+"px"; el.style.top=top+"px";
+  });
+  const end=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    drag=null; el.classList.remove("dragging");
+    const r=el.getBoundingClientRect();
+    const maxX=Math.max(1,innerWidth-r.width-4), maxY=Math.max(1,innerHeight-r.height-4);
+    SETTINGS.targetPos={fx:clamp(r.left/maxX,0,1),fy:clamp(r.top/maxY,0,1)};
+    saveSettings();
+    if(typeof saveGame==="function")saveGame(false);   // 계정 저장에도 반영
+  };
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",end);
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+  addEventListener("resize",applyTargetPos);
 })();
 /* ===== 차단 목록 (서버 rpg_block_set/list 동기화 + 로컬 보관) ===== */
 const BLOCKED=new Set();
@@ -7884,6 +7941,15 @@ function renderBuffs(){
      아이콘 구성이 같으면 DOM을 갈지 않고 설명·남은시간만 갱신해
      호버/터치 설명이 0.3초마다 끊기지 않게 한다. */
   let entries=[]; try{ entries=myPartyBuffEntries(); }catch(e){ entries=[]; }
+  /* 버프 아이콘 1줄 고정: 1줄을 넘을 만큼 많으면 아이콘을 줄여 1줄 안에 전부 넣는다 */
+  { const W=bar.clientWidth||237, base=window.innerWidth<=640?25:27, gap=3, n=entries.length;
+    const cap=Math.max(1,Math.floor((W+gap)/(base+gap)));
+    let sz=base, g=gap;
+    if(n>cap){ g=n>12?1:gap;
+      sz=Math.max(4,Math.floor((W-(n-1)*g)/n)); }
+    bar.style.setProperty("--buffGap",g+"px");
+    bar.style.setProperty("--buffIco",sz+"px");
+    bar.style.setProperty("--buffTimeFs",(sz<16?6:sz<20?6.5:8)+"px"); }
   const key=entries.map(e=>e.id+(e.debuff?"!":"")).join(",");
   const html=partyBuffIconsHtml(entries,true);
   if(bar._buffKey!==key){
@@ -9601,7 +9667,9 @@ function updateTargetWin(){
   const t=player.target, w=$("targetWin");
   if(t&&healTarget){ healTarget=null; updateHealTargetWin(); }   /* [몽이 12-17] 몹 선택 시 이전 유저 선택 해제 */
   if(!t){w.classList.add("hidden");return;}
+  const wasHidden=w.classList.contains("hidden");
   w.classList.remove("hidden");
+  if(wasHidden&&typeof applyTargetPos==="function")applyTargetPos();   /* 저장된 위치로 표시 */
   const tLv=t.lv!=null?t.lv:t.level;   /* 레벨은 타겟 창에만 표시 (머리 위는 이름만) */
   $("targetName").textContent=t.name+(tLv!=null?`  Lv.${tLv}`:"");
   $("targetHpFill").style.width=clamp(t.hp/t.hpMax*100,0,100)+"%";
@@ -10610,7 +10678,7 @@ $("menuPartyLeave").onclick=()=>{ closeMenu(); leaveMyParty(); };
 $("menuLogout").onclick=()=>menuConfirm("로그아웃할까요? 진행 상황은 저장돼 있어요.",()=>{
   closeMenu(); authLogout();
 });
-/* 나가기: AI게임장 대기실로. 폰 앱은 외부 사이트를 열지 않고 앱 대기실로 돌아감 */
+/* 나가기: 저장 후 AI게임장 대기실로. 폰 앱 브릿지 메서드가 있으면 호출, 없으면 대기실 주소로 직접 이동 */
 $("menuExitLobby").onclick=()=>{
   closeMenu();
   try{ saveGame(false); }catch(e){}
@@ -10620,7 +10688,7 @@ $("menuExitLobby").onclick=()=>{
       for(const m of ["exitToLobby","goLobby","closeGame","exitGame","goBack"]){
         if(typeof window.AndroidBridge[m]==="function"){ try{ window.AndroidBridge[m](); return; }catch(e){} }
       }
-      try{ history.back(); return; }catch(e){}
+      /* 전용 메서드가 없으면 history.back으로 끝내지 않고 아래 대기실 주소로 직접 이동 */
     }
     location.href=location.hostname.endsWith("github.io")?"../":"https://02826k.github.io/aigameroom/";
   },300);
@@ -10732,7 +10800,7 @@ $("settingsPanel").addEventListener("click",e=>{
 $("menuSettings").onclick=openSettings;
 $("settingsClose").onclick=closeSettings;
 $("hudResetPos").onclick=()=>{
-  SETTINGS.hudPos=null; SETTINGS.winPos={};
+  SETTINGS.hudPos=null; SETTINGS.targetPos=null; SETTINGS.winPos={};
   WIN_POS_IDS.forEach(id=>{
     const el=$(id); if(!el)return;
     el._winLastPos=null;
@@ -10740,7 +10808,7 @@ $("hudResetPos").onclick=()=>{
     el.style.transform=""; el.style.transformOrigin="";
     if(id==="skillWin")el.style.maxHeight="";
   });
-  saveSettings(); applyHudPos(); arrangeWins(); saveGame(false);
+  saveSettings(); applyHudPos(); applyTargetPos(); arrangeWins(); saveGame(false);
   log("에너지바와 창 위치를 기본 위치로 되돌렸어요.","sys"); beep(560,.06,"sine",.03);
 };
 /* 게임종료: 저장 후 창 닫기 시도, 브라우저가 막으면 빈 화면으로 교체.
@@ -15528,6 +15596,7 @@ function applySettingsData(st){
   applyHotKeysFromSettings(); renderHotbar();   // 저장된 핫바 단축키 반영
   saveSettings(); updateAudioSettings(); applyChatLines();
   if(typeof applyHudPos==="function")applyHudPos();
+  if(typeof applyTargetPos==="function")applyTargetPos();
   if(typeof arrangeWins==="function")arrangeWins();   /* 열려 있는 창은 저장 위치로 */
 }
 /* 슬롯 캐릭터 데이터를 전역 상태에 적용 (창고는 건드리지 않음 — 계정 공유) */
