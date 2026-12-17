@@ -5892,10 +5892,19 @@ $("invSort").onclick=()=>{
   entries.filter(isPinnedEntry).forEach(e=>{
     placed.push({x:e.inst?e.inst.x:e.pet.invX,y:e.inst?e.inst.y:e.pet.invY,w:e.w,h:e.h}); });
   let ok=true;
-  entries.filter(e=>!isPinnedEntry(e)).forEach(e=>{
+  /* 펫을 가장 먼저 오른쪽 밑 구석에 두고, 나머지는 기존 정렬 순서대로 오른쪽부터 채운다 */
+  const isPetEntry=e=>!!e.pet||!!(e.inst&&itemDef(e.inst).petKind);
+  const unpinned=entries.filter(e=>!isPinnedEntry(e));
+  const placeOrder=[...unpinned.filter(isPetEntry),...unpinned.filter(e=>!isPetEntry(e))];
+  placeOrder.forEach(e=>{
     let spot=null;
-    for(let y=0;y<=INV_H-e.h&&!spot;y++)for(let x=0;x<=INV_W-e.w;x++)
-      if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
+    if(isPetEntry(e)){
+      for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
+        if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
+    }else{
+      for(let y=0;y<=INV_H-e.h&&!spot;y++)for(let x=INV_W-e.w;x>=0;x--)
+        if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
+    }
     if(!spot){ ok=false; return; }
     if(e.inst){ e.inst.x=spot.x; e.inst.y=spot.y; }
     else{ e.pet.invX=spot.x; e.pet.invY=spot.y; }
