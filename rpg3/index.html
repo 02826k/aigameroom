@@ -203,17 +203,23 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 #hudBars.dragging{cursor:grabbing;opacity:.92}
 #hudBars{
   bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  width:min(420px,42vw);background:rgba(24,30,18,.72);border:1px solid rgba(138,111,53,.6);
+  width:min(259px,calc(100vw - 16px));background:rgba(24,30,18,.72); /* 버프 아이콘 8개(27px*8+간격 3px*7=237px)+좌우 패딩·테두리 22px */border:1px solid rgba(138,111,53,.6);
   border-radius:5px;padding:6px 10px 8px;box-shadow:0 4px 14px rgba(10,14,6,.45)}
-#hudTop{display:flex;align-items:baseline;gap:7px;color:#f3e3b3;font-size:11px;font-weight:800;margin-bottom:2px}
+#hudTop{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;row-gap:1px;color:#f3e3b3;font-size:11px;font-weight:800;margin-bottom:2px}
 #hudTop b{font-size:12.5px}
 #hudTop .lv{margin-left:auto;color:#e8c04a}
 #pMeta{color:#cbbd8f;font-weight:700}
+/* 좁아진 상태창: 이름·직업·Lv는 첫 줄, VIP/환생/심연탑 메타는 둘째 줄 (겹침 방지) */
+#pName{max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pJob{flex:none;white-space:nowrap}
+#hudTop .lv{order:3;flex:none;white-space:nowrap}
+#pMeta{order:4;flex:1 1 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pMeta:empty{display:none}
 .gauge{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:10.5px;font-weight:900}
 .gauge .lab{width:26px;color:#e8d9a8;text-shadow:0 1px 2px #000}
 .gauge .track{flex:1;height:13px;background:rgba(10,14,6,.65);border:1px solid rgba(216,204,172,.45);border-radius:2px;overflow:hidden;position:relative}
 .gauge .fill{height:100%;transition:width .25s}
-.gauge .num{position:absolute;inset:0;text-align:center;font-size:10px;line-height:12px;color:#fff;text-shadow:0 1px 2px #000}
+.gauge .num{position:absolute;inset:0;text-align:center;white-space:nowrap;font-size:10px;line-height:12px;color:#fff;text-shadow:0 1px 2px #000}
 #hpFill{background:linear-gradient(180deg,#8fc45c,#4a7a26)}
 #spFill{background:linear-gradient(180deg,#6aa3cc,#2f5a80)}
 #expFill{background:linear-gradient(180deg,#e8c04a,#a8761c)}
@@ -617,7 +623,7 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
   #vaultWin{max-height:calc(100dvh - 16px)}
 }
 @media (max-width:640px){
-  #hudBars{width:56vw;bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #hudBars{width:min(243px,calc(100vw - 16px)); /* 모바일 버프 아이콘 25px*8+간격 3px*7=221px+패딩·테두리 22px */bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #minimap{width:92px;height:92px}
   #chatWin{flex:1;width:auto;min-width:0}#chatLog{height:62px}
   #chatTabs{gap:3px;padding:4px 4px 0}
@@ -1841,6 +1847,15 @@ button:disabled{opacity:.6}
   box-shadow:0 8px 22px rgba(0,0,0,.6)}
 #buffBar .pmSkill:hover::after,#buffBar .pmSkill:focus::after,#buffBar .pmSkill:focus-visible::after{opacity:1;visibility:visible}
 @media (max-width:640px){ #buffBar .pmSkill{width:25px;height:25px} }
+
+/* 폰 하단 배치: 스킬창 오른쪽 바짝, +/-는 스킬창 오른쪽 끝 위, 채팅 버튼은 메뉴 버튼 크기 */
+@media (max-width:640px){
+  #bottomUI{left:4px;right:0;gap:4px}
+  #hotbarWrap{position:relative;margin-left:auto;gap:0}
+  #hotbarBtns{position:absolute;right:0;bottom:calc(100% + 4px);flex-direction:row;gap:4px;z-index:2}
+  #chatOpenBtn{width:52px;min-width:52px;min-height:34px;height:34px;padding:0 10px;font-size:13px;border-radius:6px}
+  #hudBars{left:4px;transform:none}
+}
 </style>
 </head>
 <body>
