@@ -224,7 +224,6 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
   box-shadow:0 4px 14px rgba(10,14,6,.55);background:#4a5c38;cursor:pointer}
 #mapName{margin-top:3px;display:inline-block;background:rgba(28,34,20,.85);color:#f3e3b3;font-size:11px;font-weight:700;
   padding:2px 10px;border-radius:3px;border:1px solid rgba(138,111,53,.7)}
-#mapName small{opacity:.75;font-weight:500}
 
 /* ===== 타겟 프레임 ===== */
 #targetWin{top:10px;left:50%;transform:translateX(-50%);width:230px}
@@ -1869,7 +1868,7 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
 <!-- 미니맵 -->
 <div id="miniWrap">
   <canvas id="minimap" width="264" height="264" title="클릭하면 맵 확대 (Tab)"></canvas><br>
-  <span id="mapName"><span id="mapTitle">초원마을 외곽 · Lv.1–10</span> <small id="coord"></small></span>
+  <span id="mapName"><span id="mapTitle">초원마을 외곽 · Lv.1–10</span></span>
 </div>
 
 <!-- 타겟 -->
@@ -2418,37 +2417,15 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
   </div>
 </section>
 
-<!-- 로그인 / 회원가입 (AI게임장 통합 계정: Google · 휴대폰 번호) -->
+<!-- 로그인 (AI게임장 통합 계정: Google 전용) -->
 <div id="loginWin" class="hidden" role="dialog" aria-label="로그인">
   <div id="loginPanel">
     <h1>RPG<span class="age19" title="전체이용가">3</span></h1><div class="rpg19sub">판타지 모험 RPG · 전체이용가</div>
     <div id="authMain">
-      <p class="authSub" id="authSub">Google 계정 또는 휴대폰 번호로 로그인하세요.<br>AI게임장과 같은 계정을 써요.</p>
+      <p class="authSub" id="authSub">Google 계정으로 로그인하세요.<br>AI게임장과 같은 계정을 써요.</p>
       <div id="googleBtnWrap"></div>
-      <p id="authGoogleNote" class="hidden">Google 버튼을 불러오지 못했어요. Google 승인된 자바스크립트 원본에 RPG3 페이지 주소가 등록돼야 동작해요. 아래 휴대폰 번호 로그인을 이용해 주세요.</p>
-      <div class="authDivider">또는 휴대폰 번호 로그인</div>
-      <div class="authTabs">
-        <button type="button" id="authModeLogin" class="on">로그인</button>
-        <button type="button" id="authModeRegister">회원가입</button>
-      </div>
-      <form id="authForm">
-        <div id="authNickWrap" class="hidden">
-          <div class="authField">
-            <input id="authNickname" type="text" maxlength="10" autocomplete="off" placeholder="별명 (한글·영문 10자 이내)">
-            <button type="button" class="checkBtn" id="authCheckNick">중복확인</button>
-          </div>
-          <div id="authNickStatus" class="authStatus hidden"></div>
-        </div>
-        <div class="authField">
-          <span class="prefix">010 -</span>
-          <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="9" placeholder="1234-5678">
-        </div>
-        <div class="authField">
-          <input id="authPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="숫자 4자리 비밀번호">
-        </div>
-        <div id="authError" class="authError hidden"></div>
-        <button type="submit" id="authSubmit">로그인</button>
-      </form>
+      <p id="authGoogleNote" class="hidden">Google 버튼을 불러오지 못했어요. 새로고침하거나 잠시 후 다시 시도해 주세요.</p>
+      <div id="authError" class="authError hidden"></div>
       <button type="button" class="authGhost" id="authExit">게임종료</button>
     </div>
     <div id="nickSetup" class="hidden">
@@ -5121,7 +5098,6 @@ function refreshStatus(){
   if(shopNpc||invShopMode)$("shopGold").textContent=gold.toLocaleString();
   if(!$("petWin").classList.contains("hidden"))renderPetShop();
   renderBuffs();
-  $("coord").textContent=`(${Math.round(player.x/10)}, ${Math.round(player.y/10)})`;
   renderChar(); renderStat(); renderHotbarCounts();
   maybeRefreshSellWin();   /* 획득·사용·거래 등 변화도 판매창에 즉시 반영 */
 }
@@ -14225,7 +14201,7 @@ function update(dt){
     if(player.hp<player.hpMax)player.hp=Math.min(player.hpMax,player.hp+2);
     if(player.sp<player.spMax)player.sp=Math.min(player.spMax,player.sp+1.5);
     refreshStatus();}
-  coordT+=dt; if(coordT>.3){coordT=0;$("coord").textContent=`(${Math.round(player.x/10)}, ${Math.round(player.y/10)})`;renderBuffs();if(PARTY.id)renderParty();}
+  coordT+=dt; if(coordT>.3){coordT=0;renderBuffs();if(PARTY.id)renderParty();}
   if(player.bubbleT>0)player.bubbleT-=dt;
   if(player.hurtT>0)player.hurtT-=dt;
   if(player.castT>0)player.castT-=dt;
@@ -16016,16 +15992,9 @@ function wireNicknameCheck(inputId,btnId,statusId,state){
     }finally{ btn.disabled=false; btn.textContent="중복확인"; }
   };
 }
-function setAuthMode(register){
-  authRegisterMode=register;
-  $("authModeLogin").classList.toggle("on",!register);
-  $("authModeRegister").classList.toggle("on",register);
-  $("authNickWrap").classList.toggle("hidden",!register);
-  $("authSubmit").textContent=register?"회원가입":"로그인";
-  $("authSub").innerHTML=register
-    ? "게임에 표시될 별명(한글·영문 10자 이내)과<br>휴대폰 번호·비밀번호를 입력하세요."
-    : "Google 계정 또는 휴대폰 번호로 로그인하세요.<br>AI게임장과 같은 계정을 써요.";
-  $("authError").classList.add("hidden");
+function setAuthMode(){
+  authRegisterMode=false;
+  const err=$("authError"); if(err)err.classList.add("hidden");
 }
 function showLogin(nickSetup=false){
   authOpen=true;
@@ -16208,46 +16177,8 @@ function renderGoogleButton(){
     googleRendered=true;
   }catch(e){ $("authGoogleNote").classList.remove("hidden"); }
 }
-/* ----- 로그인 화면 연결 ----- */
-$("authModeLogin").onclick=()=>setAuthMode(false);
-$("authModeRegister").onclick=()=>{ setAuthMode(true); setTimeout(()=>$("authNickname").focus(),50); };
-wireNicknameCheck("authNickname","authCheckNick","authNickStatus",regNick);
+/* ----- 로그인 화면 연결 (Google 전용) ----- */
 wireNicknameCheck("setupNickname","setupCheckNick","setupNickStatus",setupNick);
-$("authPhone").addEventListener("input",e=>{
-  const d=e.target.value.replace(/\D/g,"").slice(0,8);
-  e.target.value=d.length>4?d.slice(0,4)+"-"+d.slice(4):d;
-});
-$("authPin").addEventListener("input",e=>{
-  e.target.value=e.target.value.replace(/\D/g,"").slice(0,4);
-});
-$("authForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  $("authError").classList.add("hidden");
-  const digits=$("authPhone").value.replace(/\D/g,"");
-  const pin=$("authPin").value.trim();
-  const nick=$("authNickname").value.trim();
-  if(authRegisterMode){
-    if(!NICKNAME_REGEX.test(nick)){ authError("별명은 한글 또는 영문 1~10자 이내로 입력해 주세요."); $("authNickname").focus(); return; }
-    if(!regNick.checked||regNick.value!==nick){ authError("별명 중복확인을 먼저 완료해 주세요."); return; }
-  }
-  if(digits.length!==8||pin.length!==4){
-    authError("휴대폰 번호 8자리와 숫자 비밀번호 4자리를 정확히 입력해 주세요."); return;
-  }
-  const username=`010-${digits.slice(0,4)}-${digits.slice(4)}`;
-  const payload=authRegisterMode
-    ? {username,password:pin,nickname:nick,gameId:"rpg"}
-    : {username,password:pin,gameId:"rpg"};
-  const btn=$("authSubmit"); btn.disabled=true;
-  try{
-    const {ok,data}=await authApi(authRegisterMode?"/api/register":"/api/login",{
-      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    if(ok&&data.token){
-      $("authPin").value="";
-      handleAuthSuccess(data,authRegisterMode?nick:null);
-    }else authError(data.error||"처리에 실패했습니다.");
-  }catch(err){ authError("서버 연결에 실패했습니다."); }
-  finally{ btn.disabled=false; }
-});
 $("nickForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const err=$("setupError"); err.classList.add("hidden");
