@@ -5686,7 +5686,7 @@ function dropItemToGround(inst,source,wx,wy){
   }else{
     S.drops.push({id:inst.id,inst,x,y,t:-1.8,dropId:null,gold:0,pickupSent:false});
   }
-  log(`${nm}을(를) 바닥에 버렸어요. 같은 맵 누구나 주울 수 있고 1분 뒤 사라져요.`,"sys");
+  /* [muse 12-17] 아이템 버리기 시스템 안내 제거 (CHO 요청) */
   beep(420,.07,"sine",.04);
   renderInv(); refreshStatus(); saveGame(false); mpSave();
   return true;
@@ -16533,7 +16533,7 @@ function mpConnect(){
         timeout:8000,reconnectionAttempts:5,reconnectionDelay:1200});
       MP.socket=sock;
       sock.on("connect",()=>{
-        MP.connected=true; MP.connecting=false; MP.state="connected"; MP.attempts=0; MP.failReason="";
+        MP.connected=true; MP.connecting=false; MP._lastSaveSig=null; /* 재접속 시 첫 저장은 무조건 전송 */ MP.state="connected"; MP.attempts=0; MP.failReason="";
         sock._rpgAccountId=currentAccountId();   // 이 소켓이 어느 계정으로 접속했는지 고정
         sock.emit("rpg_join",mpJoinPayload());
         mpRefreshStatus();
@@ -17209,8 +17209,14 @@ function mpSave(){
   if(MP.connected&&MP.socket){
     if(MP.socket._rpgAccountId&&MP.socket._rpgAccountId!==id)return;
     saveOwner=id;
+    const data=buildSaveData();
+    /* [muse 12-17] 내용이 안 바뀐 저장은 서버로 안 보냄 (10초 주기 저장·연속 호출 렉 감소).
+       savedAt만 다른 경우는 같은 저장으로 본다. 위치·골드·아이템이 바뀌면 정상 전송. */
+    const sig=JSON.stringify({...data,savedAt:0});
+    if(sig===MP._lastSaveSig){ MP.lastSaveAt=performance.now(); return; }
+    MP._lastSaveSig=sig;
     MP.lastSaveAt=performance.now();
-    MP.socket.emit("rpg_save",{character:buildSaveData()});
+    MP.socket.emit("rpg_save",{character:data});
   }
 }
 function mpTick(dt){
