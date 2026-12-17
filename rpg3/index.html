@@ -3,6 +3,10 @@
   ================================================================================
   [RPG3 — 전체이용가 버전]  (Claude 2026-12-14 시작, RPG19 muse 최종본 기반 복사)
   ※ muse.ai 와 번갈아 작업: 아래 규칙 유지, 바꾼 곳은 [RPG3] / [Claude 날짜] 표시
+  - [muse 12-17] VIP 메뉴 순서: 아이템판매·창고·보석상점·물약상점. 보석상점 단축키 J
+      (VIP/관리자 어디서든 제련 창 토글, 비VIP 안내 차단, J는 고정 키로 단축바 할당 불가)
+  - [muse 12-17] VIP 보석상점: VIP(관리자 포함)는 NPC와 거리 무관하게
+      제련·교환 창 원격 오픈/사용 가능, 비VIP는 결제 안내로 차단. NPC 직접 방문 방식 유지
   - [muse 12-16] 창고 단일화: 이름변경 입력칸·버튼 삭제, 창고 1개면 번호 탭 버튼 숨김
       (예전 다중 탭에 아이템이 남아 있으면 탭 버튼을 보여줘 접근 보장, 저장 데이터 호환 유지)
   - [muse 12-16] 아이콘 적용: 빈 파비콘(data:,) 제거, index.html 옆 icon.png를 파비콘·즐겨찾기·홈화면 아이콘으로 연결
@@ -1631,16 +1635,11 @@ body{background:#16243e;color:#eaf1ff}
   box-shadow:inset 0 -40px 30px -18px rgba(10,20,50,.85),0 4px 12px rgba(8,16,40,.5)}
 .jobBtn.on{border-color:#ffd85a;box-shadow:inset 0 -40px 30px -18px rgba(10,20,50,.85),0 0 0 2px #ffd85a,0 0 20px rgba(255,216,90,.7)}
 /* [Claude 12-15i] 직업 카드 이미지가 위아래로 잘려 보여 정사각에 가깝게 늘림 (얼굴 전체 보이게) */
-#jobGrid .jobBtn{min-height:0;height:auto;aspect-ratio:1/1;background-position:center 30%;background-size:cover;
-  align-items:flex-start;justify-content:center;padding:5px 2px 0;font-size:13px;letter-spacing:.02em;
-  line-height:1.15;white-space:nowrap;overflow:hidden;text-align:center;
-  box-shadow:inset 0 28px 22px -12px rgba(10,20,50,.92),0 4px 12px rgba(8,16,40,.5)}
-#jobGrid .jobBtn.on{box-shadow:inset 0 28px 22px -12px rgba(10,20,50,.92),0 0 0 2px #ffd85a,0 0 20px rgba(255,216,90,.7)}
-#jobGrid .jobBtn .jobOwnedTag{top:auto;bottom:4px;right:4px;font-size:10px;padding:1px 6px}
+#jobGrid .jobBtn{min-height:0;height:auto;aspect-ratio:1/1;background-position:center 30%;background-size:cover}
 /* 가디언 카드만 전신 구도라 다른 직업의 상반신 크기에 맞춰 확대·중앙 정렬 */
 #jobGrid .jobBtn[data-job="guard"]{background-size:132% auto;background-position:64% 52%}
 #jobGrid{grid-template-columns:repeat(4,1fr)!important}   /* [Claude 12-15j] 8직업 4×2 */
-@media (max-width:640px){#jobGrid .jobBtn{aspect-ratio:1/1.05;font-size:10.5px;letter-spacing:-.03em;padding:4px 1px 0}}
+@media (max-width:640px){#jobGrid .jobBtn{aspect-ratio:1/1.05}}
 #createStart,#authSubmit,#setupSubmit{border-color:#fff;color:#3a2a04;letter-spacing:.2em;
   background:linear-gradient(180deg,#ffe27a,#f2b01e 60%,#d98e0c);
   box-shadow:0 8px 20px rgba(8,16,40,.5),inset 0 1px 0 rgba(255,255,255,.6)}
@@ -1821,6 +1820,27 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
   color:#f3e3b3;font-size:13px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer}
 #menuBtn:active{background:#3a5a9a}
 @media (max-width:640px){ #partyWin{top:50px} }
+
+/* [몽이 12-17] 미니맵 정보 박스 세로 쌓기 (겹침 방지) + 본인 버프 아이콘 압축 */
+#miniWrap{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#mapName{margin:0}
+#mpMini{position:static;margin:0}
+#buffBar{margin-top:5px}
+#buffBar .pmSkills{display:flex;flex-wrap:wrap;gap:3px}
+#buffBar .pmSkill{position:relative;width:27px;height:27px;flex:none;pointer-events:auto;cursor:help;
+  border:1.4px solid #8a7a52;border-radius:4px;background:rgba(10,14,22,.85);padding:1px;box-sizing:border-box}
+#buffBar .pmSkill .itemImgW{width:100%;height:100%}
+#buffBar .pmSkill.debuff{border-color:#ff5a4a!important;background:rgba(64,14,10,.92);box-shadow:0 0 5px rgba(255,70,50,.55)}
+#buffBar .pmSkill:hover,#buffBar .pmSkill:focus,#buffBar .pmSkill:focus-visible{outline:1.6px solid #ffd23c;outline-offset:0;z-index:41}
+#buffBar .pmSkill .pmTime{position:absolute;right:-1px;bottom:-1px;font-style:normal;font-size:8px;font-weight:900;
+  line-height:1.25;color:#fff;background:rgba(0,0,0,.78);border-radius:2px;padding:0 2px;pointer-events:none}
+#buffBar .pmSkill::after{content:attr(data-tip);position:absolute;left:-2px;bottom:calc(100% + 6px);
+  width:196px;box-sizing:border-box;padding:7px 9px;border:1.4px solid #6f95d6;border-radius:5px;
+  background:rgba(14,22,42,.97);color:#e8eefc;font-size:11.5px;font-weight:700;line-height:1.5;
+  white-space:pre-line;text-shadow:none;opacity:0;visibility:hidden;pointer-events:none;z-index:42;
+  box-shadow:0 8px 22px rgba(0,0,0,.6)}
+#buffBar .pmSkill:hover::after,#buffBar .pmSkill:focus::after,#buffBar .pmSkill:focus-visible::after{opacity:1;visibility:visible}
+@media (max-width:640px){ #buffBar .pmSkill{width:25px;height:25px} }
 </style>
 </head>
 <body>
@@ -1838,8 +1858,9 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
 
 <!-- 미니맵 -->
 <div id="miniWrap">
-  <canvas id="minimap" width="264" height="264" title="클릭하면 맵 확대 (Tab)"></canvas><br>
+  <canvas id="minimap" width="264" height="264" title="클릭하면 맵 확대 (Tab)"></canvas>
   <span id="mapName"><span id="mapTitle">초원마을 외곽 · Lv.1–10</span></span>
+  <div id="mpMini" aria-label="접속 상태"></div>
 </div>
 
 <!-- 타겟 -->
@@ -2007,7 +2028,6 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
   <div class="body">
     <div id="vipStatus"></div>
     <div class="vipBtns">
-      <button id="vipPotion">물약상점<small>포션 구매</small></button>
       <button id="vipSell">아이템판매 (U)<small>가방·창고 아이템 팔기</small></button>
       <div id="vipSellTabs" class="hidden">
         <button id="vipSellEquip">장비<small>장비류만 팔기</small></button>
@@ -2015,7 +2035,8 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
         <button id="vipSellUse">소비<small>포션 등 소비만 팔기</small></button>
       </div>
       <button id="vipVault">창고 (O)<small>마을 금고와 같은 창고 · 다시 누르면 닫힘</small></button>
-      <button id="vipSoon" disabled>준비 중<small>추후 기능 추가 예정</small></button>
+      <button id="vipGem">보석상점 (J)<small>어디서든 보석 제련 · 유니크 보석 교환</small></button>
+      <button id="vipPotion">물약상점<small>포션 구매</small></button>
     </div>
   </div>
 </section>
@@ -2133,6 +2154,7 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
       <span><kbd>P</kbd></span><span>이 도움말 / 기획 메모</span>
       <span><kbd>U</kbd></span><span>VIP 아이템 팔기 창 열기 / 닫기 (가방·창고 판매)</span>
       <span><kbd>O</kbd></span><span>VIP 창고 열기 / 닫기</span>
+      <span><kbd>J</kbd></span><span>VIP 보석상점 열기 / 닫기 (어디서든 보석 제련 · 유니크 보석 교환)</span>
       <span><kbd>L</kbd></span><span>캐릭터 상태창 열기 / 닫기 (공격력·방어력 등 수치만 표시)</span>
       <span><kbd>Enter</kbd></span><span>채팅 입력 (전체 채팅은 말풍선도 떠요)</span>
       <span><kbd>B</kbd> 길게</span><span>10초간 누르고 있으면 귀환 모션 후 마을로 이동 (피격·오토·이동·클릭 무시하고 진행, B를 떼면 취소)</span>
@@ -2170,7 +2192,7 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
     <h3>상점 · 골드</h3>
     <ul>
       <li>마을에 <b>장비상인 · 물약상인 · 스킬장인 · 펫상인 · 보석상인</b>이 있어요. 클릭해서 다가가 말을 걸면 상점이 열립니다. 통화는 <b>골드(G)</b>예요.</li>
-      <li>인벤토리(I) 안의 <b>[VIP]</b> 버튼을 누르면 <b>물약상점 · 아이템판매 · 창고</b>를 어디서든 이용할 수 있어요. (<b>VIP 전용</b> — 일반 회원은 VIP 가입 안내가 떠요)</li>
+      <li>인벤토리(I) 안의 <b>[VIP]</b> 버튼을 누르면 <b>아이템판매 · 창고 · 보석상점 · 물약상점</b>을 어디서든 이용할 수 있어요. (<b>VIP 전용</b> — 일반 회원은 VIP 가입 안내가 떠요)</li>
       <li>장비상인 왼쪽 <b>장비 게시판(클릭)</b>을 누르면 무기·방패·방어구·악세서리·보석의 기본 뼈대(노멀) 전체 목록을 분류·검색으로 볼 수 있어요. 매직·레어는 같은 뼈대에 기본 스탯 배율과 마법부여(3개/4개)가 붙어 강해진 거예요. 장비상인은 활 포함 장비 전 종류와 상위 구간 장비까지, 물약상인은 포션을 팔아요. 소모품은 구매 확인창에서 <b>1·10·100·1,000개</b> 버튼, 숫자키 직접 입력, <b>+</b>/<b>−</b> 버튼으로 수량을 골라 한 번에 살 수 있어요. 스킬장인에게서는 골드를 내고 스킬을 초기화할 수 있어요.</li>
       <li>몬스터는 죽은 자리에서 다시 나오지 않고, 매번 맵 전체의 다른 랜덤 위치에서 리스폰돼요.</li>
       <li>사망하면 그 자리에 쓰러져 대기해요. 파티원이 <b>아군부활</b>로 살려주면 경험치 손실이 없고, <b>마을로 가기</b>를 누르면 현재 경험치의 <b>10%</b>를 잃고 마을에서 부활해요. 레벨은 내려가지 않아요. 죽으면 소환물(골렘·버그·리바이브·히드라)은 전부 사라져요.</li>
@@ -2248,8 +2270,6 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
 </div>
 
 
-<!-- 접속 상태 (미니맵 아래 작은 글씨) -->
-<div id="mpMini" aria-label="접속 상태"></div>
 <!-- [Claude 12-15] 얼굴 보기: < 누르면 카메라가 캐릭터 앞으로, > 누르면 원래 시점 -->
 <button type="button" id="faceViewBtn" title="얼굴 보기 (, 키)" aria-pressed="false">&lt;</button>
 
@@ -2425,7 +2445,6 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
         <div id="slotList"></div>
       </div>
     </div>
-    <button type="button" class="authGhost" id="createExit" style="margin-top:12px;border:1.4px solid rgba(232,164,154,.55);border-radius:5px;color:#e8a49a">나가기</button>
   </div>
 </div>
 
@@ -2539,11 +2558,11 @@ body:has(#targetWin:not(.hidden)) #healTargetWin{top:104px}
 
 <!-- 모바일 버튼 -->
 <div id="touchBtns">
-  <button id="btnAtk">공격</button>
-  <button id="btnInv">인벤</button>
+  <button id="btnRecall" title="누르고 있으면 마을로 귀환 (B)">마을로</button>
   <button id="btnSkill">스킬</button>
   <button id="btnAdv">모험</button>
-  <button id="btnRecall" title="누르고 있으면 마을로 귀환 (B)">마을로</button>
+  <button id="btnInv">인벤</button>
+  <button id="btnAtk">공격</button>
 </div>
 
 <!-- 파티원 목록 (채팅 위) -->
@@ -4690,6 +4709,8 @@ function applyHudPos(){
   let drag=null;
   el.addEventListener("pointerdown",e=>{
     if(e.button===2)return;                 // 우클릭은 기존 동작 유지
+    const bs=e.target.closest&&e.target.closest("#buffBar .pmSkill");
+    if(bs){ e.stopPropagation(); bs.focus(); return; }   // 버프 아이콘은 설명 표시 (드래그 아님)
     e.preventDefault(); e.stopPropagation(); // 캐릭터 이동 클릭과 충돌 방지
     const r=el.getBoundingClientRect();
     drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
@@ -6601,7 +6622,7 @@ function applyHotKeysFromSettings(){
   HOT_KEYS=HOT_KEYS_DEFAULT.map((def,i)=>{
     let v=saved?saved[i]:(def==="클릭"?null:def);
     if(v==="B")v="N";                      // B는 마을 귀환 고정 키로 바뀌어 기존 단축키는 N으로 이전
-    if(["I","K","M","P","B","U","O","L","[","]",",",".","<",">"].includes(v))v=null;  // 게임 고정 키는 단축바에서 제외
+    if(["I","K","M","P","B","U","O","L","J","[","]",",",".","<",">"].includes(v))v=null;  // 게임 고정 키는 단축바에서 제외
     if(typeof v!=="string"||!v||v==="클릭")v=null;
     if(v&&seen.has(v))v=null;              // 중복 키는 뒤쪽 칸을 키 없음으로
     if(v)seen.add(v);
@@ -6625,7 +6646,7 @@ function canonicalHotKey(e){
   return (e.key||"").toUpperCase();
 }
 /* 게임 고정 키는 핫바 단축키로 쓸 수 없음 */
-const HOT_KEY_RESERVED=new Set(["I","K","M","P","B","U","O","L","[","]",",",".","<",">","TAB","ESCAPE","ENTER",
+const HOT_KEY_RESERVED=new Set(["I","K","M","P","B","U","O","L","J","[","]",",",".","<",">","TAB","ESCAPE","ENTER",
   "ALT","SHIFT","CONTROL","META","ARROWUP","ARROWDOWN","ARROWLEFT","ARROWRIGHT",
   "F5","F11","F12","CAPSLOCK","CONTEXTMENU"]);
 const HOT_STEPS = [5,10,15,20,25];
@@ -7235,21 +7256,21 @@ function buyPrice(entry){
   const d=GAME_DATA.items[entry.id], g=shopGrade(entry);
   return Math.round((d.price||50)*(g!=="normal"?GRADES[g].mult*1.9:1));
 }
-/* 인벤토리 [VIP]: 물약상점 · 아이템판매 · 창고 (+ 추후 기능 자리).
+/* 인벤토리 [VIP]: 아이템판매 · 창고 · 보석상점 · 물약상점.
    TODO(VIP): 나중에 VIP 전용으로 바꿀 자리 — VIP_ONLY_INV_SHOP를 true로 켜면 된다.
    지금은 VIP 여부와 관계없이 사용 가능하고, VIP 회원은 표시만 한다. */
 const VIP_ONLY_INV_SHOP=true;   // [Claude 12-15] VIP 전용으로 전환
 /* VIP 가입 안내 버튼이 여는 주소 — AI게임장 VIP 가입 페이지 주소가 정해지면 여기에 넣으세요 */
 const VIP_JOIN_URL="https://play.google.com/store/apps/details?id=com.vusana.aigame";
 const VIP_ASK_URL="https://open.kakao.com/o/sVoSavYi";
-function canUseInvShop(){ return !VIP_ONLY_INV_SHOP || !!player.vip || !!AUTH.isAdmin; }
+function canUseInvShop(){ return !VIP_ONLY_INV_SHOP || !!player.vip || !!AUTH.isVip || !!AUTH.isAdmin; }
 function showVipPromo(){
   $("vipStatus").innerHTML=`<div class="vipPromo"><div class="vipPromoT">👑 VIP 기능입니다</div>
-    어디서든 <b>물약상점 · 아이템판매 · 창고</b>를 바로 열 수 있어요.<br>
+    어디서든 <b>아이템판매 · 창고 · 보석상점 · 물약상점</b>을 바로 열 수 있어요.<br>
     VIP는 구글스토어 <b>AI게임장 앱</b>에서 가입할 수 있어요.</div>
     <button id="vipJoinBtn">${VIP_JOIN_URL?"구글스토어에서 가입하세요~":"VIP 가입 문의 (카카오톡)"}</button>`;
   $("vipJoinBtn").onclick=()=>{ try{ open(VIP_JOIN_URL||VIP_ASK_URL,"_blank","noopener"); }catch(e){} };
-  ["vipPotion","vipSell","vipVault","vipSoon"].forEach(id=>$(id).classList.add("hidden"));
+  ["vipPotion","vipSell","vipVault","vipGem"].forEach(id=>$(id).classList.add("hidden"));
   $("vipSellTabs").classList.add("hidden");
   $("vipWin").classList.remove("hidden");
   beep(520,.08,"sine",.04);
@@ -7257,10 +7278,10 @@ function showVipPromo(){
 function openVipWin(){
   $("vipSellTabs").classList.add("hidden");
   if(!canUseInvShop()){ showVipPromo(); return; }
-  ["vipPotion","vipSell","vipVault","vipSoon"].forEach(id=>$(id).classList.remove("hidden"));
+  ["vipPotion","vipSell","vipVault","vipGem"].forEach(id=>$(id).classList.remove("hidden"));
   $("vipStatus").innerHTML=player.vip
-    ? "👑 <b>VIP 회원</b>이에요. 물약상점·아이템판매·창고를 이용할 수 있어요."
-    : "관리자 계정이에요. 물약상점·아이템판매·창고를 이용할 수 있어요.";
+    ? "👑 <b>VIP 회원</b>이에요. 아이템판매·창고·보석상점·물약상점을 이용할 수 있어요."
+    : "관리자 계정이에요. 아이템판매·창고·보석상점·물약상점을 이용할 수 있어요.";
   $("vipWin").classList.remove("hidden");
   beep(700,.08,"sine",.04);
 }
@@ -7275,6 +7296,19 @@ function toggleVipVault(){   /* O키와 같은 토글: 열려 있으면 닫고, 
   else openVault();
 }
 $("vipVault").onclick=()=>toggleVipVault();   /* VIP 창은 열어 둬서 창고 버튼을 다시 눌러 닫을 수 있게 */
+function openVipGem(){   /* [muse 12-17] VIP 보석상점: 보석상인 제련 원격 오픈 (거리 무관) */
+  if(!canUseInvShop()){ showVipPromo(); return; }
+  $("vipWin").classList.add("hidden");
+  gemRemote=true;
+  clearNpcWinAnchor("gemWin");   // 원격 오픈은 거리 자동 닫힘 제외
+  openGemShop(null);
+}
+$("vipGem").onclick=()=>openVipGem();
+function toggleVipGem(){   /* J키: 보석상점 창 토글 (VIP/관리자만 원격, 비VIP는 안내) */
+  if(!$("gemWin").classList.contains("hidden")){
+    $("gemWin").classList.add("hidden"); gemRemote=false; beep(440,.06,"sine",.03);
+  }else openVipGem();
+}
 function openInvShop(tab="buy",cat){
   if(!canUseInvShop()){ showVipPromo(); return; }
   clearNpcWinAnchor("shopWin");   // VIP 원격 상점은 거리 자동 닫힘 제외
@@ -7751,20 +7785,24 @@ function updateBuffBadges(){
 function renderBuffs(){
   updateBuffBadges();
   const bar=$("buffBar"); if(!bar)return;
-  let extra="";
-  allies.filter(a=>!a.dead).forEach(a=>{   // [Claude 12-15j] 소환물별 HP 표시
-    const nm=a.summonKind==="skeleton"?"버그":a.summonKind==="golem"?"골렘":"리바이브";
-    extra+=`<span class="buffChip" style="background:${a.summonKind==="golem"?"#4a3e6e":a.summonKind==="skeleton"?"#5a5648":"#5a3a7a"}">${nm} HP ${Math.round(a.hp/a.hpMax*100)}%</span>`;
-  });
-  if(adminInvincible)
-    extra+=`<span class="buffChip" style="background:#a8842a">관리자 무적</span>`;
-  bar.innerHTML=extra+Object.keys(buffs).filter(k=>buffs[k]>0).map(k=>{
-    const [label,color]=BUFF_LABEL[k]||[k,"#5a4f36"];
-    const left=Math.ceil(buffs[k]);
-    const timeTxt=left>=60?`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`:`${left}초`;
-    const extra=k==="barrier"?` ${Math.ceil(barrierHp)} · ${timeTxt}`:k==="hide"?"":` ${timeTxt}`;
-    return `<span class="buffChip" style="background:${color}">${label}${extra}</span>`;
-  }).join("");
+  /* [몽이 12-17] 본인 버프/디버프/소환수는 파티창과 같은 작은 아이콘으로 압축.
+     아이콘 구성이 같으면 DOM을 갈지 않고 설명·남은시간만 갱신해
+     호버/터치 설명이 0.3초마다 끊기지 않게 한다. */
+  let entries=[]; try{ entries=myPartyBuffEntries(); }catch(e){ entries=[]; }
+  const key=entries.map(e=>e.id+(e.debuff?"!":"")).join(",");
+  const html=partyBuffIconsHtml(entries,true);
+  if(bar._buffKey!==key){
+    bar._buffKey=key;
+    bar.innerHTML=html;
+  }else if(html){
+    const tips=[...html.matchAll(/data-tip="([^"]*)"/g)].map(m=>m[1]);
+    const times=[...html.matchAll(/<i class="pmTime">([^<]*)<\/i>/g)].map(m=>m[1]);
+    bar.querySelectorAll(".pmSkill").forEach((el,i)=>{
+      if(tips[i]!=null)el.setAttribute("data-tip",tips[i].replace(/&quot;/g,'"').replace(/&amp;/g,"&"));
+      const t=el.querySelector(".pmTime");
+      if(t&&times.length)t.textContent=times.shift()||t.textContent;
+    });
+  }
 }
 
 /* ================= 파티창 버프 아이콘 =================
@@ -7848,7 +7886,7 @@ function parsePartyBuffAuras(auras,at){
   });
   return out;
 }
-function partyBuffIconsHtml(entries){
+function partyBuffIconsHtml(entries,compact){
   const now=performance.now();
   const list=(entries||[]).map(e=>{
     const secLeft=e.secLeft!=null?e.secLeft:(e.expiresAt?(e.expiresAt-now)/1000:null);
@@ -7874,7 +7912,9 @@ function partyBuffIconsHtml(entries){
     if(e.amount!=null)lines.push(`보호막 잔량 ${e.amount.toLocaleString()}`);
     if(e.summon&&e.pct!=null)lines.push(`HP ${e.pct}%`);
     if(e.secLeft!=null&&e.secLeft<=900)lines.push(`남은 시간 ${fmtBuffTime(e.secLeft)}`);
-    return `<span class="pmSkill${e.debuff?" debuff":""}" tabindex="0" style="border-color:${d.color}" data-tip="${escHtml(lines.filter(Boolean).join("\n"))}">${iconSvg(d)}</span>`;
+    const badge=compact?(e.summon&&e.pct!=null?e.pct+"%"
+      :(e.secLeft!=null&&e.secLeft<=900?fmtBuffTime(e.secLeft):"")):"";
+    return `<span class="pmSkill${e.debuff?" debuff":""}" tabindex="0" style="border-color:${d.color}" data-tip="${escHtml(lines.filter(Boolean).join("\n"))}">${iconSvg(d)}${badge?`<i class="pmTime">${badge}</i>`:""}</span>`;
   }).join("");
   return icons?`<div class="pmSkills">${icons}</div>`:"";
 }
@@ -9865,6 +9905,7 @@ $("enhanceBtn").onclick=()=>{
 
 /* ================= 보석상인 (유니크 보석 1개 -> 강화석 1개) ================= */
 let gemSelUid=null;
+let gemRemote=false;   /* VIP 메뉴로 원격 오픈한 상태 (NPC 직접 방문이면 false) */
 function ownedUniqueGems(){   // 가방·창고·착용 중인 유니크 보석 전부
   const out=[];
   const add=(inst,where)=>{ if(inst&&inst.grade==="unique"&&isEquippable(inst)
@@ -9875,7 +9916,8 @@ function ownedUniqueGems(){   // 가방·창고·착용 중인 유니크 보석 
   return out;
 }
 function openGemShop(npc){
-  if(npc)setNpcWinAnchor("gemWin",npc,npc.name);
+  if(npc){ gemRemote=false; setNpcWinAnchor("gemWin",npc,npc.name); }
+  else if(gemRemote)clearNpcWinAnchor("gemWin");
   gemSelUid=null;
   $("gemWin").classList.remove("hidden");
   renderGemShop();
@@ -9887,6 +9929,7 @@ function renderGemShop(){
   const gems=ownedUniqueGems(), stones=invCount("enhanceStone");
   if(gemSelUid&&!gems.some(g=>g.inst.uid===gemSelUid))gemSelUid=null;
   $("gemShopInfo").innerHTML=
+    (gemRemote?`<span style="color:#e8c04a;font-weight:700">👑 VIP 원격 제련</span><br>`:"")+
     `<span class="gemBig">유니크 보석 1개 → 강화석 1개</span><br>`+
     `보유 강화석 <b>${stones}개</b> · 교환 가능한 유니크 보석 <b>${gems.length}개</b>`;
   const list=$("gemList"); list.innerHTML="";
@@ -9940,6 +9983,7 @@ function renderGemShop(){
   syn.appendChild(allBtn);
 }
 $("gemExchangeBtn").onclick=()=>{
+  if(!needGemShop())return;
   const found=ownedUniqueGems().find(g=>g.inst.uid===gemSelUid);
   if(!found){ gemSelUid=null; renderGemShop(); return; }
   const inst=found.inst, name=instDisplayName(inst);
@@ -10592,16 +10636,16 @@ $("hudResetPos").onclick=()=>{
 function exitGame(){
   try{ saveGame(false); }catch(e){}
   try{ if(typeof mpSave==="function")mpSave(); }catch(e){}
-  /* 서버 저장 전송이 나갈 시간을 준 뒤 AI게임장 대기실로 복귀 */
+  try{ window.open("","_self"); }catch(e){}
+  try{ window.close(); }catch(e){}
+  /* 서버 저장 전송이 나갈 시간을 준 뒤, 창이 아직 열려 있으면 빈 화면으로 교체 */
   setTimeout(()=>{
-    try{ location.replace("https://02826k.github.io/aigameroom/"); }catch(e){
-      location.href="https://02826k.github.io/aigameroom/";
-    }
-  },300);
+    try{ location.replace("about:blank"); }catch(e){}
+    setTimeout(()=>{ $("exitWin").classList.remove("hidden"); },400);
+  },600);
 }
 $("authExit").onclick=exitGame;
 $("settingsExit").onclick=exitGame;
-$("createExit").onclick=exitGame;
 $("exitBack").onclick=()=>$("exitWin").classList.add("hidden");
 $("setBgm").addEventListener("input",e=>{
   SETTINGS.bgm=clamp(+e.target.value/100,0,1);
@@ -11133,7 +11177,7 @@ addEventListener("keydown",e=>{
   if(e.code==="Period"||k===">"||k==="."){ e.preventDefault(); setFaceView(false); beep(520,.05,"sine",.03); return; }
   /* 단축바 키: 기본 1~5 / QWERT / ASDFG / ZXCVN / F1~F4, ESC 설정에서 변경 가능 */
   const hotIdx = HOT_KEYS.indexOf(canonicalHotKey(e));
-  if(hotIdx>=0 && hotIdx<hotbarSlots && HOTBAR[hotIdx] && !["i","k","p","m","b","u","o","l"].includes(k)){
+  if(hotIdx>=0 && hotIdx<hotbarSlots && HOTBAR[hotIdx] && !["i","k","p","m","b","u","o","l","j"].includes(k)){
     if(!(k==="c"&&!HOTBAR[hotIdx])){ e.preventDefault(); useHot(hotIdx);
       if(HOTBAR[hotIdx]&&HOTBAR[hotIdx].kind==="skill"&&(HOTBAR[hotIdx].id==="whirlwind"||HOTBAR[hotIdx].id==="shieldSpin"))whirlBegin("key:"+canonicalHotKey(e),HOTBAR[hotIdx].id);
       return; }
@@ -11149,6 +11193,7 @@ addEventListener("keydown",e=>{
     toggleWin("statWin");
   }
   else if(k==="o"){ toggleVipVault(); }   /* O: VIP 창고 열고 닫기 (VIP 창고 버튼과 동일) */
+  else if(k==="j"){ toggleVipGem(); }   /* J: VIP 보석상점 열고 닫기 (어디서든 제련) */
   else if(k==="u"){   /* U: VIP 아이템 팔기 창 토글 */
     const shop=$("shopWin");
     if(invShopMode&&shopTab==="sell"&&!shop.classList.contains("hidden")){
@@ -15025,6 +15070,14 @@ function nearNpcFlag(flag){
   return !!n&&curMap===0&&dist(player,n)<=NPC_WIN_CLOSE_DIST;
 }
 function needNpc(flag,msg){ if(nearNpcFlag(flag))return true; log(msg,"warn"); beep(160,.09,"square",.04); return false; }
+/* 보석 제련·교환 허용: 보석상인 근처이거나, VIP가 원격으로 연 창이 열려 있을 때만.
+   비VIP는 원격 플래그가 있어도 canUseInvShop에서 걸려 차단된다. */
+function needGemShop(){
+  if(nearNpcFlag("gemShop"))return true;
+  if(gemRemote&&canUseInvShop()&&!$("gemWin").classList.contains("hidden"))return true;
+  log("보석 제련은 마을의 보석상인 미라에게서만 할 수 있어요. (VIP는 인벤토리 VIP 메뉴에서 어디서든 가능)","warn");
+  beep(160,.09,"square",.04); return false;
+}
 /* 강화 연출: 화면에 빛이 차오르다가 짜잔 아이템 확대 + "+몇 성공~!"/"실패~!" (클릭하면 바로 닫힘) */
 let enhFxTimers=[];
 function hideEnhanceFx(){
@@ -15135,7 +15188,7 @@ function gemSynthOnce(grade){
   return inst;
 }
 function doGemSynth(grade){
-  if(!needNpc("gemShop","보석 제련은 마을의 보석상인 미라에게서만 할 수 있어요."))return;
+  if(!needGemShop())return;
   if(gemSynthPool(grade).length<3){log(`${GRADES[grade].label} 보석 3개가 필요해요.`,"warn");return;}
   const inst=gemSynthOnce(grade);
   if(!inst){log("가방에 빈 공간이 없어요.","warn");return;}
@@ -15147,7 +15200,7 @@ function doGemSynth(grade){
    노멀→매직으로 생긴 매직, 매직→레어로 생긴 레어도 이어서 제련하고 유니크에서 멈춘다.
    짜잔 연출과 로그는 수십 번 뜨지 않게 최종 요약 1회만 보여준다. */
 function doGemSynthAll(){
-  if(!needNpc("gemShop","보석 제련은 마을의 보석상인 미라에게서만 할 수 있어요."))return;
+  if(!needGemShop())return;
   const counts={normal:0,magic:0,rare:0};
   let total=0,bestInst=null,bestGradeIdx=-1,spaceFailed=false,guard=0;
   let progressed=true;
@@ -23063,7 +23116,7 @@ if(loadedSave){
   log("초원마을에 도착했어요. 울타리 안은 안전지대예요.","sys");
 }
 log("맵은 Lv.1–10 초원부터 Lv.90–99 마왕성까지 10구간, 포탈 방향이 맵마다 돌아가며 이어져요. 길과 이름표를 따라가세요. 최종 보스는 Lv.100 마왕!","sys");
-log("I 장비·인벤토리(12×5) · K 스킬창 · M 모험 기록 · Tab 맵 확대 · Alt 바닥 아이템 이름(설정에서 눌러서/고정 표시 선택) · C 캐릭터 · L 상태 · U VIP 판매 · O VIP 창고 · P 도움말 · Esc 메뉴/설정 · B 길게 마을 귀환 · 우클릭 단축바 1번","sys");
+log("I 장비·인벤토리(12×5) · K 스킬창 · M 모험 기록 · Tab 맵 확대 · Alt 바닥 아이템 이름(설정에서 눌러서/고정 표시 선택) · C 캐릭터 · L 상태 · U VIP 판매 · O VIP 창고 · J VIP 보석상점 · P 도움말 · Esc 메뉴/설정 · B 길게 마을 귀환 · 우클릭 단축바 1번","sys");
 log("3D 버전: 카메라는 고정 각도예요. 오른쪽 위 미니맵 가장자리 N·E·S·W를 누르면 그 방향으로 정확히 90도 회전하고, 휠로 줌해요.","sys");
 log("단축바는 처음부터 5줄 전부 표시돼요. 위부터 F1~F4 → 1~5 → QWERT → ASDFG → ZXCVN 순서예요. 이동은 클릭·방향키, W·A·S·D는 단축바 스킬 키예요.","sys");
 log("마을 북쪽 광장 큰 금고가 계정 공유 창고(가로 20×세로 30)예요. 캐릭터 슬롯끼리 아이템을 옮길 수 있어요. 스킬장인 오른쪽 맵 이동 포탈을 클릭하면 목적지 목록에서 골라 바로 이동할 수 있어요.","sys");
