@@ -2890,11 +2890,11 @@ const GAME_DATA = {
     silverRing: {name:"링",   type:"equip", slot:"ring", kind:"ring", icon:"ring", w:1,h:1, atk:3, crit:2, reqLv:4, price:560,
                  color:"#c8d2de", color2:"#8a97a6", accent:"#b03a2e", uniqueName:"마날드힐", desc:"붉은 보석이 박힌 은반지."},
     rubyGem   : {name:"루비",     type:"gem", slot:"gem", kind:"gem", icon:"gem", w:1,h:1, atk:4, reqLv:1, price:260,
-                 color:"#c03040", color2:"#7a1622", accent:"#ff8a96", uniqueName:"퍼펙트 루비", desc:"공격력이 오른다.\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
+                 color:"#c03040", color2:"#7a1622", accent:"#ff8a96", uniqueName:"퍼펙트 루비", desc:"공격력이 오른다.\n퍼펙트(유니크) 착용 시 특수능력: 공격력 +20%\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
     sapphireGem:{name:"사파이어",type:"gem", slot:"gem", kind:"gem", icon:"gem", w:1,h:1, sp:28, reqLv:3, price:320,
-                 color:"#2f5fd0", color2:"#1a3578", accent:"#8ab3ff", uniqueName:"퍼펙트 사파이어", desc:"SP가 오른다.\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
+                 color:"#2f5fd0", color2:"#1a3578", accent:"#8ab3ff", uniqueName:"퍼펙트 사파이어", desc:"SP가 오른다.\n퍼펙트(유니크) 착용 시 특수능력: 방어력 +20%\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
     emeraldGem: {name:"에메랄드", type:"gem", slot:"gem", kind:"gem", icon:"gem", w:1,h:1, hp:38, reqLv:3, price:320,
-                 color:"#2e9a5c", color2:"#17603a", accent:"#8ae8b3", uniqueName:"퍼펙트 에메랄드", desc:"HP가 오른다.\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
+                 color:"#2e9a5c", color2:"#17603a", accent:"#8ae8b3", uniqueName:"퍼펙트 에메랄드", desc:"HP가 오른다.\n퍼펙트(유니크) 착용 시 특수능력: 치명타 방어도 10% (받는 치명타 피해 -10%)\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
     /* 활 (오른손 무기) — 들면 기본 공격이 화살 원거리로, 전투 활 스킬 발동 */
     shortBow  : {name:"숏보우",     type:"equip", slot:"weapon", kind:"bow", icon:"bow", w:1,h:3, atk:11, crit:2, reqLv:1, price:180,
                  color:"#8a6238", color2:"#5f4126", accent:"#e8ddc2", uniqueName:"플럭아이", desc:"가볍고 빠른 활. 화살로 원거리 공격을 한다."},
@@ -2903,7 +2903,7 @@ const GAME_DATA = {
     longBow   : {name:"롱보우",     type:"equip", slot:"weapon", kind:"bow", icon:"bow", w:2,h:3, atk:24, crit:4, reqLv:7, price:1250,
                  color:"#4c3a28", color2:"#2e2318", accent:"#c9a13c", uniqueName:"레이븐클로", desc:"멀리서도 정확히 꿰뚫는 큰 활."},
     topazGem  : {name:"토파즈",   type:"gem", slot:"gem", kind:"gem", icon:"gem", w:1,h:1, crit:5, reqLv:4, price:420,
-                 color:"#e8a81c", color2:"#9a6a0a", accent:"#ffe08a", uniqueName:"퍼펙트 토파즈", desc:"치명타가 오른다.\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
+                 color:"#e8a81c", color2:"#9a6a0a", accent:"#ffe08a", uniqueName:"퍼펙트 토파즈", desc:"치명타가 오른다.\n퍼펙트(유니크) 착용 시 특수능력: 치명타 피해 +10%\n\n보석상인은 보석제련, 강화석으로 교환가능하다"},
   },
   monsters: {
     /* --- Lv.1–10 초원마을 외곽 (4종) --- */
@@ -3963,6 +3963,12 @@ function migrateLegacyCharacterArmor(c){
       legacy.forEach(inst=>{ delete inst.pinned; inst.x=-1; inst.y=-1; c.inventory.push(inst); });
     }
     delete c.equipped.top; delete c.equipped.bottom;
+    /* 양손무기+방패 동시 착용 저장본: 방패를 해제해 인벤토리로 반환 */
+    if(isTwoHandWeapon(c.equipped.weapon)&&c.equipped.shield){
+      if(!Array.isArray(c.inventory))c.inventory=[];
+      const sh=c.equipped.shield; c.equipped.shield=null;
+      delete sh.pinned; sh.x=-1; sh.y=-1; c.inventory.push(sh); changed++;
+    }
   }
   return changed;
 }
@@ -3974,6 +3980,7 @@ function normalizeLegacyEquipment(eq){
   delete out.top; delete out.bottom;
   if(out.armor&&legacyArmorItemId(out.armor.id))
     out.armor=migrateLegacyArmorItem({...out.armor});
+  if(isTwoHandWeapon(out.weapon))out.shield=null;   /* 양손무기+방패 표시 방지 */
   return out;
 }
 const GRADES = {
@@ -4372,6 +4379,12 @@ const validItemName = v => (typeof v==="string"&&v.trim()&&v!=="undefined"&&v!==
 const isGem = inst => itemDef(inst).type==="gem";          /* 보석: 장비·소비와 별도 분류 */
 const isEquip = inst => itemDef(inst).type==="equip";      /* 장비 분류만 */
 const isEquippable = inst => isEquip(inst)||isGem(inst);   /* 착용·등급·강화 등 공통 처리 */
+/* 양손무기: 활·석궁(kind bow)·대검(great)·창(spear)·지팡이(staff) — 방패와 함께 착용 불가 */
+const TWO_HAND_KINDS=["bow","great","spear","staff"];
+function isTwoHandWeapon(inst){
+  const d=inst&&GAME_DATA.items[inst.id];
+  return !!(d&&d.slot==="weapon"&&TWO_HAND_KINDS.includes(d.kind));
+}
 const itemCategory = inst => isGem(inst)?"gem":isEquip(inst)?"equip":itemDef(inst).type==="use"?"use":"etc";
 function instSize(inst){ const d=itemDef(inst); return {w:d.w||1, h:d.h||1}; }
 /* 등급 출현 제한: Lv10 미만 노멀만 · Lv10+ 매직 · Lv20+ 레어 · Lv30+ 유니크 */
@@ -4634,15 +4647,26 @@ function equipTotals(){
     if(inst)for(const k in t) t[k]+=effBaseStat(inst,k); });
   return t;
 }
+/* 퍼펙트(유니크) 보석 특수능력 — 착용 중인 보석이 유니크 등급일 때만 적용, 기본능력치는 그대로 유지 */
+const PERFECT_GEM_SPECIALS={rubyGem:"공격력 +20%",sapphireGem:"방어력 +20%",
+  emeraldGem:"치명타 방어도 10% (받는 치명타 피해 -10%)",topazGem:"치명타 피해 +10%"};
+function perfectGemSpecialText(inst){
+  return inst&&inst.grade==="unique"?(PERFECT_GEM_SPECIALS[inst.id]||null):null;
+}
+function equippedPerfectGem(){ return perfectGemSpecialText(equipped.gem)?equipped.gem.id:null; }
 function atk(){
   const b=bonusTotals();
   const base=player.baseAtk+(player.lv-1)*3+equipTotals().atk+b.atkFlat+b.str;
   const cardMul=1+Math.min(.25,filledCardCount()*.005);   // 몬스터카드 컬렉션 보너스 (50종만)
-  return Math.round(base*(1+b.atkPct/100)*cardMul) + meta.rebirth*10; // 환생 영구 공격력
+  const gemMul=equippedPerfectGem()==="rubyGem"?1.2:1;     // 퍼펙트 루비: 공격력 +20%
+  return Math.round(base*(1+b.atkPct/100)*cardMul*gemMul) + meta.rebirth*10; // 환생 영구 공격력
 }
-function def(){ return player.baseDef+equipTotals().def+bonusTotals().defFlat+(learned.has("thornArmor")?Math.ceil((player.hpMax||0)*.10):0); }  /* 가시갑옷 패시브 방어력 +최대 체력의 10% */
+function def(){
+  const base=player.baseDef+equipTotals().def+bonusTotals().defFlat+(learned.has("thornArmor")?Math.ceil((player.hpMax||0)*.10):0);  /* 가시갑옷 패시브 방어력 +최대 체력의 10% */
+  return Math.round(base*(equippedPerfectGem()==="sapphireGem"?1.2:1));   // 퍼펙트 사파이어: 방어력 +20%
+}
 function critChance(){ return clamp(.12+(equipTotals().crit+bonusTotals().crit+bonusTotals().dex*.2)/100,0,.85); }
-function critMult(){ return 1.7+bonusTotals().critDmg/100; }
+function critMult(){ return 1.7+bonusTotals().critDmg/100+(equippedPerfectGem()==="topazGem"?.10:0); }   // 퍼펙트 토파즈: 치명타 피해 +10% */
 /* [muse 12-15] 방패 막기: 착용 시에만 발동, 성공하면 피해 100% 차단.
    종류(원형10/카이트15/타워20) + 구간(요구레벨 10당 +1, 최대 +9)
    + 등급(매직+2/레어+4/유니크+6) + 방어력 보정(최대 +5) + 강화 1당 +0.5%, 상한 35%. */
@@ -5426,6 +5450,7 @@ function renderStat(){
     row("방어력",def())+
     row("치명타 확률",Math.round(critChance()*100)+"%")+
     row("치명타 피해",Math.round(critMult()*100)+"%")+
+    row("치명타 방어도",equippedPerfectGem()==="emeraldGem"?"10%":"0%")+
     row("공격속도",(1/atkInterval()).toFixed(2)+"회/초")+
     row("이동속도",Math.round(playerSpeed()))+
     row("방패 막기 확률",equipped.shield?shieldBlockPctText()+"%":"0%")+
@@ -5809,8 +5834,10 @@ function showItemInfo(inst){
     }
     const affix=inst.affixes.length
       ?`<br><span class="iaffix">마법부여 (${inst.affixes.length}개): ${inst.affixes.map(a=>escHtml(affixText(a))).join(" · ")}</span>`:"";
-    const special=inst.special&&UNIQUE_SPECIALS[inst.special]
-      ?`<br><span style="color:#b45a12;font-weight:900">고유 특수효과 [${UNIQUE_SPECIALS[inst.special].name}] ${UNIQUE_SPECIALS[inst.special].desc}</span>`:"";
+    const special=(inst.special&&UNIQUE_SPECIALS[inst.special]
+      ?`<br><span style="color:#b45a12;font-weight:900">고유 특수효과 [${UNIQUE_SPECIALS[inst.special].name}] ${UNIQUE_SPECIALS[inst.special].desc}</span>`:"")
+      +(perfectGemSpecialText(inst)
+      ?`<br><span style="color:#b45a12;font-weight:900">퍼펙트 특수능력: ${perfectGemSpecialText(inst)} (착용 시 적용)</span>`:"");
     const effReq=Math.max(1,(d.reqLv||1)-bonusTotals().reqLvDown);
     const req=effReq>player.lv
       ?` · <span style="color:#b03a2e;font-weight:900">Lv.${effReq} 필요</span>`:` · Lv.${effReq}부터`;
@@ -5874,6 +5901,9 @@ function cmpColHtml(inst,other,tag,isEquippedCol){
           ?` <span class="diff">(${diff>0?"▲+":"▼"}${diff}${def.unit})</span>`:""}</span></div>`;
     });
   }
+  if(perfectGemSpecialText(inst)){
+    h+=`<div class="cmpSpecial">퍼펙트 특수능력: ${escHtml(perfectGemSpecialText(inst))} (착용 시 적용)</div>`;
+  }
   if(inst.special&&UNIQUE_SPECIALS[inst.special]){
     const sp=UNIQUE_SPECIALS[inst.special];
     h+=`<div class="cmpSpecial">고유 특수효과 [${escHtml(sp.name)}] ${escHtml(sp.desc)}</div>`;
@@ -5925,17 +5955,47 @@ function equipInst(inst){
   const d=itemDef(inst);
   const effReq=Math.max(1,(d.reqLv||1)-bonusTotals().reqLvDown);
   if(effReq>player.lv){ log(`${instDisplayName(inst)}은(는) Lv.${effReq}부터 착용할 수 있어요.`,"warn"); beep(160,.1,"square",.04); return false; }
+  /* 양손무기 착용 중에는 방패 착용 차단 */
+  if(d.slot==="shield"&&isTwoHandWeapon(equipped.weapon)){
+    log("양손무기(활·석궁·대검·창·지팡이)를 착용 중에는 방패를 착용할 수 없어요.","warn");
+    beep(160,.1,"square",.04); return false;
+  }
   const old=equipped[d.slot];
+  /* 양손무기 착용 시 방패 자동 해제 (가방 공간 부족하면 전체 취소·롤백) */
+  const shieldOut=(isTwoHandWeapon(inst)&&equipped.shield)?equipped.shield:null;
+  if(shieldOut&&tradeLocked(shieldOut.uid)){
+    log("거래 제안에 올린 방패가 있어 양손무기를 착용할 수 없어요. 거래창에서 먼저 내려주세요.","warn");
+    return false;
+  }
+  const invBefore=[...inventory];
+  const posBefore=new Map([inst,old,shieldOut].filter(Boolean)
+    .map(i=>[i,{x:i.x,y:i.y,pinned:i.pinned}]));
+  const rollback=()=>{
+    inventory.length=0; invBefore.forEach(i=>inventory.push(i));
+    posBefore.forEach((p,i)=>{ i.x=p.x; i.y=p.y;
+      if(p.pinned===undefined)delete i.pinned; else i.pinned=p.pinned; });
+    equipped[d.slot]=old||null;
+    if(shieldOut)equipped.shield=shieldOut;
+    renderInv();
+  };
   const idx=inventory.indexOf(inst);
   if(idx>=0) inventory.splice(idx,1);
   if(old){
     const s=instSize(old);
     if(canPlace(s.w,s.h,inst.x,inst.y)){ old.x=inst.x; old.y=inst.y; inventory.push(old); }
-    else if(!addInstanceSilent(old)){ inventory.push(inst); log("가방이 가득 차서 교체할 수 없어요.","warn"); renderInv(); return false; }
+    else if(!addInstanceSilent(old)){ rollback();
+      log("가방이 가득 차서 교체할 수 없어요.","warn"); return false; }
+  }
+  if(shieldOut){
+    equipped.shield=null;
+    if(!addInstanceSilent(shieldOut)){ rollback();
+      log("가방에 방패를 넣을 공간이 없어 양손무기를 착용할 수 없어요.","warn");
+      beep(160,.1,"square",.04); return false; }
   }
   equipped[d.slot]=inst; delete inst.pinned; inst.x=inst.y=-1;   /* 장착하면 핀 해제 */
   recalcStats(); selectedUid=inst.uid;
   log(`${instDisplayName(inst)} (${GRADES[safeGrade(inst.grade)].label}) 장착! 공격력 ${atk()} · 방어력 ${def()}`,"sys");
+  if(shieldOut)log(`양손무기라 ${instDisplayName(shieldOut)} 방패를 해제해 가방에 넣었어요.`,"sys");
   beep(520,.09,"triangle",.05); renderInv(); refreshStatus(); renderHotbar();
   return true;
 }
@@ -6035,7 +6095,7 @@ function dropItemToGround(inst,source,wx,wy){
   if(tradeLocked(inst.uid)){ log("거래 제안에 올린 아이템은 버릴 수 없어요.","warn"); return false; }
   if(itemDef(inst).petKind){ log("펫은 바닥에 버릴 수 없어요.","warn"); return false; }   /* [Claude 12-15] */
   /* [Claude 12-14] 서버 경제: 서버는 "서버 저장본에 있는 아이템"만 버리게 해 줌 → 버리기 직전 최신 상태 저장 */
-  if(MP.connected&&MP.socket)mpSave();
+  if(MP.connected&&MP.socket)mpSave(true);   // 버리기 직전 즉시 저장
   if(source==="equip"||isEquippedInst(inst)){
     if(equipped[itemDef(inst).slot]!==inst)return false;
     equipped[itemDef(inst).slot]=null; recalcStats();
@@ -6114,18 +6174,20 @@ $("invSort").onclick=()=>{
   entries.filter(isPinnedEntry).forEach(e=>{
     placed.push({x:e.inst?e.inst.x:e.pet.invX,y:e.inst?e.inst.y:e.pet.invY,w:e.w,h:e.h}); });
   let ok=true;
-  /* 펫을 가장 먼저 오른쪽 밑 구석에 두고, 나머지는 기존 정렬 순서대로 오른쪽부터 채운다 */
+  /* 펫을 가장 먼저 오른쪽 밑 구석에 두고, 나머지는 오른쪽 열부터 채워 오른쪽 정렬한다
+     (아래쪽부터 채우는 아래 정렬이 아니라, 오른쪽 끝 열을 위에서 아래로 채우고 왼쪽으로 이동) */
   const isPetEntry=e=>!!e.pet||!!(e.inst&&itemDef(e.inst).petKind);
   const unpinned=entries.filter(e=>!isPinnedEntry(e));
   const placeOrder=[...unpinned.filter(isPetEntry),...unpinned.filter(e=>!isPetEntry(e))];
   placeOrder.forEach(e=>{
     let spot=null;
     if(isPetEntry(e)){
-      for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
+      /* 펫: 오른쪽 열부터, 그 열 안에서는 아래쪽부터 (첫 펫이 우하단 구석) */
+      for(let x=INV_W-e.w;x>=0&&!spot;x--)for(let y=INV_H-e.h;y>=0;y--)
         if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
     }else{
-      /* 보석 포함 모든 아이템: 오른쪽 밑부터 채워 오른쪽 정렬 (위쪽 정렬 방지) */
-      for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
+      /* 보석 포함 모든 아이템: 오른쪽 열부터 위→아래로 채우는 오른쪽 정렬 */
+      for(let x=INV_W-e.w;x>=0&&!spot;x--)for(let y=0;y<=INV_H-e.h;y++)
         if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
     }
     if(!spot){ ok=false; return; }
@@ -6380,7 +6442,9 @@ function colPreviewHtml(e,state){
     :d.type==="gem"
     ?`<span class="iname gname-unique">${escHtml(d.uniqueName)}</span> `+
       `유니크 · 보석류 · ${escHtml(d.name)} · Lv.${d.reqLv||1}부터 · ${stats}<br>`+
-      `보석류는 강화·마법부여 대상이 아니에요.<br><span class="idesc">${escHtml(d.desc)}</span><br>`
+      `보석류는 강화·마법부여 대상이 아니에요.<br>`+
+      (PERFECT_GEM_SPECIALS[e.id]?`<span style="color:#b45a12;font-weight:900">퍼펙트 특수능력: ${escHtml(PERFECT_GEM_SPECIALS[e.id])} (착용 시 적용)</span><br>`:"")+
+      `<span class="idesc">${escHtml(d.desc)}</span><br>`
     :`<span class="iname gname-unique">${escHtml(d.uniqueName)}</span> `+
       `유니크 · ${escHtml(d.name)} · ${SLOT_LABEL[d.slot]} · Lv.${d.reqLv||1}부터 · ${stats}<br>`+
       `고정 마법부여: ${aff}${special}<br><span class="idesc">${escHtml(d.desc)}</span><br>`;
@@ -9817,9 +9881,10 @@ function hitMonster(m,dmg,crit=false,opts={}){
   if(!m.firstHitT) m.firstHitT=performance.now();
   floater(m.x+rand(-8,8),m.y-64*(m.scale||1),crit?totalDmg+"!":totalDmg,
     crit?"#ff6a3c":(opts.color||"#fff"),crit);
+  if(crit)floater(m.x,m.y-92*(m.scale||1),"크리티컬!","#ffd23c",true);
   burst(m.x,m.y-24,opts.color||"#d9c98a",crit?10:5);
   spawnBlood(m.x,m.y-26*(m.scale||1),crit?30:15,Math.sign(m.x-player.x)||1,crit?1.4:1);
-  if(crit){ shake=Math.max(shake,4.4); hitStop=Math.max(hitStop,.05); }
+  if(crit){ hitStop=Math.max(hitStop,.05); }   // 치명타 화면 흔들림 없음 (크리티컬 글자만)
   sfx("attack");
   if(!opts.noProc){
     if(darkAura("poisonAtk")){ m.poisonT=POISON_DUR; m.poisonDps=atk()*.28*4/POISON_DUR; }   // 독공격 패시브: 5초간 (총 피해 기존 유지)
@@ -10004,6 +10069,8 @@ function reflectGuardDamage(attacker,incoming){
 }
 function hurtPlayer(dmg,attacker=null,opts=null){
   if(curMap===0&&inVillage(player.x,player.y))return "safe";   // 마을 울타리 안 안전지대
+  /* 퍼펙트 에메랄드: 치명타 방어도 10% — 받는 치명타 피해 -10% */
+  if(opts&&opts.crit&&equippedPerfectGem()==="emeraldGem")dmg=Math.max(1,Math.round(dmg*.9));
   if(player.hidden)endHide("피격");
   /* B 귀환·파티원 순간이동은 피격에도 취소되지 않음 (피해는 그대로 받음, 순간이동은 손 뗄 때만 취소) */
   if(adminInvincible){
@@ -15085,12 +15152,12 @@ function update(dt){
       const m=ph.target;
       if(m&&m.isPkPlayer&&dist(player,m)<(player.swingKind==="bash"?155:138)){
         if(sendPkDamage(m,ph.dmg,ph.crit)){
-          shake=player.swingKind==="bash"?5:ph.crit?3.2:1.4;
+          shake=player.swingKind==="bash"?5:1.4;   // 치명타 추가 흔들림 없음
           burst(player.x+player.dir*30,player.y-2,"#c9b48c",player.swingKind==="bash"?16:7);
         }
       }else if(m&&S.monsters.includes(m)&&dist(player,m)<(player.swingKind==="bash"?145:128)){
         hitMonster(m,ph.dmg,ph.crit);
-        shake=player.swingKind==="bash"?5:ph.crit?3.2:1.4;
+        shake=player.swingKind==="bash"?5:1.4;   // 치명타 추가 흔들림 없음
         burst(player.x+player.dir*30,player.y-2,"#c9b48c",player.swingKind==="bash"?16:7);
         if(player.swingKind==="bash")burst(m.x,m.y-6,"#e8a04a",18);
       }
@@ -16408,6 +16475,12 @@ function applyCharacterData(d){
         if(!equipped.armor){ equipped.armor=legacy.shift(); delete equipped.armor.pinned; }
         legacy.forEach(inst=>{ delete inst.pinned; inst.x=-1; inst.y=-1; inventory.push(inst); });
         setTimeout(()=>log("상의·하의가 갑옷 한 슬롯으로 통합됐어요. 남은 장비는 인벤토리(가득 차면 창고)로 반환했어요.","sys"),400);
+      } }
+    { /* 양손무기+방패 동시 착용이면 방패 해제해 인벤토리로 (가득 차면 아래 정규화가 창고로) */
+      if(isTwoHandWeapon(equipped.weapon)&&equipped.shield){
+        const sh=equipped.shield; equipped.shield=null;
+        delete sh.pinned; sh.x=-1; sh.y=-1; inventory.push(sh);
+        setTimeout(()=>log("양손무기 착용 중이라 방패를 해제해 인벤토리(가득 차면 창고)로 반환했어요.","sys"),400);
       } }
     Object.keys(meta).forEach(k=>delete meta[k]);
     Object.assign(meta,defaultMeta(),cloneData(d.meta||{}));
@@ -17811,7 +17884,7 @@ function mpConnect(){
         if(attacker)attacker.isPkPlayer=true;
         PK.targets.set(fromId,Date.now()+PK_DUR);   // 교전 중에는 시간 갱신 (서버도 같이 갱신)
         hurtPlayer(Math.max(1,Math.round(d.damage||1)),
-          attacker?{...attacker,isPkPlayer:true}:null,{attack:true});
+          attacker?{...attacker,isPkPlayer:true}:null,{attack:true,crit:!!d.crit});
         refreshStatus(); mpMove(true);
       });
       sock.on("rpg_skill",d=>{ if(d)playRemoteSkillFx(d); });
@@ -17933,7 +18006,7 @@ function mpDisconnect(){
 function mpMove(force=false){
   if(!MP.connected||!MP.socket)return;
   const now=performance.now();
-  if(!force&&now-MP.lastMoveAt<100)return;      // 100ms 간격
+  if(!force&&now-MP.lastMoveAt<200)return;      // [몽이 12-18 부하] 200ms 간격 (기존 100ms, 전송 절반)
   const equipment=mpEquipmentSummary();
   const mySummons=summonsForMp();
   const cur={mapId:WORLD.id,x:Math.round(player.x),y:Math.round(player.y),
@@ -17962,7 +18035,7 @@ function mpMove(force=false){
   MP.lastSent=cur;
 }
 /* 캐릭터 생성/이어하기 직후 최신 직업·외형·위치를 서버에 다시 알림 */
-function mpSyncNow(){ if(MP.connected){ MP.lastSent=null; mpMove(true); mpSave(); } }
+function mpSyncNow(){ if(MP.connected){ MP.lastSent=null; mpMove(true); mpSave(true); } }
 function mpChat(text){
   if(MP.connected&&MP.socket)MP.socket.emit("rpg_chat",{text});
 }
@@ -18168,7 +18241,7 @@ function playRemoteSkillFx(d){
       break;
   }
 }
-function mpSave(){
+function mpSave(force=false){
   /* 서버 저장도 현재 로그인 계정 확인 후에만. 계정 전환 직후
      이전 계정 상태나 빈 상태가 새 계정 서버 저장을 덮지 않게 막는다. */
   const id=currentAccountId();
@@ -18179,11 +18252,25 @@ function mpSave(){
     const data=buildSaveData();
     /* [muse 12-17] 내용이 안 바뀐 저장은 서버로 안 보냄 (10초 주기 저장·연속 호출 렉 감소).
        savedAt만 다른 경우는 같은 저장으로 본다. 위치·골드·아이템이 바뀌면 정상 전송. */
-    const sig=JSON.stringify({...data,savedAt:0});
+    /* [몽이 12-18 부하] 위치·HP·SP만 바뀐 저장은 같은 저장으로 본다.
+       이동만 해도 20초마다 전체 저장본이 서버로 가던 것을 막는다.
+       위치는 다음 의미 있는 변경 저장·종료 저장에 함께 실린다. */
+    const sigData=JSON.parse(JSON.stringify({...data,savedAt:0}));
+    (sigData.characters||[]).forEach(c=>{ if(c&&c.player){c.player.x=0;c.player.y=0;c.player.hp=0;c.player.sp=0;} });
+    const sig=JSON.stringify(sigData);
     if(sig===MP._lastSaveSig){ MP.lastSaveAt=performance.now(); return; }
+    /* 연속 호출 묶기: 1.2초 안에 또 오면 마지막 것만 뒤이어 보낸다.
+       거래·버리기 직전처럼 즉시 필요하면 mpSave(true). */
+    const nowMs=performance.now();
+    if(!force&&MP._lastSaveEmitAt&&nowMs-MP._lastSaveEmitAt<1200){
+      MP.lastSaveAt=nowMs;
+      if(!MP._saveTrailT)MP._saveTrailT=setTimeout(()=>{MP._saveTrailT=null;mpSave(true);},1250);
+      return;
+    }
     MP._lastSaveSig=sig;
-    MP.lastSaveAt=performance.now();
-    MP.socket.emit("rpg_save",{character:data});
+    MP._lastSaveEmitAt=nowMs;
+    MP.lastSaveAt=nowMs;
+    MP.socket.emit("rpg_save",{character:data,force:!!force});
   }
 }
 function mpTick(dt){
@@ -18191,8 +18278,8 @@ function mpTick(dt){
   const now=performance.now();
   if(MP.connected){
     mpMove(false);
-    if(now-MP.lastForceAt>5000){ MP.lastForceAt=now; mpMove(true); } // 주기 재동기화
-    if(now-MP.lastSaveAt>10000)mpSave();        // 10초 간격 저장
+    if(now-MP.lastForceAt>10000){ MP.lastForceAt=now; mpMove(true); } // 주기 재동기화 10초
+    if(now-MP.lastSaveAt>20000)mpSave();        // [몽이 12-18 부하] 20초 간격 저장 (기존 10초)
     if(now-(MP.lastAuraAt||0)>8000){
       MP.lastAuraAt=now;
       const auras=["poisonAtk","manaSteal","lifesteal"].filter(id=>learned.has(id));
@@ -18214,7 +18301,8 @@ function mpTick(dt){
   MP.players.forEach(pl=>{
     const dx=(pl.tx??pl.x)-pl.x, dy=(pl.ty??pl.y)-pl.y, d=Math.hypot(dx,dy);
     pl.moving=d>4;
-    if(d>1){ const step=Math.min(d,Math.max(60,d*10)*dt);
+    if(d>500){ pl.x=pl.tx; pl.y=pl.ty; }   /* 순간이동·맵이동은 즉시 */
+    else if(d>1){ const step=Math.min(d,Math.max(50,d*5.5)*dt);   /* 200ms 전송 주기에 맞춘 보간 */
       pl.x+=dx/d*step; pl.y+=dy/d*step; pl.walkT+=dt;
       if(Math.abs(dx)>3)pl.dir=dx>0?1:-1; }
     if(pl.bubbleT>0)pl.bubbleT-=dt;
@@ -18416,9 +18504,10 @@ function sendPkDamage(pl,dmg,crit){
   }
   if(!MP.connected||!MP.socket)return false;
   const damage=Math.max(1,Math.round(dmg),bonusTotals().minFlatDmg);   /* 최소 고정 피해 보장 */
-  MP.socket.emit("rpg_duel_attack",{duelId:DUEL.duelId,targetId:pl.id,damage});
+  MP.socket.emit("rpg_duel_attack",{duelId:DUEL.duelId,targetId:pl.id,damage,crit:!!crit});
   PK.targets.set(pl.id,Date.now()+PK_DUR);   // 교전 중에는 시간 갱신 (서버도 같이 갱신)
   floater(pl.x+rand(-8,8),pl.y-76,crit?damage+"!":damage,crit?"#ff4030":"#ff8a5c",!!crit);
+  if(crit)floater(pl.x,pl.y-104,"크리티컬!","#ffd23c",true);
   burst(pl.x,pl.y-36,"#c03028",crit?14:8);
   spawnBlood(pl.x,pl.y-40,crit?26:14,Math.sign(pl.x-player.x)||1,1.1);
   sfx("attack");
@@ -19018,7 +19107,7 @@ function sendTradeOffer(){
   if(!TRADE.id||!MP.socket)return;
   const items=[...TRADE.myItems.map(uid=>inventory.find(i=>i.uid===uid)).filter(Boolean),
     ...TRADE.myPets.map(uid=>tradePetItem(pets.find(p=>p.uid===uid))).filter(Boolean)];
-  mpSave();   // [Claude 12-14] 서버가 제안 아이템/골드를 서버 저장본으로 검증 → 직전 상태 먼저 저장
+  mpSave(true);   // [Claude 12-14] 서버가 제안 아이템/골드를 서버 저장본으로 검증 → 직전 상태 먼저 저장
   MP.socket.emit("rpg_trade_offer",{tradeId:TRADE.id,gold:TRADE.myGold,items});
   TRADE.confirmed=new Set();   // 제안 변경 시 확인 초기화 (서버도 초기화해 알려줌)
   renderTrade();
@@ -19304,7 +19393,7 @@ function applyCreation(sel){
   /* [Claude 12-15j] 아처는 활이 없으면 숏보우를 지급 (빈손이면 바로 착용, 아니면 가방) */
   if(sel.jobId==="archer"&&!isBowEquipped()&&!inventory.some(i=>itemDef(i).kind==="bow")){
     const bow=makeItem("shortBow","normal",1);
-    if(!equipped.weapon)equipped.weapon=bow; else addInstance(bow);
+    if(!equipped.weapon&&!equipped.shield)equipped.weapon=bow; else addInstance(bow);   /* 양손무기: 방패 착용 중이면 가방으로 */
   }
   if(createMode!=="rebirth")autoLearnSkills(true);
 }
@@ -24187,7 +24276,7 @@ log("3D 버전: 카메라는 고정 각도예요. 오른쪽 위 미니맵 가장
 log("단축바는 처음부터 5줄 전부 표시돼요. 위부터 F1~F4 → 1~5 → QWERT → ASDFG → ZXCVN 순서예요. 이동은 클릭·방향키, W·A·S·D는 단축바 스킬 키예요.","sys");
 log("마을 북쪽 광장 큰 금고가 계정 공유 창고(가로 20×세로 30)예요. 캐릭터 슬롯끼리 아이템을 옮길 수 있어요. 스킬장인 오른쪽 맵 이동 포탈을 클릭하면 목적지 목록이 열리고, 목적지를 두 번 눌러야 이동해요. 맵 가장자리 포탈도 두 번 눌러야 이동해요.","sys");
 log("HP/SP/EXP 에너지바는 드래그해서 원하는 위치로 옮길 수 있어요. 위치는 저장돼요.","sys");
-setInterval(()=>saveGame(false),6000);
+setInterval(()=>saveGame(false),12000);   // [몽이 12-18 부하] 로컬 자동저장 12초 (기존 6초)
 addEventListener("beforeunload",()=>saveGame(false));
 authBoot();   // 로그인 화면 먼저 (로그인 후 캐릭터 슬롯 선택)
 glPreloadHeroModels();   // 로그인 중 히어로 모델 병렬 프리로드 (선택·진입 시 즉시 표시)
