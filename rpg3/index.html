@@ -1135,6 +1135,10 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
 #gemExchangeBtn{width:100%;min-height:50px;margin-top:9px;border:1.6px solid #e8d0ff;border-radius:6px;
   background:linear-gradient(180deg,#9a5ac0,#5a2a7e);color:#f6ecff;font-size:15px;font-weight:900}
 #gemExchangeBtn:disabled{opacity:.42;cursor:default}
+#gemExchangeAllBtn{width:100%;min-height:50px;margin-top:7px;border:1.6px solid #ffe9a8;border-radius:6px;
+  background:linear-gradient(180deg,#c9971f,#7a5510);color:#fff6dd;font-size:15px;font-weight:900}
+#gemExchangeAllBtn:disabled{opacity:.42;cursor:default}
+#gemExchangeAllBtn.confirm{background:linear-gradient(180deg,#c03040,#7a1622);border-color:#ffb3ba}
 #vipWin{top:120px;left:50%;transform:translateX(-50%);width:340px;max-width:calc(100vw - 16px);z-index:35}
 #vipWin .body{padding:11px}
 #vipStatus{font-size:12.5px;font-weight:800;color:#5a4f36;margin-bottom:9px;line-height:1.55}
@@ -1223,6 +1227,7 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
 .portalDest .band{margin-left:auto;font-size:12px;font-weight:900;color:#6e5a2e;white-space:nowrap}
 .portalDest.locked{opacity:.55;cursor:not-allowed;background:#d8d0ba}
 .portalDest .lock{font-size:11.5px;font-weight:900;color:#a03a2a;white-space:nowrap}
+.portalDest.selected{border-color:#ffd94a;box-shadow:0 0 0 2px rgba(255,217,74,.75),inset 0 0 14px rgba(255,217,74,.28)}
 #portalFoot{margin-top:8px;font-size:11.5px;color:#6b5f43;font-weight:700;line-height:1.5}
 #portalList.tower{max-height:min(66dvh,560px)}   /* 심연탑 층 목록: 약 10칸 보이고 스크롤 */
 .portalDest.towerFloor{min-height:44px}
@@ -1249,6 +1254,13 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
 #recallText{font-size:13px;font-weight:900;color:#f3e3b3;margin-bottom:6px;text-shadow:0 1px 2px #000}
 #recallTrack{height:13px;background:rgba(10,14,6,.7);border:1px solid rgba(216,204,172,.5);border-radius:3px;overflow:hidden}
 #recallFill{height:100%;width:0%;background:linear-gradient(180deg,#a8d4f0,#4a7ab8);transition:width .12s linear}
+#partyTpBar{position:fixed;left:50%;transform:translateX(-50%);z-index:34;width:min(340px,80vw);
+  bottom:calc(var(--chatH,264px) + 92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:rgba(30,20,44,.9);border:1.6px solid #8a5ac0;border-radius:6px;padding:8px 12px 10px;
+  box-shadow:0 6px 20px rgba(10,14,6,.55);text-align:center;pointer-events:none}
+#partyTpText{font-size:13px;font-weight:900;color:#e8dcff;margin-bottom:6px;text-shadow:0 1px 2px #000}
+#partyTpTrack{height:13px;background:rgba(10,14,6,.7);border:1px solid rgba(184,154,208,.55);border-radius:3px;overflow:hidden}
+#partyTpFill{height:100%;width:0%;background:linear-gradient(180deg,#c09ae0,#7a4ab8);transition:width .12s linear}
 @media (max-width:640px){
   #vaultWin{top:8px;left:8px}
   #chatSizeBtns span{display:none}
@@ -1523,6 +1535,7 @@ kbd{font-size:12px;background:#3a2c1c;color:#ffe9a8;border:1px solid rgba(232,20
 .portalDest.locked{opacity:.68;background:#1d1510}
 .portalDest .lock{color:#ff9a8a;font-size:12.5px}
 .portalDest.current{background:linear-gradient(180deg,#4a2c5c,#33204a)}
+.portalDest.selected{background:linear-gradient(180deg,#5c451c,#3a2a10);color:#fff3c4}
 .portalDest .bossTag{color:#ff9a8a;font-size:12px}
 .portalDest.towerFirst{position:sticky;bottom:0;z-index:2}   /* 가장 아래 1층 고정 */
 .portalDest.best{border-color:#ffd94a;box-shadow:inset 0 0 0 1.4px rgba(255,217,74,.65)}
@@ -1623,6 +1636,20 @@ body{background:#16243e;color:#eaf1ff}
 #charWin .charNote{color:#cfe0ff}
 #pvCanvas{border-color:#6f95d6;background:radial-gradient(ellipse 60% 55% at 50% 42%,rgba(140,200,255,.35),rgba(0,0,0,0) 72%),linear-gradient(180deg,#3a64a8,#1e3358)}
 .pvInfo{color:#cfe0ff}.pvInfo b,.pvInfo .pvName{color:#fff}
+/* [몽이 12-17] 상대 상태보기: 불투명 배경·밝은 글자·큰 미리보기·장착 패널 */
+#playerWin{width:min(456px,calc(100vw - 16px));transform-origin:top left;
+  background:linear-gradient(180deg,#223c6e,#16294e);
+  box-shadow:0 14px 44px rgba(4,10,28,.75),inset 0 0 0 1px rgba(160,190,240,.25)}
+#pvCanvas{width:132px;height:168px;border:1.6px solid #8ab4ff}
+.pvInfo{font-size:14px;color:#eaf2ff;line-height:1.8;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.pvInfo b{color:#ffe29a}
+.pvInfo .pvName{font-size:20px;color:#fff}
+.pvHp{height:16px;background:#0e1c38;border-color:#8ab4ff}
+.pvHp .num{font-size:11.5px;line-height:15px;color:#fff;text-shadow:0 1px 2px #000}
+#pvClose2{background:linear-gradient(180deg,#3a64a8,#244680);color:#fff;
+  border:1.6px solid #8ab4ff;padding:8px 0;font-size:14px}
+#pvEquipPanel{margin-top:10px}
+#pvDoll{position:absolute;left:50%;top:0;width:196px;height:252px;transform:translateX(-50%);pointer-events:none}
 #createWin,#loginWin,#exitWin{
   background:linear-gradient(180deg,rgba(20,40,90,.10),rgba(20,40,90,.42) 80%),
     url(models/rpg3-heroes/ui/keyart.jpg?v=1215l) center/cover no-repeat #5a8ac8}
@@ -1700,6 +1727,41 @@ body{background:#16243e;color:#eaf1ff}
 #gemSynth button.gemSynthAll{margin-top:4px;min-height:42px;border-color:#f2c94c;
   background:linear-gradient(180deg,#8a6420,#5c3f10);color:#fff3d6;font-size:14px}
 #gemSynth button:disabled{opacity:.5;cursor:default}
+/* [몽이 12-18] 인게임 VIP 결제 모달 (AI게임장 대기실과 같은 구성) */
+#vipPayModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  padding:14px;background:rgba(2,6,23,.78);backdrop-filter:blur(3px)}
+#vipPayModal.hidden{display:none}
+.vipPayCard{width:448px;max-width:96vw;max-height:94dvh;overflow-y:auto;color:#f1f5f9;
+  background:#0f172a;border:2px solid rgba(168,85,247,.6);border-radius:16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.vipPayHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;
+  background:linear-gradient(90deg,#3b0764,#1e1b4b,#0f172a);border-bottom:1px solid rgba(168,85,247,.3)}
+.vipPayTitleRow{display:flex;align-items:center;gap:10px;min-width:0}
+.vipPayCrown{flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.5)}
+.vipPayTitle{font-size:16px;font-weight:900;color:#fcd34d;letter-spacing:-.02em}
+.vipPayBadge{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:4px;vertical-align:2px;
+  font-size:10px;font-weight:800;color:#f5d0fe;background:rgba(217,70,239,.25);border:1px solid rgba(232,121,249,.4)}
+.vipPaySub{font-size:11px;color:#cbd5e1;margin-top:2px}
+#vipPayClose{flex:none;border:0;background:transparent;color:#94a3b8;font-size:16px;font-weight:900;
+  padding:4px 10px;border-radius:8px;cursor:pointer}
+#vipPayClose:hover{color:#fff;background:#1e293b}
+.vipPayBody{padding:16px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.vipPayPurple{background:rgba(2,6,23,.9);border:1px solid rgba(168,85,247,.3);border-radius:12px;padding:14px;font-size:12px}
+.vipPayPurpleT{font-weight:800;color:#d8b4fe;margin-bottom:4px}
+#vipPayStatus{color:#cbd5e1;line-height:1.6}
+.vipPayGreen{background:rgba(2,44,34,.5);border:1px solid rgba(52,211,153,.4);border-radius:12px;padding:14px;text-align:center}
+.vipPayGreenT{font-size:12px;font-weight:900;color:#6ee7b7;margin-bottom:4px}
+.vipPayGreen p{margin:0;font-size:11px;color:#cbd5e1;line-height:1.6}
+#vipPayNotice{font-size:12px;font-weight:800;color:#fda4af;line-height:1.55;text-align:center}
+#vipPayBtn{width:100%;padding:14px 16px;border:0;border-radius:12px;cursor:pointer;
+  background:linear-gradient(90deg,#34d399,#2dd4bf,#fcd34d);color:#020617;
+  font-size:14px;font-weight:900;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+#vipPayBtn:hover:not(:disabled){filter:brightness(1.1)}
+#vipPayBtn:disabled{background:linear-gradient(90deg,#334155,#1e293b);color:#94a3b8;cursor:default;box-shadow:none}
+#vipPayLogout{width:100%;padding:8px;border-radius:12px;cursor:pointer;font-size:12px;font-weight:800;
+  background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+#vipPayLogout:hover{background:rgba(76,5,25,.7);color:#fda4af}
 .vipPromo{text-align:center;color:#e8eefc;font-weight:700;line-height:1.6;padding:6px 2px 10px}
 .vipPromoT{font-size:18px;font-weight:900;color:#f2c94c;margin-bottom:6px}
 #jobGrid .jobBtn.lookBtn{opacity:1;cursor:pointer;border-color:#f2c94c}
@@ -1735,6 +1797,10 @@ body{background:#16243e;color:#eaf1ff}
 #partyWin .pmMenu button{flex:1 1 46%;border:1.4px solid #6f95d6;border-radius:5px;background:linear-gradient(180deg,#6fa8ff,#3a74d8);
   color:#fff;font-weight:900;font-size:11.5px;padding:4px 6px;cursor:pointer}
 #partyWin .pmMenu button.kick{border-color:#ff96a0;background:linear-gradient(180deg,#ff7a86,#d92c3e)}
+#partyWin .pmMenu button.partyTp{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  border-color:#b89ad0;background:linear-gradient(180deg,#8a5ac0,#5a348c)}
+#partyWin .pmMenu button.partyTp .tpFill{position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(255,255,255,.38);pointer-events:none}
+#partyWin .pmMenu button.partyTp .tpLabel{position:relative;pointer-events:none}
 /* [muse 12-15] 파티원 적용 버프 아이콘 (작게, 마우스 올리면 설명) */
 #partyWin .pmSkills{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 #partyWin .pmSkill{position:relative;width:20px;height:20px;flex:none;pointer-events:auto;cursor:help;
@@ -1771,6 +1837,9 @@ body{background:#16243e;color:#eaf1ff}
 .colHint{font-size:12.5px;line-height:1.55;color:#e8d5a8;font-weight:800}
 #colTabs button,#colKindTabs button,#cardTabs button{min-height:32px;background:#3a2c1c;color:#f0dfb8;border-color:#a8843c;font-size:12.5px}
 #colTabs button.on,#colKindTabs button.on,#cardTabs button.on{background:#6e1a10;color:#fff6de;border-color:#e8a49a}
+#colTabs button.colAllRegBtn{background:linear-gradient(180deg,#ffe45c,#f5b921);color:#4a3200;border-color:#fff0a0;box-shadow:0 0 8px rgba(255,205,40,.45)}
+#colTabs button.colAllRegBtn.confirm{background:linear-gradient(180deg,#ff6a55,#c92f1d);color:#fff;border-color:#ffb0a0}
+#colTabs button.colAllRegBtn:disabled{opacity:.45;box-shadow:none;cursor:default}
 .colSlot{background:linear-gradient(180deg,#453322,#342619);border-color:#a8843c;color:#f5ecd2}
 .colSlot .colName{font-size:12.5px;color:#fff3d6}
 .colSlot .colMeta{font-size:11.5px;color:#e0cb9c;font-weight:800}
@@ -1795,6 +1864,34 @@ input::placeholder,textarea::placeholder{color:#8a7a52;opacity:1}
 .win .sMeta,.win .imeta,.win .kv span,.win .skillFoot,.win #portalFoot,.win #targetSub{color:#5a4c2e}
 button:disabled{opacity:.6}
 .tradeSlot .tName{font-size:10px;color:#241f12}
+/* [몽이 12-18] 거래창 가독성: 남색 창 위에 밝은 글자·큰 글씨, 펫 미리보기 */
+#tradeWin .body{background:linear-gradient(180deg,rgba(18,30,58,.98),rgba(10,18,38,.98));color:#fff;font-size:14px}
+#tradeWin .tradeCol{background:rgba(8,16,34,.78);border:1.6px solid #7fa6dc;border-radius:6px;padding:9px 10px}
+#tradeWin .tradeCol h4,#tradeWin .tradeBag h4{font-size:15px;color:#fff;margin-bottom:7px;text-shadow:0 1px 2px #000}
+#tradeWin .tradeCol h4 .cf{font-size:12.5px}
+#tradeWin .tradeCol h4 .cf.ok{color:#8dff7a}
+#tradeWin .tradeCol h4 .cf.wait{color:#ffd94a}
+#tradeWin .tradeSlot{background:rgba(220,232,255,.13);border-color:#8fb2e4}
+#tradeWin .tradeSlot.filled{background:linear-gradient(180deg,#fff8e2,#e8dcc0);border-color:#ffd94a}
+#tradeWin .tradeSlot .tName{font-size:11px;line-height:1.35;color:#17120a;background:rgba(255,248,226,.94);padding:1px 2px}
+#tradeWin .tradeSlot .petPrev,#tradeWin .tradeBagItem .petPrev{width:100%;height:100%;object-fit:contain;display:block}
+#tradeWin .tradeGoldRow{font-size:14px;color:#fff}
+#tradeWin .tradeGoldRow b{color:#ffd94a;font-size:16px}
+#tradeWin .tradeHint{font-size:12px!important;color:#dbe7ff!important;font-weight:800;line-height:1.45;margin-top:4px!important}
+#tradeWin .tradeHint b{color:#ffd94a}
+#tradeWin .tradeBagItem{background:linear-gradient(180deg,#2c4a7e,#1d3258);border:1.5px solid #8fb2e4;color:#fff;
+  font-size:13px;min-height:40px;padding:4px 9px 4px 4px}
+#tradeWin .tradeBagItem:hover:not(:disabled){background:linear-gradient(180deg,#3a5f9e,#274677);border-color:#ffd94a}
+#tradeWin .tradeBagItem .sIco{width:32px;height:32px}
+#tradeWin .tradeBagList{max-height:150px}
+#tradeWin .tradeEmpty{font-size:13px;color:#dbe7ff;font-weight:800}
+#tradeInfo{font-size:13.5px;line-height:1.6;color:#eaf1ff;font-weight:800;border-top-color:#7fa6dc}
+#tradeInfo .iname{font-size:15px;color:#ffd94a}
+#tradeInfo .imeta,#tradeInfo .idesc{color:#dbe7ff}
+#tradeInfo .istats{color:#a8d4ff}
+#tradeInfo .iaffix{color:#c9a8ff}
+#tradeMsg{font-size:13.5px;color:#ffb0a0}
+#tradeWin .winBtns button{min-height:44px;font-size:15px}
 .hot .n{font-size:10.5px}
 .hot .k{color:#4c4430}
 
@@ -2062,6 +2159,35 @@ button:disabled{opacity:.6}
   </div>
 </section>
 
+<!-- VIP 결제 모달 (비VIP가 VIP 버튼/U/O/J로 접근하면 표시, AI게임장 대기실과 같은 구성) -->
+<div id="vipPayModal" class="hidden" role="dialog" aria-label="AI게임장 VIP 패키지">
+  <div class="vipPayCard">
+    <div class="vipPayHead">
+      <div class="vipPayTitleRow">
+        <span class="vipPayCrown">👑</span>
+        <div>
+          <div class="vipPayTitle">AI게임장 VIP 패키지<span class="vipPayBadge">7,000원 / 평생 적용</span></div>
+          <div class="vipPaySub">VIP 결제는 모든 게임에 VIP 혜택이 적용됩니다</div>
+        </div>
+      </div>
+      <button id="vipPayClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="vipPayBody">
+      <div class="vipPayPurple">
+        <div class="vipPayPurpleT">✨ 간편 VIP 가입 안내</div>
+        <div id="vipPayStatus">로그인한 계정에 VIP가 연결됩니다. 결제 완료 시 모든 게임에 즉시 적용됩니다.</div>
+      </div>
+      <div class="vipPayGreen">
+        <div class="vipPayGreenT">결제 시스템 안내</div>
+        <p>Google Play 스토어 앱 환경에서 7,000원 1회 결제 시<br>AI게임장의 모든 게임에 VIP가 즉시 적용됩니다.</p>
+      </div>
+      <div id="vipPayNotice" class="hidden"></div>
+      <button id="vipPayBtn" type="button"><span id="vipPayBtnText">💳 Google Play로 7,000원 결제하기</span></button>
+      <button id="vipPayLogout" type="button">현재 계정 로그아웃</button>
+    </div>
+  </div>
+</div>
+
 <!-- 강화 창 (강화 장인) -->
 <section class="win hidden" id="enhanceWin" aria-label="장비 강화">
   <div class="bar" data-drag="enhanceWin">강화 장인 가르드 · 강화 · 마법부여
@@ -2119,6 +2245,7 @@ button:disabled{opacity:.6}
     <div id="gemShopInfo"></div>
     <div id="gemList"></div>
     <button id="gemExchangeBtn" disabled>교환할 유니크 보석을 고르세요</button>
+    <button id="gemExchangeAllBtn" disabled>모든보석 강화석 교환하기</button>
     <div id="gemSynthLab">보석 제련</div>
     <div id="gemSynth"></div>
     <div class="skillFoot">유니크 보석(퍼펙트 루비·사파이어·에메랄드·토파즈) <b>1개 → 강화석 1개</b>로 교환해요.
@@ -2224,7 +2351,7 @@ button:disabled{opacity:.6}
     <h3>스킬 (K)</h3>
     <ul>
       <li><b>K키</b>로 스킬창이 오른쪽에 열려요. 새로 배우는 건 현재 직업 계열만 가능해요 — 전투가=전투, 화염사=화염, 아이스맨=아이스, 전기맨=전기, 힐러=보호, 흑마법사=암흑. 환생 전에 배운 다른 계열 스킬은 K창에 함께 보이고 그대로 쓸 수 있어요.</li>
-      <li>힐은 다른 유저의 별명(이름표)을 클릭해 선택하면 그 유저 1명에게(파티 아니어도 가능), 아무도 선택 안 했으면 본인에게 적용돼요. 나머지 힐러(보호) 버프는 파티원 전체(본인 포함, 맵이 달라도)에게 자동 적용돼요. 힐은 SP 1·딜레이 없음·대상 최대 체력의 최소 10% 무조건 회복, 공속·이속 버프와 보호막은 5분 지속(재사용 시 시간 초기화), 무적은 3초예요. 파티에 가입하면 왼쪽 채팅창 위에 파티원별 HP/SP 바와 적용 중인 버프·소환 스킬과 디버프(빨간 테두리) 아이콘이 표시돼요 (아이콘에 마우스를 올리면 설명과 남은 시간이 떠요).</li>
+      <li>힐은 다른 유저의 별명(이름표)을 클릭해 선택하면 그 유저 1명에게(파티 아니어도 가능), 아무도 선택 안 했으면 본인에게 적용돼요. 나머지 힐러(보호) 버프는 파티원 전체(본인 포함, 맵이 달라도)에게 자동 적용돼요. 힐은 SP 1·딜레이 없음·대상 최대 체력의 최소 10% 무조건 회복, 공속·이속 버프와 보호막은 5분 지속(재사용 시 시간 초기화), 무적은 3초예요. 파티에 가입하면 왼쪽 채팅창 위에 파티원별 HP/SP 바와 적용 중인 버프·소환 스킬과 디버프(빨간 테두리) 아이콘이 표시돼요 (아이콘에 마우스를 올리면 설명과 남은 시간이 떠요). 파티원을 클릭하면 따라가기·순간이동 메뉴가 떠요. 순간이동은 버튼을 10초간 꾹 누르고 있어야 그 파티원 옆으로 이동해요 (손을 떼면 취소, 맞아도 취소되지 않아요).</li>
       <li>스킬은 레벨만 되면 자동으로 배워요 (스킬 포인트 없음). 강화가 없고 배우면 바로 사용해요.</li>
       <li><b>스킬 쿨타임은 없어요.</b> 마나(SP)만 충분하면 같은 스킬을 반복해서 쓸 수 있습니다.</li>
       <li>환생하면 직업 선택 화면이 다시 떠서 다른 직업으로 바꿀 수 있어요. 지금 직업만 빼고 아무 직업이나 고를 수 있어요. <b>배운 스킬과 단축바 등록은 초기화되지 않고 전부 유지</b>되며, 새 직업 계열 스킬을 추가로 배울 수 있어요(누적). 스킬 포인트는 환생 보너스 +2에 레벨업마다 다시 쌓입니다.</li>
@@ -2235,7 +2362,7 @@ button:disabled{opacity:.6}
       <li>일반 몬스터는 같은 레벨에서 4~7방, 엘리트는 HP 4배, 보스는 HP 18배예요. 등급 출현 제한(Lv.10 매직·Lv.20 레어·Lv.30 유니크) 안에서 구간이 오를수록 높은 등급 비중이 커져요. 엘리트/보스는 보석 확률이 높고, Lv.30 이상에서는 유니크 확률도 높습니다.</li>
       <li><b>드랍:</b> 판매용 잡템(재료/기타)은 더 이상 떨어지지 않아요. 이미 가진 잡템은 상점에서 팔 수 있어요. 장비 드랍률은 일반 몬스터 5%, 엘리트 약 20%, 보스 약 50%예요. 골드는 그대로고, 포션류 드랍률은 일반 약 2%·엘리트 8%·보스 20%로 낮아졌으며 엘릭서 같은 고급 포션은 그중에서도 더 희귀해요. 강화석은 가장 희귀해서 일반 0.3%·엘리트 2%·보스 8%만 떨어지고 상점에서는 팔지 않아요. 마법부여석·몬스터 카드도 함께 낮아졌어요. 보석은 조각 없이 최하등급인 노멀 보석부터 떨어져요.</li>
       <li>맵마다 포탈 방향이 돌아가요. 마을 동쪽으로 나가면 어두운 숲 서쪽에서 시작해 북쪽 포탈로 늪지, 늪지는 남쪽에서 시작해 서쪽 포탈로 사막… 포탈이 시계방향으로 돌아가요. 길과 포탈 이름표를 따라가면 돼요. 이전 지역 포탈은 들어온 쪽에 있어요. 바닥에 떨어진 아이템은 <b>1분</b> 뒤 사라져요(사라지기 10초 전부터 깜빡여요). 캐릭터 만렙은 <b>Lv.99</b>, 최종 보스는 Lv.100 마왕입니다.</li>
-      <li>마을 <b>스킬장인 오른쪽에 맵 이동 포탈</b>이 1개 있어요. 클릭해서 다가가면 목적지 목록 창이 열리고, 마을·초원 외곽부터 마왕성까지 골라서 바로 이동할 수 있어요. 각 목적지의 권장 레벨보다 낮으면 이동할 수 없어요. 돌아올 때는 <b>B키 귀환</b>이나 각 맵의 포탈을 쓰세요.</li>
+      <li>마을 <b>스킬장인 오른쪽에 맵 이동 포탈</b>이 1개 있어요. 클릭해서 다가가면 목적지 목록 창이 열리고, 목적지를 두 번 눌러야 이동해요. 맵 가장자리 포탈도 한 번 누르면 선택·안내만 나오고, 같은 포탈을 한 번 더 눌러야 이동해요. 각 목적지의 권장 레벨보다 낮으면 이동할 수 없어요. 돌아올 때는 <b>B키 귀환</b>이나 각 맵의 포탈을 쓰세요.</li>
     </ul>
     <div class="road">
       <span class="done">Lv.1–10 초원마을 외곽</span><span class="done">Lv.10–20 어두운 숲</span>
@@ -2248,7 +2375,7 @@ button:disabled{opacity:.6}
     <ul>
       <li><b>강화 장인:</b> 마을 강화 장인 가르드를 클릭하면 강화 창이 열려요. 장비를 올려두고(가방에서 드래그 또는 목록 클릭) 강화 버튼을 누르면 강화석 1개와 골드를 소비해 시도해요. 골드 비용은 목표 단계(+1 1,000G → +10 55,000G)와 아이템 레벨이 높을수록 비싸지고, 골드가 부족하면 시도할 수 없어요. 최대 +10, 성공 확률 +1 시도 100% → +10 시도 10%, 실패해도 단계는 유지되지만 강화석과 골드는 소모돼요. 강화하면 표시되는 기본능력치(공격력·방어력·HP·SP·치명타 %)가 +1~3 각 +10%, +4~6 각 +20%, +7~9 각 +30%, +10 +50% 올라 누적 +230%예요. 마법부여 수치는 오르지 않아요.</li>
       <li><b>장비 파밍 + 강화:</b> 매직(마법부여 3개)/레어(마법부여 4개)는 마법부여 종류와 수치가 랜덤이라 더 좋은 걸 계속 찾게 돼요(노멀·유니크는 고정, 보석류는 마법부여 없음). 강화 최대 +10 (성공률 +1 시도 100% → +10 시도 10%, 실패해도 단계 유지, 표시 기본능력치 누적 +230%·마법부여 제외), 보석 제련(종류 구분 없이 같은 등급 보석 3개 → 한 등급 위, 노멀→매직→레어→유니크, 모든보석 제련하기로 한 번에 연쇄 제련), 매직/레어 마법부여 재롤이 있고 재료(강화석·마법부여석)는 사냥으로만 얻어요.</li>
-      <li><b>무한 심연탑:</b> 마왕성 북쪽 탑 건물 입구 포탈로 들어가요. 1층 Lv.100부터 층마다 몬스터 HP/공격/경험치/골드가 20%씩 복리로 강해지고 10층마다 보스가 나와요. 층마다 몬스터 종류가 바뀌어요(1~28층 휴먼, 29층 미니언, 30~42층 동물·새·농장·공룡, 43~44층 곤충, 45층부터 다시 반복). 맵 배치는 층마다 90도씩 돌아가고(5층부터 다시 1층 방향), 층간 텔레포트는 어느 층이든 남쪽에 고정돼요. 각 층 입구 포탈을 클릭하면 층 목록(약 10칸, 스크롤)이 열려요. 가장 아래는 1층 고정, 도달한 층이 중간쯤에 표시되고 그 위는 도전(다음 층)·미도전(선택 불가)으로 구분돼요. 층별 레벨/배율을 보고 원하는 층이나 탑 밖으로 이동해요. <b>기록은 그냥 올라가서는 남지 않고, 10층 단위 보스 층의 보스를 잡아야 그 층이 기록돼요.</b> 입구 포탈 오른쪽 순위 게시판 면에 보스 기록 TOP 20(별명·직업)이 표시되고, 파티로 잡으면 파티원 전원 등록돼요. 같은 층이면 먼저 달성한 사람이 위에 있어요.</li>
+      <li><b>무한 심연탑:</b> 마왕성 북쪽 탑 건물 입구 포탈로 들어가요. 1층 Lv.100부터 층마다 몬스터 HP/공격/경험치/골드가 20%씩 복리로 강해지고 10층마다 보스가 나와요. 층마다 몬스터 종류가 바뀌어요(1~28층 휴먼, 29층 미니언, 30~42층 동물·새·농장·공룡, 43~44층 곤충, 45층부터 다시 반복). 맵 배치는 층마다 90도씩 돌아가고(5층부터 다시 1층 방향), 층간 텔레포트는 어느 층이든 남쪽에 고정돼요. 각 층 입구 포탈을 클릭하면 층 목록(약 10칸, 스크롤)이 열리고, 목적지를 두 번 눌러야 이동해요. 가장 아래는 1층 고정, 도달한 층이 중간쯤에 표시되고 그 위는 도전(다음 층)·미도전(선택 불가)으로 구분돼요. 층별 레벨/배율을 보고 원하는 층이나 탑 밖으로 이동해요. <b>기록은 그냥 올라가서는 남지 않고, 10층 단위 보스 층의 보스를 잡아야 그 층이 기록돼요.</b> 입구 포탈 오른쪽 순위 게시판 면에 보스 기록 TOP 20(별명·직업)이 표시되고, 파티로 잡으면 파티원 전원 등록돼요. 같은 층이면 먼저 달성한 사람이 위에 있어요.</li>
       <li><b>환생:</b> 마을 스킬장인 오르딘에게서. Lv.99에서 Lv.1로 돌아가며 영구 스탯(공격력·HP)을 얻어요. 환생 횟수가 표시됩니다.</li>
       <li><b>수집 도감:</b> 몬스터 카드, 장비 도감, 업적. 모으면 영구 보너스가 붙어요.</li>
       <li><b>일일/주간 목표:</b> 오늘의 현상금 몬스터, 일일 퀘스트 3개, 주간 목표와 보스 타임어택 기록. 날짜가 바뀌면 갱신돼요.</li>
@@ -2258,7 +2385,7 @@ button:disabled{opacity:.6}
     <ul>
       <li>시작하면 로그인 화면이 먼저 떠요. <b>AI게임장과 같은 계정</b>(Google 또는 010-8자리 전화번호+숫자 4자리 비밀번호)으로 로그인·회원가입할 수 있고, 별명이 캐릭터 이름이 돼요. 로그인하면 멀티 서버에 자동 접속해서 같은 맵 플레이어와 만나고, 채팅·스킬 이펙트도 서로 보여요. 로그인하면 오른쪽에 <b>캐릭터 슬롯 5개</b>가 있는 선택 화면이 떠요. 슬롯을 골라 <b>게임접속</b>하거나 빈 슬롯에서 새 캐릭터를 만들 수 있고, 캐릭터마다 레벨·직업·아이템·골드가 따로 저장돼요(창고는 계정 공유). 로그아웃·캐릭터 선택은 <b>Esc 메뉴</b>에서, 게임종료는 로그인 화면과 Esc 설정 맨 아래에 있어요. 같은 계정으로 다른 곳에서 로그인하면 기존 접속은 자동으로 로그아웃돼요(이중 로그인 차단).</li>
       <li>미니맵 아래 작은 글씨로 <b>온라인 N명 · 같은 맵 N명</b>이 떠야 접속된 거예요. "같은 맵 1명"이면 상대가 아직 접속 안 했거나 다른 맵에 있는 거예요.</li>
-      <li>상대 캐릭터의 <b>이름표(아이디)를 정확히 클릭</b>하면 작은 메뉴가 떠요 (몸통 클릭은 이동 등 일반 동작). 메뉴에서 <b>대결요청</b>을 보내고 <b>상대방이 수락해야만</b> 대결이 시작돼요. 수락 전에는 서로 공격할 수 없고, 대결 중에는 이름이 붉게 표시되며 클릭·Shift·스킬로 공격할 수 있어요 (마을 안전지대·같은 파티에서는 대결 불가, 메뉴에서 대결 종료 가능) — <b>상태보기 · 장착아이템 · 파티하기 · 따라가기 · 거래신청 · 차단 · 신고</b>. 장착아이템은 장비창만 보여주고 슬롯에 마우스를 올리면 마법부여가 떠요. 따라가기는 다른 맵·심연탑 층으로 이동해도 인접 포탈·마을 맵이동 포탈·마을 귀환·심연탑 텔레포트 중 빠른 경로를 찾아 자동으로 따라가고, 직접 이동하면 해제돼요. 거래창에서 골드와 아이템(최대 8개)을 올리고 양쪽 다 확인하면 교환돼요. 제안을 바꾸면 확인이 풀려요.</li>
+      <li>상대 캐릭터의 <b>이름표(아이디)를 정확히 클릭</b>하면 작은 메뉴가 떠요 (몸통 클릭은 이동 등 일반 동작). 메뉴에서 <b>대결요청</b>을 보내고 <b>상대방이 수락해야만</b> 대결이 시작돼요. 수락 전에는 서로 공격할 수 없고, 대결 중에는 이름이 붉게 표시되며 클릭·Shift·스킬로 공격할 수 있어요 (마을 안전지대·같은 파티에서는 대결 불가, 메뉴에서 대결 종료 가능) — <b>상태보기 · 장착아이템 · 파티하기 · 따라가기 · 거래신청 · 차단 · 신고</b>. 장착아이템은 장비창만 보여주고 슬롯에 마우스를 올리면 마법부여가 떠요. 따라가기는 다른 맵·심연탑 층으로 이동해도 인접 포탈·마을 맵이동 포탈·마을 귀환·심연탑 텔레포트 중 빠른 경로를 찾아 자동으로 따라가고, 직접 이동하면 해제돼요. 거래창에서 골드와 아이템·펫(최대 8개)을 올리고 양쪽 다 확인하면 교환돼요. 제안을 바꾸면 확인이 풀려요.</li>
       <li>채팅창에 <b>/파티초대 이름</b>을 입력하면 다른 맵에 있는 사람에게도 파티 초대(수락창)가 가요.</li>
       <li>채팅창 탭(<b>전체·파티·귓속말·시스템</b>)에서 전체는 모든 채팅과 시스템 메시지를 함께 보여주고, 파티·귓속말·시스템은 해당 메시지만 보여줘요. 전체는 흰색, 파티는 파란색, 귓속말은 핑크색, 시스템 메시지는 노란색이에요. 시스템 탭은 보기 전용이라 입력칸 왼쪽에 표시된 이전 채널로 전송되며, 전송하면 그 채널 탭으로 바뀌어요. <b>/시스템</b>을 입력해도 시스템 탭으로 이동하고, <b>/파티</b>나 <b>/별명 내용</b>을 입력하면 채널이 바뀌어요. 파티원 목록과 HP는 채팅창 위에 뜨고, 파티 탈퇴는 Esc 메뉴에서 해요. 채팅창 줄 수는 상단 오른쪽 <b>−/+</b> 버튼으로 조절하고, <b>축소</b> 버튼으로 접으면 <b>채팅</b> 버튼만 남아요. 채팅 이름/메시지를 클릭하면 <b>귓속말·차단·신고</b> 메뉴가 뜨고, 차단한 사람의 전체·파티·귓속말은 보이지 않아요. 차단 목록은 Esc 설정의 차단친구관리에서 관리해요.</li>
       <li>같은 맵에서는 전원이 동일한 몬스터와 바닥 드랍을 봐요. 몬스터는 서버가 움직이고, 처치 경험치는 파티원이 나눠 받아요. 드랍은 누구나 주울 수 있어요. 서버 연결이 없을 때만 로컬 몬스터로 플레이해요.</li>
@@ -2300,8 +2427,11 @@ button:disabled{opacity:.6}
     <button class="x" id="pvClose" aria-label="닫기">✕</button></div>
   <div class="body">
     <div class="pvTop">
-      <canvas id="pvCanvas" width="208" height="264"></canvas>
+      <canvas id="pvCanvas" width="264" height="336"></canvas>
       <div class="pvInfo" id="pvInfo"></div>
+    </div>
+    <div class="equipPanel" id="pvEquipPanel">
+      <canvas id="pvDoll" width="392" height="504"></canvas>
     </div>
     <div class="winBtns">
       <button id="pvClose2">닫기</button>
@@ -2384,17 +2514,17 @@ button:disabled{opacity:.6}
         <div class="tradeSlots" id="myTradeSlots"></div>
         <div class="tradeGoldRow"><span>골드</span>
           <input id="tradeGoldInput" type="number" min="0" step="1" value="0" inputmode="numeric"><span>G</span></div>
-        <div style="font-size:10.5px;color:#7a6c4a;margin-top:2px">소지 <b id="tradeMyGold">0</b> G · 올린 아이템을 누르면 내려요</div>
+        <div class="tradeHint">소지 <b id="tradeMyGold">0</b> G · 올린 아이템·펫을 누르면 내려요</div>
       </div>
       <div class="tradeCol">
         <h4><span id="partnerName">상대</span>의 제안 <span class="cf wait" id="theirConfirmState">확인 대기</span></h4>
         <div class="tradeSlots" id="theirTradeSlots"></div>
         <div class="tradeGoldRow"><span>골드</span><b id="theirGold" style="flex:1;text-align:right">0</b><span>G</span></div>
-        <div style="font-size:10.5px;color:#7a6c4a;margin-top:2px">아이템을 누르면 마법부여를 볼 수 있어요</div>
+        <div class="tradeHint">아이템·펫을 누르면 정보를 볼 수 있어요</div>
       </div>
     </div>
     <div class="tradeBag">
-      <h4>내 가방 — 눌러서 제안에 올리기 (최대 8개)</h4>
+      <h4>내 가방·펫 — 눌러서 제안에 올리기 (최대 8개)</h4>
       <div class="tradeBagList" id="tradeBagList"></div>
     </div>
     <div id="tradeInfo">제안을 바꾸면 양쪽 확인이 풀려요. 양쪽 다 확인하면 교환돼요.</div>
@@ -2566,7 +2696,7 @@ button:disabled{opacity:.6}
     <button class="x" data-close="portalWin" aria-label="닫기">✕</button></div>
   <div class="body">
     <div id="portalList"></div>
-    <div id="portalFoot">목적지를 누르면 바로 이동해요. 권장 레벨보다 낮으면 이동할 수 없어요. 돌아올 때는 B키 귀환이나 각 맵의 포탈을 쓰세요.</div>
+    <div id="portalFoot">목적지를 두 번 누르면 이동해요. 권장 레벨보다 낮으면 이동할 수 없어요. 돌아올 때는 B키 귀환이나 각 맵의 포탈을 쓰세요.</div>
   </div>
 </section>
 
@@ -2574,6 +2704,12 @@ button:disabled{opacity:.6}
 <div id="recallBar" class="hidden" aria-label="마을 귀환 중">
   <div id="recallText">마을로 귀환 중…</div>
   <div id="recallTrack"><div id="recallFill"></div></div>
+</div>
+
+<!-- 파티원 순간이동 게이지 (버튼 10초 꾹 누르기) -->
+<div id="partyTpBar" class="hidden" aria-label="파티원에게 순간이동 중">
+  <div id="partyTpText">순간이동 중…</div>
+  <div id="partyTpTrack"><div id="partyTpFill"></div></div>
 </div>
 
 <button type="button" id="menuBtn" title="메뉴 (ESC)">메뉴</button>
@@ -3398,7 +3534,7 @@ const FOUNTAIN = {x:2510, y:2260, r:165};
 const VAULT_OBJ = {x:2510, y:1560};        // 마을 북쪽 광장 큰 금고 (창고)
 /* 맵 이동 포탈 1개: 스킬장인 오르딘 오른쪽. 클릭해 다가가면 목적지 목록 창이 열림.
    목적지를 늘리려면 PORTAL_DESTS에 항목만 추가하면 목록에 바로 나타남 */
-const MAP_PORTAL = {x:3500, y:1280, label:"맵 이동 포탈 (클릭)", color:"#c0304a"};
+const MAP_PORTAL = {x:3500, y:1280, label:"맵 이동 포탈 (두 번 클릭)", color:"#c0304a"};
 /* [muse 12-15] 강화 장인 가르드(1760,1960) 왼쪽 작은 게시판 — 클릭하면 마법부여 옵션 설명 창 */
 const AFFIX_BOARD = {x:1545, y:1965};
 let pendingAffixBoard=false;
@@ -3430,8 +3566,8 @@ const FENCE = {x1:1080, y1:740, x2:3980, y2:3500};           // 마을 목책 �
    층마다 mapId가 tower_1, tower_2… 로 갈라져 같은 층 파티원과 공유 몬스터를 본다. */
 const CASTLE_MAP = 9;
 const TOWER_ENTRANCE = {x:3000, y:800, buildX:3000, buildY:440, color:"#9a5ac0",
-  label:"무한 심연탑 입구 (클릭)"};
-const TOWER_PORTAL = {x:2200, y:3220, color:"#9a5ac0", label:"층간 텔레포트 (클릭)"};
+  label:"무한 심연탑 입구 (두 번 클릭)"};
+const TOWER_PORTAL = {x:2200, y:3220, color:"#9a5ac0", label:"층간 텔레포트 (두 번 클릭)"};
 /* [muse 12-15] 입구 포탈 오른쪽 순위 게시판 (최고층 TOP 20) */
 const TOWER_BOARD = {x:3440, y:860};
 let pendingTowerEntrance=false, pendingTowerPortal=false, pendingTowerBoard=false;
@@ -3675,6 +3811,12 @@ let WORLD = GAME_DATA.maps[0];
 let S = mapStates[0];               // 현재 맵 상태 (trees/colliders/monsters…)
 let portalCd = 0, lockedMsgCd = 0;
 let pendingPortal = false;   // 맵 이동 포탈 클릭 후 접근 중
+/* 포탈 오작동 방지: 한 번 누르면 선택·안내, 같은 포탈/목적지를 두 번째 눌러야 이동.
+   맵 이동 직후 1.2초는 연속 터치로 다시 이동하지 않게 포탈 입력만 잠근다(일반 이동은 그대로). */
+let portalSelection = null;      // {kind:"edge"|"towerEntrance",map,x,y,to,confirmed}
+let portalDestSelection = null;  // {kind:"village"|"tower",key,at}
+let portalInputLockUntil = 0;
+let portalGuideCd = 0;
 let adminInvincible = false; // 관리자 무적 토글 (B안)
 
 /* ================= 상태 ================= */
@@ -4069,9 +4211,11 @@ let uidSeq = 1;
 const inventory = [];                 // {uid,id,count,x,y,grade?,name?,stats?,affixes?}
 const equipped = {};                  // slotKey -> 인스턴스
 /* 거래 상태 (멀티플레이 섹션에서 사용) — myItems는 제안에 올린 내 아이템 uid 목록 */
-const TRADE={id:null,partner:null,myGold:0,myItems:[],theirGold:0,theirItems:[],
+const TRADE={id:null,partner:null,myGold:0,myItems:[],myPets:[],theirGold:0,theirItems:[],
   confirmed:new Set(),waitingId:null,waitingName:"",pendingReq:null};
 const tradeLocked=uid=>!!TRADE.id&&TRADE.myItems.includes(uid);
+const tradePetLocked=petUid=>!!TRADE.id&&TRADE.myPets.includes(petUid);
+const tradeOfferCount=()=>TRADE.myItems.length+TRADE.myPets.length;
 /* [Claude 12-14] 골드 복사 방지: 거래창에 골드를 올려 둔 상태에서 그 골드를 다른 데 써 버리면
    거래 완료 때 gold=max(0,…)로 0에서 멈춰, 상대는 골드를 다 받고 나는 일부만 내는 복사가 생겼음.
    거래 중에는 "제안한 골드"만큼은 남겨 두도록 모든 골드 지출을 막는다. */
@@ -5298,6 +5442,9 @@ function switchMap(idx,x,y){
   if(typeof shiftAtk!=="undefined")shiftAtk.down=false;
   pendingVault=false; pendingPortal=false;
   pendingTowerEntrance=false; pendingTowerPortal=false; pendingTowerBoard=false; pendingAffixBoard=false; pendingEquipBoard=false;
+  portalSelection=null; portalDestSelection=null;
+  portalInputLockUntil=performance.now()+1200;
+  try{ $("portalWin").classList.add("hidden"); }catch(e){}
   portalCd=2.5; floaters=[]; particles=[];
   projectiles=[]; zones=[]; effects=[]; pendingShots=[];
   const safe=(fn,label)=>{ try{fn();}catch(e){
@@ -5315,15 +5462,55 @@ function switchMap(idx,x,y){
 }
 
 /* ================= 맵 이동 포탈 (목적지 목록) ================= */
+function portalInputLocked(){ return performance.now()<portalInputLockUntil; }
+function portalLockedGuide(){
+  log("맵 이동 직후예요. 잠깐 뒤에 포탈을 두 번 눌러 이동하세요.","warn");
+  beep(180,.08,"square",.035);
+}
+function selectPortalDestination(kind,key,label,button){
+  if(portalInputLocked()){ portalLockedGuide(); return false; }
+  const now=performance.now();
+  if(portalDestSelection&&portalDestSelection.kind===kind&&
+     String(portalDestSelection.key)===String(key)&&now-portalDestSelection.at<=5000){
+    portalDestSelection=null;
+    document.querySelectorAll(".portalDest.selected").forEach(el=>el.classList.remove("selected"));
+    return true;
+  }
+  portalDestSelection={kind,key,at:now};
+  document.querySelectorAll(".portalDest.selected").forEach(el=>el.classList.remove("selected"));
+  if(button)button.classList.add("selected");
+  $("portalFoot").textContent=`${label} 선택됨 · 한 번 더 누르면 이동해요.`;
+  log(`${label} 선택됨 · 한 번 더 누르면 이동해요.`,"sys");
+  beep(620,.07,"sine",.04);
+  return false;
+}
+function portalApproachPoint(p,d=112){
+  const cx=WORLD.w/2, cy=WORLD.h/2;
+  const vx=cx-p.x, vy=cy-p.y, vl=Math.hypot(vx,vy)||1;
+  return {x:clamp(p.x+vx/vl*d,40,WORLD.w-40),y:clamp(p.y+vy/vl*d,60,WORLD.h-30)};
+}
+function travelEdgePortal(p){
+  if(!p||p.to===null||portalInputLocked())return false;
+  const needLv=p.to*10;
+  if(needLv>0&&player.lv<needLv-2)
+    log(`${GAME_DATA.maps[p.to].name}은(는) ${GAME_DATA.maps[p.to].band} 사냥터예요. 지금 레벨로는 위험할 수 있어요!`,"warn");
+  portalSelection=null;
+  return switchMap(p.to,p.spawnX,p.spawnY);
+}
 function openPortalWin(){
+  portalDestSelection=null;
   $("portalTitle").textContent="🌀 맵 이동 포탈";
-  $("portalFoot").textContent="목적지를 누르면 바로 이동해요. 권장 레벨보다 낮으면 이동할 수 없어요. 돌아올 때는 B키 귀환이나 각 맵의 포탈을 쓰세요.";
+  $("portalFoot").textContent="목적지를 두 번 누르면 이동해요. 한 번 누르면 선택·안내만 나와요. 권장 레벨보다 낮으면 이동할 수 없어요. 돌아올 때는 B키 귀환이나 각 맵의 포탈을 쓰세요.";
   renderPortalList();
   setNpcWinAnchor("portalWin",MAP_PORTAL,"맵 이동 포탈");
   $("portalWin").classList.remove("hidden");
   beep(660,.1,"triangle",.04);
 }
-function closePortalWin(){ $("portalWin").classList.add("hidden"); }
+function closePortalWin(){
+  portalDestSelection=null;
+  document.querySelectorAll(".portalDest.selected").forEach(el=>el.classList.remove("selected"));
+  $("portalWin").classList.add("hidden");
+}
 function renderPortalList(){
   $("portalList").classList.remove("tower");
   $("portalList").innerHTML = PORTAL_DESTS.map((d,i)=>{
@@ -5334,7 +5521,12 @@ function renderPortalList(){
       <span class="band">${escHtml(d.band)}</span></button>`;
   }).join("");
   $("portalList").querySelectorAll("[data-portal-dest]").forEach(b=>{
-    b.onclick=()=>travelPortal(PORTAL_DESTS[+b.dataset.portalDest]);
+    b.onclick=()=>{
+      const d=PORTAL_DESTS[+b.dataset.portalDest];
+      if(player.lv<d.reqLv){ travelPortal(d); return; }
+      if(selectPortalDestination("village",+b.dataset.portalDest,`${d.name} (${d.band})`,b))
+        travelPortal(d);
+    };
   });
 }
 function travelPortal(d){
@@ -5343,6 +5535,7 @@ function travelPortal(d){
     log(`${d.name}은(는) Lv.${d.reqLv}부터 이동할 수 있어요. (현재 Lv.${player.lv})`,"warn");
     floater(player.x,player.y-92,`Lv.${d.reqLv} 필요`,"#ff8a7a",true);
     beep(160,.1,"square",.04);
+    portalDestSelection=null;
     renderPortalList();
     return;
   }
@@ -5429,6 +5622,7 @@ function togglePinInst(inst){
 }
 function togglePinPet(pet){
   if(!pet||!pets.includes(pet))return false;
+  if(tradePetLocked(pet.uid)){ log("거래 제안에 올린 펫은 핀을 바꿀 수 없어요. 거래창에서 먼저 내려주세요.","warn"); return false; }
   pet.pinned=!pet.pinned; if(!pet.pinned)delete pet.pinned;
   lastClick={uid:null,t:0}; selectPet(pet);
   log(pet.pinned?`📌 ${PET_MODELS[pet.kind].name} 펫 핀 고정! 정리해도 이 칸에 그대로 남아요. Shift+클릭하면 풀려요.`
@@ -5515,14 +5709,15 @@ function renderInv(){
     ensurePetPlacement();
     pets.filter(p=>p.invX!=null).forEach(p=>{
       const d=PET_MODELS[p.kind], b=document.createElement("button");
-      b.className="invItem petInvItem"+(p.on?" on":"")+(selectedPetUid===p.uid?" sel":"")+(p.pinned?" pinned":"");
+      b.className="invItem petInvItem"+(p.on?" on":"")+(selectedPetUid===p.uid?" sel":"")+(p.pinned?" pinned":"")+(tradePetLocked(p.uid)?" tradeLock":"");
       b.style.left=(p.invX/INV_W*100)+"%"; b.style.top=(p.invY/INV_H*100)+"%";
       b.style.width=(PET_INV_W/INV_W*100)+"%"; b.style.height=(PET_INV_H/INV_H*100)+"%";
       b.title=`${d.name} 펫 · 2×2칸 — 클릭/우클릭 ${p.on?"착용 해제":"착용"} · `
-        +(p.pinned?"📌 핀 고정 중 (Shift+클릭으로 해제)":"Shift+클릭 핀 고정 · 창고 열림: Ctrl+클릭 창고로 · 드래그해서 자리 이동");
+        +(tradePetLocked(p.uid)?"거래 제안 중 — 거래창에서 먼저 내리세요":p.pinned?"📌 핀 고정 중 (Shift+클릭으로 해제)":"Shift+클릭 핀 고정 · 창고 열림: Ctrl+클릭 창고로 · 드래그해서 자리 이동");
       b.innerHTML=`<div class="cellBox">${petPreviewHtml(p.kind)}`
         +`<span class="petNm2">${d.name}</span>`
-        +(p.on?`<span class="petTag">착용 중</span>`:"")+`</div>`+pinTagHtml(p.pinned);
+        +(p.on?`<span class="petTag">착용 중</span>`:"")+`</div>`+pinTagHtml(p.pinned)
+        +(tradePetLocked(p.uid)?`<span class="lockTag">거래 중</span>`:"");
       attachPetPointer(b,p);
       grid.appendChild(b);
     });
@@ -5556,7 +5751,7 @@ function showPetInfo(pet){
   const d=PET_MODELS[pet.kind];
   info.innerHTML=
     `<span class="iname">${d.name}</span> `+
-    `<span class="imeta">펫 · 2×2 (4칸)${pet.on?" · 착용 중":""}${pet.pinned?" · 📌 핀 고정 중 (Shift+클릭 해제)":""}</span><br>`+
+    `<span class="imeta">펫 · 2×2 (4칸)${pet.on?" · 착용 중":""}${tradePetLocked(pet.uid)?" · 거래 제안 중":pet.pinned?" · 📌 핀 고정 중 (Shift+클릭 해제)":""}</span><br>`+
     `<span class="idesc">착용하면 따라다니며 골드를 주워요.</span>`;
   useBtn.disabled=false; useBtn.textContent=pet.on?"해제하기":"착용하기";
   useBtn.onclick=()=>togglePet(pet.uid);
@@ -5902,7 +6097,8 @@ $("invSort").onclick=()=>{
       for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
         if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
     }else{
-      for(let y=0;y<=INV_H-e.h&&!spot;y++)for(let x=INV_W-e.w;x>=0;x--)
+      /* 보석 포함 모든 아이템: 오른쪽 밑부터 채워 오른쪽 정렬 (위쪽 정렬 방지) */
+      for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
         if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
     }
     if(!spot){ ok=false; return; }
@@ -5953,6 +6149,7 @@ document.querySelectorAll("[data-vault-pane]").forEach(b=>{
    등록 해제하면 보관 중이던 아이템이 그대로 반환되고 칸이 다시 흐려진다. 계정 공유 저장. */
 const COL_CATS=[["all","전체"],["weapon","무기"],["shield","방패"],["armor","방어구"],["acc","악세서리"],["gem","보석"],["material","재료"]];
 let colCat="all", colKind="all", _uniqueEntries=null;
+let colAllRegPending=0, colBatchRegistering=false;   /* 모두등록 확인 단계/일괄 등록 중 표시 */
 const colNameOf=(id,d)=>id==="enhanceStone"?"강화석":(d.uniqueName||d.name);
 function colCatOf(id){
   const d=GAME_DATA.items[id];
@@ -5996,7 +6193,7 @@ function findUniqueInstance(id,preferred=null){
   inventory.forEach(inst=>{ if(valid(inst))cands.push({inst,rank:0}); });
   vault.tabs.forEach(t=>t.forEach(inst=>{ if(valid(inst))cands.push({inst,rank:1}); }));
   Object.values(equipped).forEach(inst=>{ if(valid(inst))cands.push({inst,rank:2}); });
-  cands.sort((a,b)=>a.rank-b.rank||(a.inst.plus||0)-(b.inst.plus||0));
+  cands.sort((a,b)=>(tradeLocked(a.inst.uid)?1:0)-(tradeLocked(b.inst.uid)?1:0)||a.rank-b.rank||(a.inst.plus||0)-(b.inst.plus||0));   /* 거래 중이 아닌 복사본 우선 */
   return cands.length?cands[0].inst:null;
 }
 function detachInstance(inst){   // 가방/창고/착용 어디에 있든 떼어낸다
@@ -6021,6 +6218,34 @@ function vaultTabHasRegisterable(i){
 function anyRegisterable(){
   const reg=new Set(vault.collection.map(e=>e.id));
   return [...ownedUniqueIds()].some(id=>!reg.has(id));
+}
+function registerableUniqueIds(){
+  const reg=new Set(vault.collection.map(e=>e.id)), owned=ownedUniqueIds();
+  return uniqueEntries().map(e=>e.id).filter(id=>{
+    if(reg.has(id)||!owned.has(id))return false;
+    const found=findUniqueInstance(id);
+    return !!found&&!tradeLocked(found.uid);
+  });
+}
+function registerAllUniques(){
+  const ids=registerableUniqueIds();
+  if(!ids.length){ log("등록할 수 있는 유니크가 없어요.","sys"); return; }
+  if(Date.now()-colAllRegPending>5000){
+    colAllRegPending=Date.now(); renderCollection();
+    log(`유니크 ${ids.length}개를 모두 등록할까요? 각 1개씩 소비돼요. 5초 안에 [모두등록]을 다시 누르면 등록돼요.`,"warn");
+    beep(700,.08,"triangle",.04); return;
+  }
+  colAllRegPending=0;
+  const reg=new Set(vault.collection.map(e=>e.id)), owned=ownedUniqueIds();
+  const skipped=[...owned].filter(id=>!reg.has(id)&&!ids.includes(id)).length;
+  let done=0; colBatchRegistering=true;
+  try{ ids.forEach(id=>{ if(registerUnique(id))done++; }); }
+  finally{ colBatchRegistering=false; }
+  log(`유니크 컬렉션 모두등록: ${done}개 등록 완료 (${vault.collection.length}/${uniqueEntries().length}) — 각 1개씩 소비됐고, 등록 해제하면 그대로 반환돼요.`+
+    (skipped?` 거래 중인 ${skipped}개는 건너뛰었어요.`:""),"sys");
+  beep(1046,.2,"triangle",.05);
+  renderVault(); renderInv(); refreshStatus(); saveGame(false); mpSave();
+  $("vaultInfo").innerHTML=`유니크 <b>${done}개</b>를 모두 등록했어요. 등록된 칸을 눌러 해제하면 아이템이 반환돼요.`;
 }
 function registerUnique(id,preferred=null){
   const d=GAME_DATA.items[id]; if(!d)return false;
@@ -6057,10 +6282,12 @@ function registerUnique(id,preferred=null){
   if(selectedUid===found.uid&&!inventory.includes(found))selectedUid=null;
   if(vaultSelUid===found.uid&&!vault.tabs.some(t=>t.includes(found)))vaultSelUid=null;
   vault.collection.push({id,inst:cloneData(inst)});   // 소비한 아이템 보관 (해제 시 반환)
-  log(`유니크 컬렉션 등록: [${colName}] (${vault.collection.length}/${uniqueEntries().length}) — ${from}의 아이템 1개가 컬렉션으로 들어갔어요. 등록 해제하면 그대로 반환돼요.`,"sys");
-  beep(1046,.18,"triangle",.05);
-  renderVault(); renderInv(); refreshStatus(); saveGame(false); mpSave();
-  if(vaultPane==="col")showColInfo({id,d},"reg");
+  if(!colBatchRegistering){
+    log(`유니크 컬렉션 등록: [${colName}] (${vault.collection.length}/${uniqueEntries().length}) — ${from}의 아이템 1개가 컬렉션으로 들어갔어요. 등록 해제하면 그대로 반환돼요.`,"sys");
+    beep(1046,.18,"triangle",.05);
+    renderVault(); renderInv(); refreshStatus(); saveGame(false); mpSave();
+    if(vaultPane==="col")showColInfo({id,d},"reg");
+  }
   return true;
 }
 function unregisterUnique(id){
@@ -6158,9 +6385,19 @@ function renderCollection(){
     b.textContent=`${label} ${n}/${list.length}`;
     b.className=colCat===id?"on":"";
     if(list.some(e=>owned.has(e.id)&&!reg.has(e.id)))b.insertAdjacentHTML("beforeend",'<span class="regMark">!</span>');   // [Claude 12-15o]
-    b.onclick=()=>{ colCat=id; grid.scrollTop=0; renderCollection(); beep(600,.05,"sine",.03); };
+    b.onclick=()=>{ colCat=id; colAllRegPending=0; grid.scrollTop=0; renderCollection(); beep(600,.05,"sine",.03); };
     tabs.appendChild(b);
   });
+  const allRegIds=registerableUniqueIds();
+  const allRegBtn=document.createElement("button");
+  const allRegConfirm=!!colAllRegPending&&Date.now()-colAllRegPending<=5000&&allRegIds.length>0;
+  allRegBtn.className="colAllRegBtn"+(allRegConfirm?" confirm":"");
+  allRegBtn.textContent=allRegConfirm?`정말 ${allRegIds.length}개 모두등록? 다시 누르면 등록`
+    :`모두등록${allRegIds.length?` (${allRegIds.length})`:""}`;
+  allRegBtn.disabled=!allRegIds.length;
+  allRegBtn.title=allRegIds.length?`보유한 등록 가능 유니크 ${allRegIds.length}개를 각 1개씩 소비해 한 번에 등록`:"등록할 수 있는 유니크가 없어요";
+  allRegBtn.onclick=registerAllUniques;
+  tabs.appendChild(allRegBtn);
   const kindTabs=$("colKindTabs"); kindTabs.innerHTML="";
   kindTabs.classList.toggle("hidden",colCat!=="weapon");
   if(colCat==="weapon"){
@@ -7421,21 +7658,249 @@ function buyPrice(entry){
    TODO(VIP): 나중에 VIP 전용으로 바꿀 자리 — VIP_ONLY_INV_SHOP를 true로 켜면 된다.
    지금은 VIP 여부와 관계없이 사용 가능하고, VIP 회원은 표시만 한다. */
 const VIP_ONLY_INV_SHOP=true;   // [Claude 12-15] VIP 전용으로 전환
-/* VIP 가입 안내 버튼이 여는 주소 — AI게임장 VIP 가입 페이지 주소가 정해지면 여기에 넣으세요 */
+/* 웹(결제 브릿지 없음)에서 결제 버튼이 여는 AI게임장 Play 스토어 주소 */
 const VIP_JOIN_URL="https://play.google.com/store/apps/details?id=com.vusana.aigame";
-const VIP_ASK_URL="https://open.kakao.com/o/sVoSavYi";
 function canUseInvShop(){ return !VIP_ONLY_INV_SHOP || !!player.vip || !!AUTH.isVip || !!AUTH.isAdmin; }
-function showVipPromo(){
-  $("vipStatus").innerHTML=`<div class="vipPromo"><div class="vipPromoT">👑 VIP 기능입니다</div>
-    어디서든 <b>아이템판매 · 창고 · 보석상점 · 물약상점</b>을 바로 열 수 있어요.<br>
-    VIP는 구글스토어 <b>AI게임장 앱</b>에서 가입할 수 있어요.</div>
-    <button id="vipJoinBtn">${VIP_JOIN_URL?"구글스토어에서 가입하세요~":"VIP 가입 문의 (카카오톡)"}</button>`;
-  $("vipJoinBtn").onclick=()=>{ try{ open(VIP_JOIN_URL||VIP_ASK_URL,"_blank","noopener"); }catch(e){} };
-  ["vipPotion","vipSell","vipVault","vipGem"].forEach(id=>$(id).classList.add("hidden"));
-  $("vipSellTabs").classList.add("hidden");
-  $("vipWin").classList.remove("hidden");
-  beep(520,.08,"sine",.04);
+/* ================= 인게임 VIP 결제 (AI게임장 대기실과 같은 방식) =================
+   폰 앱: AndroidBilling.startVipPurchase -> 콜백 -> 서버 /api/vip/google-verify 검증
+          -> 성공/409/거부 코드에서 consumeVipPurchase (재구매 막힘 방지)
+   웹: AI게임장 Play 스토어를 새 창으로 연다. 앱 웹뷰인데 결제 브릿지가 없으면
+       외부 사이트를 열지 않고 대기실 안내만 표시한다.
+   영수증은 검증 전에 localStorage에 먼저 저장(대기실과 같은 키·형식)해
+   검증이 실패해도 다음 접속/모달 오픈 때 같은 계정이면 자동 복구한다. */
+/* VIP-PAY-START (시뮬레이션 테스트가 이 구간을 추출함) */
+const VIP_PENDING_KEY="aigameroom_pending_vip_purchase";   // 대기실과 같은 키
+const VIP_SKU="vip_lifetime_pass";
+let vipPayBusy=false;              // 결제창 오픈~검증 완료까지 버튼 잠금
+let vipVerifyPromise=null, vipVerifyToken=null;   // 중복 검증 가드
+function vipIsApplied(){
+  try{ return !!(player.vip||AUTH.isVip||AUTH.isAdmin); }catch(e){ return !!player.vip; }
 }
+function syncVipPayModal(){
+  const btn=$("vipPayBtn"), txt=$("vipPayBtnText"), st=$("vipPayStatus");
+  if(!btn||!txt||!st)return;
+  let nick=""; try{ nick=AUTH.nickname||AUTH.username||""; }catch(e){}
+  if(vipIsApplied()){
+    st.textContent=nick?`현재 ${nick} 님 계정에 VIP가 적용되어 있습니다.`
+                       :"현재 계정에 VIP가 적용되어 있습니다.";
+    btn.disabled=true; txt.textContent="👑 VIP 적용 중";   // 재결제 차단
+  }else{
+    st.textContent=nick?`기존 별명 ${nick} 그대로 유지되며, 결제 완료 시 즉시 VIP로 변경됩니다.`
+                       :"로그인한 계정에 VIP가 연결됩니다. 결제 완료 시 모든 게임에 즉시 적용됩니다.";
+    if(!vipPayBusy){ btn.disabled=false; txt.textContent="💳 Google Play로 7,000원 결제하기"; }
+  }
+  const lo=$("vipPayLogout");
+  if(lo){ let has=false; try{ has=!!(AUTH.token||AUTH.username); }catch(e){}
+    lo.classList.toggle("hidden",!has); }
+}
+function setVipPayNotice(msg){
+  const n=$("vipPayNotice"); if(!n)return;
+  n.textContent=msg||""; n.classList.toggle("hidden",!msg);
+}
+function resetVipPayButton(){
+  if(vipVerifyPromise)return;   // 검증 진행 중이면 버튼을 풀지 않는다
+  vipPayBusy=false; syncVipPayModal();
+}
+function savePendingVipPurchase(productId,purchaseToken,username,nickname){
+  try{
+    localStorage.setItem(VIP_PENDING_KEY,JSON.stringify({
+      productId:productId||VIP_SKU,
+      purchaseToken:purchaseToken,
+      username:username!==undefined?username:((typeof AUTH!=="undefined"&&AUTH.username)||null),
+      nickname:nickname!==undefined?nickname:((typeof AUTH!=="undefined"&&AUTH.nickname)||null),
+      savedAt:Date.now()
+    }));
+  }catch(e){}
+}
+function readPendingVipPurchase(){
+  try{ return JSON.parse(localStorage.getItem(VIP_PENDING_KEY)||"null"); }catch(e){ return null; }
+}
+function clearPendingVipPurchase(purchaseToken){
+  /* 검증한 영수증과 저장된 영수증이 같을 때만 지운다 (새 영수증 보호) */
+  try{
+    const p=readPendingVipPurchase();
+    if(!p||!purchaseToken||p.purchaseToken===purchaseToken)
+      localStorage.removeItem(VIP_PENDING_KEY);
+  }catch(e){}
+}
+function consumeVipPurchase(purchaseToken){
+  if(window.AndroidBilling&&typeof window.AndroidBilling.consumeVipPurchase==="function"){
+    try{ window.AndroidBilling.consumeVipPurchase(purchaseToken); }catch(e){}
+  }
+}
+async function verifyVipPurchase(productId,purchaseToken,opts){
+  opts=opts||{};
+  if(vipVerifyPromise){
+    if(vipVerifyToken===purchaseToken)return vipVerifyPromise;   // 같은 영수증 중복 검증 방지
+    return {ok:false,code:"VERIFY_IN_PROGRESS",
+            message:"다른 결제 영수증을 확인 중이에요. 잠시 후 다시 확인됩니다."};
+  }
+  vipVerifyToken=purchaseToken;
+  vipVerifyPromise=(async()=>{
+    const resolvedProductId=productId||VIP_SKU;
+    const resolvedUsername=opts.username||AUTH.username||undefined;
+    const resolvedNickname=opts.nickname||AUTH.nickname||undefined;
+    /* 검증 전에 영수증 먼저 저장 — 실패해도 복구할 수 있게 */
+    savePendingVipPurchase(resolvedProductId,purchaseToken,
+      resolvedUsername||null,resolvedNickname||null);
+    vipPayBusy=true;
+    const btn=$("vipPayBtn"), txt=$("vipPayBtnText");
+    if(btn&&!vipIsApplied())btn.disabled=true;
+    if(txt&&!vipIsApplied())txt.textContent="결제 영수증 확인 중...";
+    try{
+      const headers={"Content-Type":"application/json"};
+      if(AUTH.token)headers["Authorization"]="Bearer "+AUTH.token;
+      const res=await fetch(API_BASE_URL+"/api/vip/google-verify",{
+        method:"POST",headers:headers,
+        body:JSON.stringify({username:resolvedUsername,nickname:resolvedNickname,
+                             productId:resolvedProductId,purchaseToken:purchaseToken})
+      });
+      let data={}; try{ data=await res.json(); }catch(e){}
+      if(res.ok&&(data.ok||data.isVip||data.token)){
+        clearPendingVipPurchase(purchaseToken);
+        consumeVipPurchase(purchaseToken);
+        if(data.token)AUTH.token=data.token;
+        if(data.username)AUTH.username=data.username;
+        if(data.nickname)AUTH.nickname=data.nickname;
+        AUTH.isVip=true; player.vip=true;
+        syncAuthStorage(); applyAuthToPlayer();
+        syncVipPayModal();
+        log(`👑 ${AUTH.nickname||""}님 VIP 적용 완료! 아이템판매·창고·보석상점·물약상점을 이용할 수 있어요.`,"sys");
+        beep(880,.12,"triangle",.05);
+        return {ok:true};
+      }
+      if(res.status===409){
+        /* 이미 사용된 영수증: 정리하고 소비해야 재구매가 가능하다 */
+        clearPendingVipPurchase(purchaseToken);
+        consumeVipPurchase(purchaseToken);
+        return {ok:false,code:data.code||"RECEIPT_ALREADY_USED",
+                message:data.message||"이미 사용된 결제 내역을 정리했습니다. 다시 결제하기를 눌러 주세요."};
+      }
+      /* 테스트 구매·잘못된 상품은 재시도해도 성공하지 않으므로 영수증을 정리하고
+         Play 쪽 구매도 소비한다. 소비하지 않으면 상품이 '보유 중'으로 남아
+         실제 결제로 바꿔도 재구매가 막혀 결제 오류가 난다.
+         로그인 필요·계정 불일치 등은 로그인 후 복구할 수 있어 pending을 남긴다. */
+      if(data.code==="TEST_PURCHASE"||data.code==="INVALID_PRODUCT"
+         ||data.code==="REWARDED_PURCHASE_NOT_ALLOWED"){
+        clearPendingVipPurchase(purchaseToken);
+        consumeVipPurchase(purchaseToken);
+      }
+      return {ok:false,code:data.code||null,
+              message:data.message||data.error||"⚠️ 영수증 확인이 지연되고 있습니다. 잠시 후 다시 시도해 주세요."};
+    }catch(e){
+      /* 네트워크 실패: pending을 남겨 다음 접속/모달 오픈 때 복구 */
+      return {ok:false,code:"NETWORK",
+              message:"⚠️ 네트워크가 불안정해 영수증이 저장되었습니다. 연결 후 다시 확인됩니다."};
+    }finally{
+      vipPayBusy=false;
+      if(vipVerifyToken===purchaseToken){ vipVerifyPromise=null; vipVerifyToken=null; }
+      syncVipPayModal();
+    }
+  })();
+  return vipVerifyPromise;
+}
+function pendingVipBelongsToCurrent(p){
+  if(!p||!p.purchaseToken)return false;
+  let token=null,username=null,nickname=null;
+  try{ token=AUTH.token; username=AUTH.username; nickname=AUTH.nickname; }catch(e){ return false; }
+  if(!token)return false;
+  let matched=false;
+  if(p.username&&username){ if(p.username!==username)return false; matched=true; }
+  if(p.nickname&&nickname){ if(p.nickname!==nickname)return false; matched=true; }
+  return matched;   // 다른 계정 영수증은 건드리지 않는다
+}
+async function recoverPendingVipPurchase(){
+  const p=readPendingVipPurchase();
+  if(!pendingVipBelongsToCurrent(p))return null;
+  return verifyVipPurchase(p.productId||VIP_SKU,p.purchaseToken,
+    {username:p.username||undefined,nickname:p.nickname||undefined,silent:true});
+}
+function openVipPayModal(){
+  $("vipWin").classList.add("hidden");
+  setVipPayNotice("");
+  syncVipPayModal();
+  $("vipPayModal").classList.remove("hidden");
+  beep(520,.08,"sine",.04);
+  /* 저장된 영수증이 있으면 같은 계정일 때만 자동 재검증 (중복 실행은 가드가 막음) */
+  recoverPendingVipPurchase().then(r=>{
+    syncVipPayModal();
+    if(r&&!r.ok&&r.message&&!$("vipPayModal").classList.contains("hidden"))
+      setVipPayNotice(r.message);
+  }).catch(()=>{});
+}
+function closeVipPayModal(){ $("vipPayModal").classList.add("hidden"); }
+function showVipPromo(){ openVipPayModal(); }   /* 기존 비VIP 경로(인벤 VIP/U/O/J)가 모달로 연결됨 */
+function onVipPayClick(){
+  if(vipIsApplied()){ syncVipPayModal(); return; }   // 재결제 차단
+  if(vipPayBusy)return;
+  let hasAccount=false;
+  try{ hasAccount=!!(AUTH.token&&AUTH.nickname); }catch(e){}
+  if(!hasAccount){
+    setVipPayNotice("VIP 결제를 계정에 연결하려면 먼저 로그인해 주세요.");
+    return;
+  }
+  /* 1) 폰 앱 (AndroidBilling 브릿지): 즉시 Google Play 결제창 */
+  if(window.AndroidBilling&&typeof window.AndroidBilling.startVipPurchase==="function"){
+    vipPayBusy=true;
+    const btn=$("vipPayBtn"), txt=$("vipPayBtnText");
+    if(btn)btn.disabled=true;
+    if(txt)txt.textContent="Google Play 결제창 여는 중...";
+    try{ window.AndroidBilling.startVipPurchase(VIP_SKU); }
+    catch(e){
+      resetVipPayButton();
+      setVipPayNotice("⚠️ 결제창을 여는 중 오류가 발생했습니다.");
+    }
+    return;
+  }
+  /* 2) 앱 웹뷰인데 결제 브릿지가 없음: 외부 사이트를 열지 않고 대기실 안내만 */
+  if(window.AndroidBridge){
+    setVipPayNotice("앱 대기실의 VIP 메뉴에서 결제할 수 있어요.");
+    return;
+  }
+  /* 3) 웹: AI게임장 Play 스토어를 새 창으로 */
+  try{ window.open(VIP_JOIN_URL,"_blank","noopener"); }
+  catch(e){ setVipPayNotice("⚠️ 스토어를 여는 중 오류가 발생했습니다."); }
+}
+window.onAndroidBillingSuccess=async(productId,purchaseToken)=>{
+  if(!purchaseToken){
+    resetVipPayButton();
+    setVipPayNotice("⚠️ 결제 토큰을 받지 못했습니다.");
+    log("⚠️ 결제 토큰을 받지 못했습니다.","warn");
+    return;
+  }
+  /* 결제 완료 사실 자체를 먼저 저장해 검증 실패 시에도 누락되지 않게 보호 */
+  savePendingVipPurchase(productId||VIP_SKU,purchaseToken);
+  const r=await verifyVipPurchase(productId||VIP_SKU,purchaseToken);
+  if(!r.ok){ setVipPayNotice(r.message); log(r.message,"warn"); }
+  resetVipPayButton();
+};
+window.onAndroidBillingCancel=()=>{
+  resetVipPayButton();
+  setVipPayNotice("결제가 취소되었습니다.");
+  log("VIP 결제가 취소되었습니다.","sys");
+};
+window.onAndroidBillingError=(msg)=>{
+  resetVipPayButton();
+  const m=msg||"⚠️ 결제 처리 중 오류가 발생했습니다.";
+  setVipPayNotice(m);
+  log(m,"warn");
+};
+$("vipPayBtn").onclick=onVipPayClick;
+$("vipPayClose").onclick=()=>{ closeVipPayModal(); beep(440,.06,"sine",.03); };
+$("vipPayModal").addEventListener("click",e=>{
+  if(e.target===$("vipPayModal"))closeVipPayModal();   // 바깥 클릭 닫기
+});
+$("vipPayLogout").onclick=()=>{
+  closeVipPayModal();
+  if(typeof authLogout==="function")authLogout();
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("vipPayModal").classList.contains("hidden")){
+    e.preventDefault(); e.stopPropagation(); closeVipPayModal();
+  }
+},true);
+setTimeout(()=>{ recoverPendingVipPurchase().catch(()=>{}); },1500);   // 페이지 로드 후 영수증 복구
+/* VIP-PAY-END */
 function openVipWin(){
   $("vipSellTabs").classList.add("hidden");
   if(!canUseInvShop()){ showVipPromo(); return; }
@@ -9513,7 +9978,7 @@ function reflectGuardDamage(attacker,incoming){
 function hurtPlayer(dmg,attacker=null,opts=null){
   if(curMap===0&&inVillage(player.x,player.y))return "safe";   // 마을 울타리 안 안전지대
   if(player.hidden)endHide("피격");
-  /* B 귀환은 피격에도 취소되지 않음 (피해는 그대로 받음) */
+  /* B 귀환·파티원 순간이동은 피격에도 취소되지 않음 (피해는 그대로 받음, 순간이동은 손 뗄 때만 취소) */
   if(adminInvincible){
     floater(player.x,player.y-76,"관리자 무적!","#f5d13c",true); beep(1200,.08,"sine",.035);
     return "invincible";
@@ -10079,6 +10544,7 @@ $("enhanceBtn").onclick=()=>{
 
 /* ================= 보석상인 (유니크 보석 1개 -> 강화석 1개) ================= */
 let gemSelUid=null;
+let gemAllConfirm=false;   /* 모든보석 교환 확인 단계 (한 번 더 누르면 실행) */
 let gemRemote=false;   /* VIP 메뉴로 원격 오픈한 상태 (NPC 직접 방문이면 false) */
 function ownedUniqueGems(){   // 가방·창고·착용 중인 유니크 보석 전부
   const out=[];
@@ -10128,6 +10594,14 @@ function renderGemShop(){
   btn.disabled=!sel;
   btn.textContent=sel?`[${instDisplayName(sel.inst)}] → 강화석 1개 교환하기`
                      :"교환할 유니크 보석을 고르세요";
+  const allEx=gems.filter(g=>!tradeLocked(g.inst.uid));
+  if(!allEx.length)gemAllConfirm=false;
+  const allExBtn=$("gemExchangeAllBtn");
+  allExBtn.disabled=!allEx.length;
+  allExBtn.classList.toggle("confirm",gemAllConfirm&&allEx.length>0);
+  allExBtn.textContent=!allEx.length?"모든보석 강화석 교환하기"
+    :gemAllConfirm?`정말 유니크 보석 ${allEx.length}개 전부 → 강화석 ${allEx.length}개 교환할까요? 다시 누르면 교환`
+    :`모든보석 강화석 교환하기 (유니크 보석 ${allEx.length}개 → 강화석 ${allEx.length}개)`;
   /* [Claude 12-15] 보석 제련 (M 모험기록에서 이동) */
   const gemGroups={};
   inventory.filter(i=>itemDef(i).slot==="gem"&&!tradeLocked(i.uid)).forEach(i=>{
@@ -10193,6 +10667,45 @@ $("gemExchangeBtn").onclick=()=>{
   if(!$("vaultWin").classList.contains("hidden"))renderVault();
   refreshStatus(); saveGame(false); mpSave();
 };
+/* 모든보석 강화석 교환하기: 교환 가능한 유니크 보석 전부 1개→강화석 1개, 확인 후 한 번에 */
+$("gemExchangeAllBtn").onclick=()=>{
+  if(!needGemShop())return;
+  const targets=ownedUniqueGems().filter(g=>!tradeLocked(g.inst.uid));
+  if(!targets.length){ gemAllConfirm=false; renderGemShop(); return; }
+  if(!gemAllConfirm){ gemAllConfirm=true; beep(600,.05,"sine",.03); renderGemShop(); return; }
+  gemAllConfirm=false;
+  const stack=inventory.find(i=>i.id==="enhanceStone"&&!isEquippable(i));
+  const bagSpot=()=>{
+    for(let y=0;y<INV_H;y++)for(let x=0;x<INV_W;x++)
+      if(canPlace(1,1,x,y))return {x,y};
+    return null;
+  };
+  if(!stack&&!targets.some(g=>g.where==="가방")&&!bagSpot()){
+    log("가방에 강화석을 넣을 빈 칸이 없어요. 가방을 비운 뒤 다시 교환하세요.","warn");
+    beep(160,.09,"square",.04); renderGemShop(); return;
+  }
+  let done=0;
+  for(const {inst} of targets){
+    if(!detachInstance(inst))continue;
+    if(selectedUid===inst.uid)selectedUid=null;
+    if(vaultSelUid===inst.uid)vaultSelUid=null;
+    done++;
+  }
+  if(!done){ renderGemShop(); return; }
+  if(stack)stack.count=(stack.count||1)+done;
+  else{
+    const spot=bagSpot()||{x:0,y:0};
+    const stone=makeItem("enhanceStone"); stone.count=done;
+    stone.x=spot.x; stone.y=spot.y; inventory.push(stone);
+  }
+  gemSelUid=null;
+  floater(player.x,player.y-96,`강화석 +${done}`,"#e8c04a",true);
+  log(`보석상인 미라에게 유니크 보석 ${done}개를 주고 강화석 ${done}개로 교환했어요. (보유 강화석 ${invCount("enhanceStone")}개)`,"sys");
+  sfx("item");
+  renderGemShop(); renderInv();
+  if(!$("vaultWin").classList.contains("hidden"))renderVault();
+  refreshStatus(); saveGame(false); mpSave();
+};
 
 /* ================= 펫 시스템 (펫상인 · 인벤 펫칸 · 골드 줍기) ================= */
 const petPrice=()=>PET_BASE_PRICE;   // [Claude 12-15] 모든 펫 동일가 500만 G
@@ -10215,6 +10728,7 @@ function snapPets(){                     // 착용 펫을 캐릭터 주변 링�
 }
 function togglePet(uid){
   const p=pets.find(q=>q.uid===uid); if(!p)return;
+  if(tradePetLocked(p.uid)){ log("거래 제안에 올린 펫은 착용 상태를 바꿀 수 없어요. 거래창에서 먼저 내려주세요.","warn"); return; }
   p.on=!p.on; p.drop=null; p.tx=p.ty=null;
   if(p.on){ const i=equippedPets().indexOf(p), a=i*2.399+0.6, r=72+(i%6)*30;
     p.x=clamp(player.x+Math.cos(a)*r,40,WORLD.w-40);
@@ -10239,6 +10753,7 @@ function absorbPetItems(){
 /* [Claude 12-15] 가방 펫 → 창고 (펫 아이템으로 보관) */
 function petToVault(pet){
   if(!pet||!pets.includes(pet))return false;
+  if(tradePetLocked(pet.uid)){ log("거래 제안에 올린 펫은 창고로 옮길 수 없어요. 거래창에서 먼저 내려주세요.","warn"); return false; }
   if(pet.pinned){ warnPinned(PET_MODELS[pet.kind].name+" 펫"); return false; }   /* 📌 핀 중엔 창고 이동 차단 */
   const tab=vaultTabItems(), spot=findSpotIn(tab,VAULT_W,VAULT_H,2,2);
   if(!spot){ log(vaultIsSingle()?"창고에 펫(2×2칸)이 들어갈 자리가 없어요. 창고를 비운 뒤 다시 넣어보세요."
@@ -10257,6 +10772,7 @@ function attachPetPointer(el,pet){
     if(e.pointerType==="mouse"&&!dragState) selectPet(pet,el);
   });
   el.addEventListener("contextmenu",e=>{ e.preventDefault(); e.stopPropagation();
+    if(tradePetLocked(pet.uid)){ selectPet(pet,el); log("거래 제안에 올린 펫이에요. 거래창에서 먼저 내려주세요.","warn"); return; }
     if((e.ctrlKey||e.metaKey)&&isVaultWinOpen()){
       if(vaultPane!=="vault"){ vaultPane="vault"; applyVaultPane(); }
       petToVault(pet); return;
@@ -10265,6 +10781,8 @@ function attachPetPointer(el,pet){
   el.addEventListener("pointerdown",e=>{
     if(e.button!==0)return;
     e.preventDefault();
+    if(tradePetLocked(pet.uid)){ e.stopPropagation(); selectPet(pet,el);
+      log("거래 제안에 올린 펫이에요. 거래창에서 먼저 내려주세요.","warn"); return; }
     if(e.shiftKey){ e.stopPropagation(); togglePinPet(pet); return; }   /* Shift+클릭: 📌 핀 고정 토글 */
     if((e.ctrlKey||e.metaKey)&&isVaultWinOpen()){
       e.stopPropagation();
@@ -10441,6 +10959,7 @@ function updatePetPreviewImages(){
   if(changed){
     if(!$("invWin").classList.contains("hidden"))renderInv();
     if(!$("petWin").classList.contains("hidden"))renderPetShop();
+    if(TRADE.id&&typeof renderTrade==="function")renderTrade();
   }
 }
 function openPetShop(npc){
@@ -11283,6 +11802,7 @@ $("btnAtk").onclick=()=>{
 const RECALL={active:false,t:0,dur:10,fxT:0,auto:false};   // auto=따라가기 길찾기가 거는 귀환
 function startRecall(fromRepeat,auto){
   if(RECALL.active||player.dead||createOpen||authOpen||menuOpen)return;
+  if(typeof PARTY_TP!=="undefined"&&PARTY_TP.active)cancelPartyTeleport("귀환 시작");
   if(curMap===0&&inVillage(player.x,player.y)){
     if(!fromRepeat)log("이미 마을 안에 있어요.","sys"); return;
   }
@@ -11331,6 +11851,137 @@ function updateRecall(dt){
     saveGame(false); mpSave();
   }
 }
+
+/* ================= 파티원 순간이동 (버튼 10초 꾹 누르기) =================
+   - 파티창 따라가기 옆 순간이동 버튼을 10초간 누르고 있어야 이동, 손 떼면 취소
+   - 시전 중 맞아도 취소되지 않음 (CHO 결정). 쓰러지거나 파티원이 접속 끊기면 취소
+   - 완료 시 서버(rpg_party_teleport)에 같은 파티인지 검증받고 파티원 최신 위치로 이동.
+     옛 서버라 응답이 없으면 마지막으로 아는 파티원 위치로 이동(서버 교체 시 정확해짐) */
+const PARTY_TP={active:false,awaiting:false,targetId:null,targetName:"",t:0,dur:10,fxT:0,pointerId:null,token:0};
+function partyTpButton(){
+  return document.querySelector(`#partyWin .partyTp[data-pid="${CSS.escape(String(PARTY_TP.targetId))}"]`);
+}
+function startPartyTeleport(pid,pointerId){
+  if(PARTY_TP.active)return;
+  const m=PARTY.members.find(x=>String(x.id)===String(pid));
+  if(!m||m.offline){ log("접속 중인 파티원에게만 순간이동할 수 있어요.","warn","party"); return; }
+  if(player.dead||createOpen||authOpen){ log("지금은 순간이동할 수 없어요.","warn","party"); return; }
+  if(RECALL.active){ log("귀환 중에는 순간이동할 수 없어요.","warn","party"); return; }
+  if(!(MP.connected&&MP.socket)){ log("서버에 연결돼 있지 않아 순간이동할 수 없어요.","warn","party"); return; }
+  PARTY_TP.active=true; PARTY_TP.awaiting=false;
+  PARTY_TP.targetId=m.id; PARTY_TP.targetName=m.name||"파티원";
+  PARTY_TP.t=0; PARTY_TP.fxT=0; PARTY_TP.pointerId=pointerId; PARTY_TP.token++;
+  stopFollow();   /* 순간이동하면 따라가기는 해제 */
+  player.tx=player.ty=null; player.target=null; player.pendingNpc=null; pendingVault=false;
+  updateTargetWin();
+  $("partyTpBar").classList.remove("hidden");
+  $("partyTpFill").style.width="0%";
+  $("partyTpText").textContent=`${PARTY_TP.targetName}님에게 순간이동 중… 10.0초 (버튼을 계속 누르세요)`;
+  log(`${PARTY_TP.targetName}님에게 순간이동을 시작했어요. 버튼을 10초간 누르고 있으면 이동해요. 손을 떼면 취소되고, 맞아도 취소되지 않아요.`,"sys","party");
+  beep(620,.14,"triangle",.05);
+}
+function cancelPartyTeleport(reason){
+  if(!PARTY_TP.active)return;
+  PARTY_TP.active=false; PARTY_TP.awaiting=false; PARTY_TP.t=0; PARTY_TP.pointerId=null; PARTY_TP.token++;
+  $("partyTpBar").classList.add("hidden");
+  if(reason)log(`순간이동이 취소됐어요. (${reason})`,"warn","party");
+  partyHtmlLast=""; renderParty();   /* 버튼 게이지·글자 초기화 */
+}
+function finishPartyTeleport(loc){
+  /* loc: {mapId,x,y,name} — 파티원 옆(+64,+36)에 도착 */
+  const name=(loc&&loc.name)||PARTY_TP.targetName;
+  PARTY_TP.active=false; PARTY_TP.awaiting=false; PARTY_TP.t=0; PARTY_TP.pointerId=null;
+  $("partyTpBar").classList.add("hidden");
+  partyMemberMenu=null; partyHtmlLast="";
+  if(!loc||!loc.mapId||!Number.isFinite(loc.x)||!Number.isFinite(loc.y)){
+    log("파티원 위치를 확인할 수 없어 순간이동하지 못했어요.","warn","party"); renderParty(); return;
+  }
+  const ax=loc.x+64, ay=loc.y+36;
+  const tm=String(loc.mapId).match(/^r3_tower_(\d+)$/);
+  let ok=false;
+  if(tm){
+    const f=Math.max(1,+tm[1]);
+    setupTowerFloor(f); preloadTowerFloorModels(f);
+    const st=mapStates[TOWER_MAP]; st.monsters.length=0; st.drops.length=0;
+    ok=switchMap(TOWER_MAP,ax,ay);
+    if(ok&&!MP.connected)spawnTowerLocalMonsters();
+  }else{
+    const idx=GAME_DATA.maps.findIndex((mm,i)=>i!==TOWER_MAP&&mm.id===loc.mapId);
+    if(idx<0){ log("파티원이 있는 맵을 찾을 수 없어 순간이동하지 못했어요.","warn","party"); renderParty(); return; }
+    if(idx===curMap){ ok=true; }
+    else ok=switchMap(idx,ax,ay);
+  }
+  if(!ok){ renderParty(); return; }
+  /* switchMap의 포탈 반동 밀어내기를 거친 뒤에도 파티원 바로 옆에 서게 최종 위치 고정 */
+  player.x=clamp(ax,90,WORLD.w-90); player.y=clamp(ay,100,WORLD.h-90);
+  player.tx=player.ty=null; player.target=null; collide(player); snapPets();
+  portalCd=Math.max(portalCd,2.5);
+  log(`${name}님 옆으로 순간이동했어요.`,"sys","party");
+  floater(player.x,player.y-92,"순간이동 완료!","#c09ae0",true);
+  burst(player.x,player.y-40,"#c09ae0",30);
+  ringEffect(player.x,player.y-6,64,"#8a5ac0",4,.5);
+  beep(1046,.25,"triangle",.055);
+  mpMove(true); saveGame(false); mpSave(); renderParty();
+}
+function completePartyTeleport(){
+  PARTY_TP.awaiting=true;
+  const token=PARTY_TP.token, targetId=PARTY_TP.targetId;
+  $("partyTpText").textContent=`${PARTY_TP.targetName}님에게 이동 중…`;
+  const fallback=()=>{
+    if(!PARTY_TP.active||!PARTY_TP.awaiting||PARTY_TP.token!==token)return;
+    const pl=MP.players.get(targetId);
+    const m=PARTY.members.find(x=>String(x.id)===String(targetId));
+    const loc=(pl&&pl.mapId)?{mapId:pl.mapId,x:pl.tx??pl.x,y:pl.ty??pl.y,name:pl.name}
+      :(m&&m.mapId)?{mapId:m.mapId,x:m.x,y:m.y,name:m.name}:null;
+    finishPartyTeleport(loc);   /* 옛 서버: 마지막으로 아는 위치 기준 */
+  };
+  if(MP.connected&&MP.socket){
+    MP.socket.once("rpg_party_teleport",d=>{
+      if(!PARTY_TP.active||!PARTY_TP.awaiting||PARTY_TP.token!==token)return;
+      if(d&&d.ok)finishPartyTeleport(d);
+      else{ const msg=(d&&d.msg)||"순간이동할 수 없어요.";
+        PARTY_TP.active=false; PARTY_TP.awaiting=false; $("partyTpBar").classList.add("hidden");
+        log(msg,"warn","party"); partyHtmlLast=""; renderParty(); }
+    });
+    MP.socket.emit("rpg_party_teleport",{targetId:String(targetId)});
+    setTimeout(fallback,1800);
+  }else fallback();
+}
+function updatePartyTeleport(dt){
+  if(!PARTY_TP.active||PARTY_TP.awaiting)return;
+  if(player.dead){ cancelPartyTeleport("쓰러짐"); return; }
+  const m=PARTY.members.find(x=>String(x.id)===String(PARTY_TP.targetId));
+  if(!m||m.offline){ cancelPartyTeleport("파티원 접속 끊김"); return; }
+  player.tx=player.ty=null; player.target=null;   /* 시전 중 제자리 고정 (피격은 취소 사유 아님) */
+  PARTY_TP.t+=dt; PARTY_TP.fxT-=dt;
+  if(PARTY_TP.fxT<=0){
+    PARTY_TP.fxT=.5;
+    burst(player.x+rand(-24,24),player.y-rand(0,70),"#c09ae0",8);
+    ringEffect(player.x,player.y-6,54,"#8a5ac0",4,.5);
+    beep(880,.08,"sine",.025);
+  }
+  const remain=Math.max(0,PARTY_TP.dur-PARTY_TP.t);
+  const pct=Math.min(100,PARTY_TP.t/PARTY_TP.dur*100);
+  $("partyTpFill").style.width=pct+"%";
+  $("partyTpText").textContent=`${PARTY_TP.targetName}님에게 순간이동 중… ${remain.toFixed(1)}초 (버튼을 계속 누르세요)`;
+  const btn=partyTpButton();
+  if(btn){ const f=btn.querySelector(".tpFill"), l=btn.querySelector(".tpLabel");
+    if(f)f.style.width=pct+"%";
+    if(l)l.textContent=`순간이동 ${remain.toFixed(1)}초`; }
+  if(PARTY_TP.t>=PARTY_TP.dur)completePartyTeleport();
+}
+/* 손 떼면 취소 (버튼이 다시 그려져도 창 전체에서 받음) */
+addEventListener("pointerup",e=>{
+  if(PARTY_TP.active&&!PARTY_TP.awaiting&&
+     (PARTY_TP.pointerId==null||e.pointerId===PARTY_TP.pointerId))
+    cancelPartyTeleport("손을 뗌");
+});
+addEventListener("pointercancel",e=>{
+  if(PARTY_TP.active&&!PARTY_TP.awaiting&&
+     (PARTY_TP.pointerId==null||e.pointerId===PARTY_TP.pointerId))
+    cancelPartyTeleport("손을 뗌");
+});
+addEventListener("blur",()=>{ if(PARTY_TP.active&&!PARTY_TP.awaiting)cancelPartyTeleport("창 포커스 해제"); });
 
 /* ================= 입력 ================= */
 addEventListener("keydown",e=>{
@@ -11571,16 +12222,55 @@ canvas.addEventListener("pointerdown",e=>{
       }
     }
   }
+  const prevPortalSelection=portalSelection;
   stopFollow();   // 직접 이동/공격 입력하면 따라가기 해제
   pendingVault=false; pendingPortal=false;
   pendingTowerEntrance=false; pendingTowerPortal=false; pendingTowerBoard=false; pendingAffixBoard=false; pendingEquipBoard=false;
+  portalSelection=null;   // 포탈이 아닌 곳을 누르면 선택 해제 (포탈 핸들러가 다시 세움)
+  {
+    const edgePortal=(WORLD.portals||[]).find(p=>Math.hypot(wx-p.x,wy-(p.y-40))<(_gw?72:62));
+    if(edgePortal){
+      player.target=null; player.pendingNpc=null; updateTargetWin();
+      if(edgePortal.to===null){
+        log("봉인된 문 너머는 아직 열리지 않았어요.","warn");
+        beep(180,.08,"square",.035); return;
+      }
+      if(portalInputLocked()){ portalLockedGuide(); return; }
+      const label=`${GAME_DATA.maps[edgePortal.to].name} 포탈`;
+      const same=prevPortalSelection&&prevPortalSelection.kind==="edge"&&
+        prevPortalSelection.map===curMap&&prevPortalSelection.x===edgePortal.x&&
+        prevPortalSelection.y===edgePortal.y;
+      if(same){
+        portalSelection={...prevPortalSelection,confirmed:true};
+        if(dist(player,edgePortal)<=190){
+          player.tx=player.ty=null;
+          travelEdgePortal(edgePortal);
+        }else{
+          player.tx=edgePortal.x; player.ty=edgePortal.y;
+          clickMark={x:edgePortal.x,y:edgePortal.y,t:0};
+          log(`${label} 이동 확정 · 포탈까지 걸어가면 이동해요.`,"sys");
+        }
+      }else{
+        portalSelection={kind:"edge",map:curMap,x:edgePortal.x,y:edgePortal.y,
+          to:edgePortal.to,confirmed:false};
+        const ap=portalApproachPoint(edgePortal,112);
+        if(dist(player,edgePortal)>150){ player.tx=ap.x; player.ty=ap.y; }
+        else player.tx=player.ty=null;
+        clickMark={x:ap.x,y:ap.y,t:0};
+        log(`${label} 선택됨 · 한 번 더 누르면 이동해요.`,"sys");
+        floater(edgePortal.x,edgePortal.y-120,"한 번 더 누르면 이동","#ffd94a",true);
+      }
+      beep(620,.07,"sine",.04); return;
+    }
+  }
   if(curMap===0&&Math.hypot(wx-VAULT_OBJ.x,wy-(VAULT_OBJ.y-56))<98){
     player.target=null; player.pendingNpc=null; updateTargetWin();
     if(dist(player,VAULT_OBJ)<205){ player.tx=player.ty=null; openVault(VAULT_OBJ); }
     else{ player.tx=VAULT_OBJ.x; player.ty=VAULT_OBJ.y+128; pendingVault=true; }
     beep(520,.06,"sine",.03); return;
   }
-  if(curMap===0&&Math.hypot(wx-MAP_PORTAL.x,wy-(MAP_PORTAL.y-40))<78){
+  if(curMap===0&&Math.hypot(wx-MAP_PORTAL.x,wy-(MAP_PORTAL.y-40))<62){
+    if(portalInputLocked()){ portalLockedGuide(); return; }
     player.target=null; player.pendingNpc=null; updateTargetWin();
     if(dist(player,MAP_PORTAL)<165){ player.tx=player.ty=null; openPortalWin(); }
     else{ player.tx=MAP_PORTAL.x; player.ty=MAP_PORTAL.y+78; pendingPortal=true; }
@@ -11592,13 +12282,33 @@ canvas.addEventListener("pointerdown",e=>{
     else{ player.tx=TOWER_BOARD.x; player.ty=TOWER_BOARD.y+190; pendingTowerBoard=true; }
     beep(520,.06,"sine",.03); return;
   }
-  if(curMap===CASTLE_MAP&&Math.hypot(wx-TOWER_ENTRANCE.x,wy-(TOWER_ENTRANCE.y-60))<(_gw?150:110)){
+  if(curMap===CASTLE_MAP&&Math.hypot(wx-TOWER_ENTRANCE.x,wy-(TOWER_ENTRANCE.y-60))<(_gw?110:88)){
+    if(portalInputLocked()){ portalLockedGuide(); return; }
     player.target=null; player.pendingNpc=null; updateTargetWin();
-    if(dist(player,TOWER_ENTRANCE)<190){ player.tx=player.ty=null; enterTowerFloor(1); }
-    else{ player.tx=TOWER_ENTRANCE.x; player.ty=TOWER_ENTRANCE.y+70; pendingTowerEntrance=true; }
-    beep(520,.06,"sine",.03); return;
+    const same=prevPortalSelection&&prevPortalSelection.kind==="towerEntrance"&&
+      prevPortalSelection.map===curMap;
+    if(same){
+      portalSelection={...prevPortalSelection,confirmed:true};
+      if(dist(player,TOWER_ENTRANCE)<190){ player.tx=player.ty=null; enterTowerFloor(1); }
+      else{
+        player.tx=TOWER_ENTRANCE.x; player.ty=TOWER_ENTRANCE.y+70;
+        pendingTowerEntrance=true;
+        log("무한 심연탑 입구 이동 확정 · 입구까지 걸어가면 들어가요.","sys");
+      }
+    }else{
+      portalSelection={kind:"towerEntrance",map:curMap,x:TOWER_ENTRANCE.x,y:TOWER_ENTRANCE.y,confirmed:false};
+      if(dist(player,TOWER_ENTRANCE)<190)player.tx=player.ty=null;
+      else{
+        player.tx=TOWER_ENTRANCE.x; player.ty=TOWER_ENTRANCE.y+70;
+        pendingTowerEntrance=true;
+      }
+      log("무한 심연탑 입구 선택됨 · 한 번 더 누르면 들어가요.","sys");
+      floater(TOWER_ENTRANCE.x,TOWER_ENTRANCE.y-150,"한 번 더 누르면 입장","#ffd94a",true);
+    }
+    beep(620,.07,"sine",.04); return;
   }
-  if(curMap===TOWER_MAP&&Math.hypot(wx-TOWER_PORTAL.x,wy-(TOWER_PORTAL.y-40))<(_gw?110:80)){
+  if(curMap===TOWER_MAP&&Math.hypot(wx-TOWER_PORTAL.x,wy-(TOWER_PORTAL.y-40))<(_gw?84:68)){
+    if(portalInputLocked()){ portalLockedGuide(); return; }
     player.target=null; player.pendingNpc=null; updateTargetWin();
     if(dist(player,TOWER_PORTAL)<175){ player.tx=player.ty=null; openTowerPortalWin(); }
     else{ player.tx=TOWER_PORTAL.x; player.ty=TOWER_PORTAL.y-70; pendingTowerPortal=true; }
@@ -14233,6 +14943,7 @@ function update(dt){
   updateSkillSystems(dt);
   if(portalCd>0)portalCd-=dt;
   if(lockedMsgCd>0)lockedMsgCd-=dt;
+  if(portalGuideCd>0)portalGuideCd-=dt;
   regenT+=dt;
   if(regenT>1&&!player.dead){regenT=0;
     if(player.hp<player.hpMax)player.hp=Math.min(player.hpMax,player.hp+2);
@@ -14254,7 +14965,7 @@ function update(dt){
   if(clickMark){clickMark.t+=dt;if(clickMark.t>.55)clickMark=null;}
 
   updateFollow();
-  updateRecall(dt);
+  updateRecall(dt); updatePartyTeleport(dt);
   updateAutoPotion();
   updateAutoSkills(); updateSkillCdLabels();   // [Claude 12-14] 쿨타임 표시 갱신
   /* 플레이어 이동 */
@@ -14262,7 +14973,7 @@ function update(dt){
   if(keys.arrowup)my-=1; if(keys.arrowdown)my+=1;   // 이동은 클릭·방향키만 (WASD는 단축바 키)
   if(keys.arrowleft)mx-=1; if(keys.arrowright)mx+=1;
   if((mx||my)&&typeof glRotateInput==="function"){ const _mv=glRotateInput(mx,my); mx=_mv[0]; my=_mv[1]; }
-  if(RECALL.active){ mx=0; my=0; }   /* B 귀환 최우선: 이동 입력 무시 */
+  if(RECALL.active||PARTY_TP.active){ mx=0; my=0; }   /* B 귀환·순간이동 시전 중 이동 입력 무시 */
   player.moving=false;
   if(player.atkTimer>0)player.atkTimer-=dt;
   const _typing=document.activeElement&&
@@ -14316,7 +15027,15 @@ function update(dt){
       if(player.pendingNpc){ startDlg(player.pendingNpc); player.pendingNpc=null; }
       else if(pendingVault){ pendingVault=false; openVault(VAULT_OBJ); }
       else if(pendingPortal){ pendingPortal=false; openPortalWin(); }
-      else if(pendingTowerEntrance){ pendingTowerEntrance=false; enterTowerFloor(1); }
+      else if(pendingTowerEntrance){
+        pendingTowerEntrance=false;
+        if(portalSelection&&portalSelection.kind==="towerEntrance"&&portalSelection.confirmed)
+          enterTowerFloor(1);
+        else{
+          log("무한 심연탑 입구 선택됨 · 입구를 한 번 더 누르면 들어가요.","sys");
+          floater(TOWER_ENTRANCE.x,TOWER_ENTRANCE.y-150,"한 번 더 누르면 입장","#ffd94a",true);
+        }
+      }
       else if(pendingTowerPortal){ pendingTowerPortal=false; openTowerPortalWin(); }
       else if(pendingTowerBoard){ pendingTowerBoard=false; refreshTowerBoard(); }
       else if(pendingAffixBoard){ pendingAffixBoard=false; openAffixBoard(); }
@@ -14354,19 +15073,21 @@ function update(dt){
   separatePlayer(dt);          // NPC/다른 플레이어와 겹치지 않게 (슬라이딩)
   collide(player);
 
-  /* 맵 이동 포탈은 클릭해 다가가면 목적지 목록 창이 열림 (밟아서 이동하지 않음) */
-  /* 포탈 */
+  /* 포탈은 밟기만 해서는 이동하지 않는다. 같은 포탈을 두 번 눌러 확정한 경우와
+     따라가기 자동 경로만 이동한다. 일반 터치/클릭 이동 자체는 그대로다. */
   if(!player.dead) for(const p of WORLD.portals){
     if(Math.hypot(player.x-p.x,player.y-p.y)<52){
       if(p.to===null){
         if(lockedMsgCd<=0){ lockedMsgCd=4;
           log("봉인된 문 너머는 아직 열리지 않았어요.","warn"); }
-      }else if(portalCd<=0){
-        const needLv=p.to*10;
-        if(needLv>0&&player.lv<needLv-2)
-          log(`${GAME_DATA.maps[p.to].name}은(는) ${GAME_DATA.maps[p.to].band} 사냥터예요. 지금 레벨로는 위험할 수 있어요!`,"warn");
-        switchMap(p.to,p.spawnX,p.spawnY);
-        break;
+      }else if(typeof FOLLOW!=="undefined"&&FOLLOW.id){
+        if(portalCd<=0){ travelEdgePortal(p); break; }
+      }else if(portalSelection&&portalSelection.kind==="edge"&&portalSelection.confirmed&&
+               portalSelection.map===curMap&&portalSelection.x===p.x&&portalSelection.y===p.y){
+        if(travelEdgePortal(p))break;
+      }else if(portalGuideCd<=0){
+        portalGuideCd=4;
+        log(`${GAME_DATA.maps[p.to].name} 포탈은 두 번 눌러야 이동해요. 한 번 누르면 선택·안내만 나와요.`,"sys");
       }
     }
   }
@@ -15128,6 +15849,7 @@ function exitTower(){
   scheduleSave();
 }
 function openTowerPortalWin(){
+  portalDestSelection=null;
   const f=Math.max(1,meta.towerFloor||1);
   normalizeTowerMeta(meta);
   const reach=Math.max(f,meta.towerReach||0);       // 층 선택 가능 범위 (도달 기준)
@@ -15136,7 +15858,7 @@ function openTowerPortalWin(){
   const mulText=fl=>{ const m=towerMul(fl);
     return "×"+(m>=100?Math.round(m).toLocaleString():m.toFixed(2)); };
   $("portalTitle").textContent=`🌀 심연탑 ${f}층 텔레포트`;
-  $("portalFoot").textContent=`현재 ${f}층 · 최고 기록 ${record}층 (10층 단위 보스 처치 시 기록) · 도달 ${reach}층 · 도달 다음 층은 도전, 그 위는 미도전(선택 불가) 미리보기예요. 층마다 몬스터 HP/공격/경험치/골드가 20%씩 복리로 강해져요.`;
+  $("portalFoot").textContent=`현재 ${f}층 · 최고 기록 ${record}층 (10층 단위 보스 처치 시 기록) · 도달 ${reach}층 · 목적지를 두 번 눌러야 이동해요. 한 번 누르면 선택·안내만 나와요.`;
   const rows=[`<button type="button" class="portalDest towerExit" data-tower-go="out">
       <b>탑 밖으로 (마왕성)</b><span class="band">기록 ${record}층</span></button>`];
   for(let fl=topFloor;fl>=1;fl--){         // 위층부터 내림차순, 가장 아래는 1층 고정
@@ -15155,7 +15877,11 @@ function openTowerPortalWin(){
   list.classList.add("tower");
   list.innerHTML=rows.join("");
   list.querySelectorAll("[data-tower-go]").forEach(b=>{
-    b.onclick=()=>{ closePortalWin(); exitTower(); };
+    b.onclick=()=>{
+      if(selectPortalDestination("tower","out","탑 밖으로 (마왕성)",b)){
+        closePortalWin(); exitTower();
+      }
+    };
   });
   list.querySelectorAll("[data-tower-floor]").forEach(b=>{
     b.onclick=()=>{
@@ -15165,7 +15891,9 @@ function openTowerPortalWin(){
         log(`심연탑 ${fl}층은 미도전 층이라 선택할 수 없어요. 먼저 도전 층(${reach+1}층)에 도달하세요.`,"warn");
         beep(160,.1,"square",.04); return;
       }
-      closePortalWin(); enterTowerFloor(fl);
+      if(selectPortalDestination("tower",fl,`심연탑 ${fl}층`,b)){
+        closePortalWin(); enterTowerFloor(fl);
+      }
     };
   });
   $("portalWin").classList.remove("hidden");
@@ -16236,7 +16964,8 @@ function renderParty(){
     const isMe=m.id!=null&&MP.id!=null&&m.id===MP.id;
     const jobName=JOBS[m.job]?JOBS[m.job].name:(m.job||"");
     const menu=(!isMe&&partyMemberMenu===m.id)
-      ?`<div class="pmMenu">${m.offline?"":`<button type="button" data-pact="follow" data-pid="${escHtml(String(m.id))}">따라가기</button>`}`+
+      ?`<div class="pmMenu">${m.offline?"":`<button type="button" data-pact="follow" data-pid="${escHtml(String(m.id))}">따라가기</button>`+
+        `<button type="button" class="partyTp" data-pact="teleport" data-pid="${escHtml(String(m.id))}" title="10초간 꾹 누르면 이 파티원 옆으로 순간이동 (손 떼면 취소)"><span class="tpFill"></span><span class="tpLabel">순간이동 (10초 꾹)</span></button>`}`+
         (amLeader&&!m.offline?`<button type="button" data-pact="transfer" data-pid="${escHtml(String(m.id))}">파티장 넘겨주기</button>`:"")+
         (amLeader?`<button type="button" class="kick" data-pact="kick" data-pid="${escHtml(String(m.id))}">파티원 추방</button>`:"")+`</div>`:"";
     if(m.offline)return `<div class="partyMember pmOff" data-pact="member" data-pid="${escHtml(String(m.id))}"><div class="pmName">${escHtml(m.name||"모험가")} <small>${escHtml(jobName)} Lv.${Math.floor(m.level)||1}</small></div><div class="pmOffTag">접속 끊김 · 다시 들어오면 자동 복귀</div></div>`+menu;
@@ -16257,6 +16986,7 @@ function renderParty(){
   if(html!==partyHtmlLast){ el.innerHTML=html; partyHtmlLast=html; }   // 바뀔 때만 다시 그림 (버튼 클릭 유지)
   if(!el._pactBound){ el._pactBound=true;
     /* [Claude 12-15k] 파티창 클릭: 톱니=파티 탈퇴, 파티원=따라가기/(파티장)추방하기 — 위임 처리 */
+    el.addEventListener("contextmenu",e=>e.preventDefault());   /* 순간이동 꾹 누르기 중 폰 길게누르기 메뉴 방지 */
     el.addEventListener("pointerdown",e=>{
       if(e.target.closest&&e.target.closest(".pmSkill")){ e.stopPropagation(); return; }   /* 버프 아이콘은 설명만 (메뉴 토글 방지) */
       const t=e.target.closest&&e.target.closest("[data-pact]"); if(!t)return;
@@ -16266,6 +16996,7 @@ function renderParty(){
       else if(act==="leave"){ partyGearOpen=false; leaveMyParty(); return; }
       else if(act==="member"){ partyMemberMenu=partyMemberMenu===pid?null:pid; partyGearOpen=false; }
       else if(act==="follow"){ partyMemberMenu=null; followPartyMember(pid); }
+      else if(act==="teleport"){ startPartyTeleport(pid,e.pointerId); }   /* 메뉴 유지: 버튼 꾹 누르는 동안 게이지 표시 */
       else if(act==="kick"){ partyMemberMenu=null; kickPartyMember(pid); }
       else if(act==="transfer"){ partyMemberMenu=null; transferPartyLeader(pid); }
       renderParty(); beep(600,.04,"sine",.03);
@@ -16821,6 +17552,9 @@ function mpConnect(){
         stopFollow(`${FOLLOW.name}님이 접속을 종료해 따라가기를 해제했어요.`);
       });
       sock.on("rpg_chat",d=>{
+        /* 본인 채팅은 보낼 때 이미 로컬에 표시했으므로 서버 에코는 중복 표시하지 않음 */
+        if((d.id!=null&&MP.id!=null&&String(d.id)===String(MP.id))
+           ||d.name===player.name||(AUTH.nickname&&d.name===AUTH.nickname))return;
         if(isBlocked(d.name))return;
         const pl=MP.players.get(d.id);
         if(pl){pl.bubble=d.text;pl.bubbleT=3.2;}
@@ -17083,6 +17817,7 @@ function mpConnect(){
         if(d&&Array.isArray(d.missing)&&d.missing.length&&TRADE.id){
           const miss=new Set(d.missing.map(String));
           TRADE.myItems=TRADE.myItems.filter(u=>!miss.has(String(u)));
+          TRADE.myPets=TRADE.myPets.filter(u=>!miss.has("pet:"+String(u)));
           renderTrade(); renderInv();
           if(typeof setTradeMsg==="function")setTradeMsg(d.msg||"");
         }
@@ -17105,6 +17840,10 @@ function mpConnect(){
           for(let i=inventory.length-1;i>=0;i--) if(inventory[i]&&uids.has(String(inventory[i].uid))){ inventory.splice(i,1); n++; }
           Object.keys(equipped).forEach(k=>{ if(equipped[k]&&uids.has(String(equipped[k].uid))){ equipped[k]=null; n++; } });
           vault.tabs.forEach(t=>{ for(let i=t.length-1;i>=0;i--) if(t[i]&&uids.has(String(t[i].uid))){ t.splice(i,1); n++; } });
+          for(let i=pets.length-1;i>=0;i--) if(uids.has("pet:"+String(pets[i].uid))){
+            if(selectedPetUid===pets[i].uid)selectedPetUid=null;
+            pets.splice(i,1); n++; }
+          if(typeof snapPets==="function")snapPets();
           recalcStats();
         }
         if(d.gold!=null&&gold>d.gold){ gold=d.gold; n++; }
@@ -17114,7 +17853,7 @@ function mpConnect(){
       sock.on("rpg_save_error",d=>{ log(d&&d.msg?d.msg:"서버 저장에 실패했어요.","warn"); });
       sock.on("rpg_trade_open",d=>{
         TRADE.id=d.tradeId; TRADE.partner=d.partner||null;
-        TRADE.myGold=0; TRADE.myItems=[]; TRADE.theirGold=0; TRADE.theirItems=[];
+        TRADE.myGold=0; TRADE.myItems=[]; TRADE.myPets=[]; TRADE.theirGold=0; TRADE.theirItems=[];
         TRADE.confirmed=new Set(); TRADE.waitingId=null; TRADE.pendingReq=null;
         $("tradeReqWin").classList.add("hidden");
         closePlayerWin();
@@ -17494,7 +18233,7 @@ let viewPlayerId=null;
 function openPlayerWin(id){
   viewPlayerId=id;
   $("playerWin").classList.remove("hidden");
-  renderPlayerWin();
+  renderPlayerWin(); fitPlayerWin();
 }
 function closePlayerWin(){
   viewPlayerId=null;
@@ -17517,12 +18256,27 @@ function renderPlayerWin(){
   const cv=$("pvCanvas");
   if(cv&&cv.getContext){
     const c=cv.getContext("2d"), a=pl.appearance||{};
-    c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,104,132);
-    drawHuman(c,52,124,{dir:1,front:true,scale:1.22,moving:false,walkT:0,
+    const eq0=normalizeLegacyEquipment(pl.equipment||{}), gear0={};
+    EQUIP_SLOTS.forEach(sl=>{ const it=eq0[sl.key];
+      if(it&&it.id&&GAME_DATA.items[it.id])
+        gear0[sl.key]={id:it.id,grade:safeGrade(it.grade),name:it.name}; });
+    c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,132,168);
+    drawHuman(c,66,160,{dir:1,front:true,scale:1.55,moving:false,walkT:0,
       skin:a.skin,hair:a.hair||"#2e2a26",hairStyle:a.hairStyle||0,gender:pl.gender,
-      dress:a.outfit||"#4a5a6e",pants:shade(a.outfit||"#4a5a6e",.62),gear:{},
+      dress:a.outfit||"#4a5a6e",pants:shade(a.outfit||"#4a5a6e",.62),gear:gear0,
       jobId:JOBS[pl.job]?pl.job:null});
   }
+  /* 장착 중인 장비 패널 (인벤토리 장비 배치 그대로) */
+  renderEquipPanel(pl,$("pvEquipPanel"),$("pvDoll"));
+}
+function fitPlayerWin(){
+  const el=$("playerWin");
+  if(!el||el.classList.contains("hidden"))return;
+  el.style.transform="";
+  const h=el.offsetHeight,w=el.offsetWidth;
+  if(!h||!w)return;
+  const scale=Math.min(1,(innerHeight-14)/h,(innerWidth-14)/w);
+  el.style.transform=scale<1?`scale(${scale})`:"";
 }
 /* ================= 대결 =================
    이름표 메뉴의 "대결요청"을 상대가 수락해야만 대결이 시작된다.
@@ -17703,12 +18457,19 @@ function fitEquipView(){
   const scale=Math.min(1,(innerHeight-14)/h,(innerWidth-14)/w);
   el.style.transform=scale<1?`scale(${scale})`:"";
 }
-addEventListener("resize",fitEquipView);
+addEventListener("resize",()=>{ fitEquipView(); fitPlayerWin(); });
 function renderEquipView(){
   const pl=MP.players.get(equipViewId);
   if(!pl){ closeEquipView(); return; }
   $("evTitle").textContent=`${pl.name||"모험가"} 장착아이템`;
-  const eq=normalizeLegacyEquipment(pl.equipment||{}), panel=$("equipViewPanel");
+  renderEquipPanel(pl,$("equipViewPanel"),$("evDoll"));
+}
+function renderEquipPanel(pl,panel,cv){
+  if(!pl||!panel)return;
+  const sig=JSON.stringify([pl.equipment||{},pl.appearance||{},pl.job,pl.gender]);
+  if(panel._equipSig===sig)return;
+  panel._equipSig=sig;
+  const eq=normalizeLegacyEquipment(pl.equipment||{});
   panel.querySelectorAll(".eqSlot").forEach(e=>e.remove());
   EQUIP_SLOTS.forEach(sl=>{
     const it=eq[sl.key];
@@ -17730,7 +18491,6 @@ function renderEquipView(){
     }
     panel.appendChild(b);
   });
-  const cv=$("evDoll");
   if(cv&&cv.getContext){
     const c=cv.getContext("2d"), a=pl.appearance||{};
     c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,196,252);
@@ -18213,7 +18973,7 @@ function cancelTrade(){
 }
 function closeTradeLocal(msg){
   const had=!!(TRADE.id||TRADE.waitingId||TRADE.pendingReq);
-  TRADE.id=null; TRADE.partner=null; TRADE.myGold=0; TRADE.myItems=[];
+  TRADE.id=null; TRADE.partner=null; TRADE.myGold=0; TRADE.myItems=[]; TRADE.myPets=[];
   TRADE.theirGold=0; TRADE.theirItems=[]; TRADE.confirmed=new Set();
   TRADE.waitingId=null; TRADE.pendingReq=null;
   $("tradeWin").classList.add("hidden");
@@ -18221,9 +18981,15 @@ function closeTradeLocal(msg){
   if(had){ renderInv(); renderPlayerWin(); }
   if(msg&&had)log(msg,"sys");
 }
+function tradePetItem(pet){
+  if(!pet||!PET_MODELS[pet.kind])return null;
+  return {uid:"pet:"+pet.uid,id:"petItem_"+pet.kind,petUid:pet.uid,petKind:pet.kind,
+    name:PET_MODELS[pet.kind].name+" 펫",count:1,x:-1,y:-1};
+}
 function sendTradeOffer(){
   if(!TRADE.id||!MP.socket)return;
-  const items=TRADE.myItems.map(uid=>inventory.find(i=>i.uid===uid)).filter(Boolean);
+  const items=[...TRADE.myItems.map(uid=>inventory.find(i=>i.uid===uid)).filter(Boolean),
+    ...TRADE.myPets.map(uid=>tradePetItem(pets.find(p=>p.uid===uid))).filter(Boolean)];
   mpSave();   // [Claude 12-14] 서버가 제안 아이템/골드를 서버 저장본으로 검증 → 직전 상태 먼저 저장
   MP.socket.emit("rpg_trade_offer",{tradeId:TRADE.id,gold:TRADE.myGold,items});
   TRADE.confirmed=new Set();   // 제안 변경 시 확인 초기화 (서버도 초기화해 알려줌)
@@ -18234,9 +19000,21 @@ function toggleTradeItem(uid){
   const idx=TRADE.myItems.indexOf(uid);
   if(idx>=0)TRADE.myItems.splice(idx,1);
   else{
-    if(TRADE.myItems.length>=8){ setTradeMsg("아이템은 최대 8개까지 올릴 수 있어요."); return; }
+    if(tradeOfferCount()>=8){ setTradeMsg("아이템·펫은 최대 8개까지 올릴 수 있어요."); return; }
     if(!inventory.some(i=>i.uid===uid))return;
     TRADE.myItems.push(uid);
+  }
+  setTradeMsg("");
+  sendTradeOffer(); renderInv();
+}
+function toggleTradePet(petUid){
+  if(!TRADE.id)return;
+  const idx=TRADE.myPets.indexOf(petUid);
+  if(idx>=0)TRADE.myPets.splice(idx,1);
+  else{
+    if(tradeOfferCount()>=8){ setTradeMsg("아이템·펫은 최대 8개까지 올릴 수 있어요."); return; }
+    if(!pets.some(p=>p.uid===petUid))return;
+    TRADE.myPets.push(petUid);
   }
   setTradeMsg("");
   sendTradeOffer(); renderInv();
@@ -18262,11 +19040,17 @@ function canFitReceived(){
     for(let y=inst.y;y<inst.y+s.h;y++)for(let x=inst.x;x<inst.x+s.w;x++)
       if(grid[y]&&x<INV_W)grid[y][x]=true;
   });
+  const sentPets=new Set(TRADE.myPets);
+  pets.forEach(pet=>{
+    if(sentPets.has(pet.uid)||pet.invX==null||pet.invY==null)return;
+    for(let y=pet.invY;y<pet.invY+2;y++)for(let x=pet.invX;x<pet.invX+2;x++)
+      if(grid[y]&&x<INV_W)grid[y][x]=true;
+  });
   for(const it of TRADE.theirItems){
     if(it)migrateLegacyArmorItem(it);
     if(!it||!GAME_DATA.items[it.id])continue;
     const d=GAME_DATA.items[it.id];
-    if(d.type!=="equip"&&d.type!=="gem"&&inventory.some(i=>sameStack(i,it)&&!sent.has(i.uid)))
+    if(!d.petKind&&d.type!=="equip"&&d.type!=="gem"&&inventory.some(i=>sameStack(i,it)&&!sent.has(i.uid)))
       continue;   // 기존 스택에 합쳐짐 (카드는 같은 몬스터끼리만)
     const w=d.w||1,h=d.h||1; let placed=false;
     for(let y=0;y<=INV_H-h&&!placed;y++)for(let x=0;x<=INV_W-w&&!placed;x++){
@@ -18284,6 +19068,7 @@ function tradeItemName(it){
   if(it.id==="monsterCard"&&it.monsterKind&&GAME_DATA.monsters[it.monsterKind])
     return GAME_DATA.monsters[it.monsterKind].name+" 카드";
   const d=GAME_DATA.items[it.id];
+  if(d&&d.petKind&&PET_MODELS[d.petKind])return PET_MODELS[d.petKind].name+" 펫";
   const nm=validItemName(it.name);
   if(nm)return (it.plus>0?"+"+it.plus+" ":"")+nm;
   return d?d.name:"아이템";
@@ -18292,6 +19077,9 @@ function tradeItemInfoHtml(it){
   if(it){ migrateLegacyArmorItem(it); remapItemName(it); }
   if(!it||!GAME_DATA.items[it.id])return "알 수 없는 아이템이에요.";
   const d=GAME_DATA.items[it.id];
+  if(d.petKind&&PET_MODELS[d.petKind])
+    return `<b>${escHtml(tradeItemName(it))}</b> <span class="imeta">펫 · 2×2 (4칸)</span><br>`+
+      `<span class="idesc">착용하면 따라다니며 골드를 주워요. 거래가 끝나면 받는 사람 가방으로 옮겨져요.</span>`;
   if(d.type!=="equip"&&d.type!=="gem")
     return `<b>${escHtml(tradeItemName(it))}</b> ×${it.count||1}<br><span class="idesc">${d.desc}</span>`;
   const g=GRADES[it.grade]||GRADES.normal;
@@ -18310,7 +19098,7 @@ function tradeSlotHtml(it,side,idx){
   if(it){ migrateLegacyArmorItem(it); remapItemName(it); }
   if(!it)return `<div class="tradeSlot"></div>`;
   const d=GAME_DATA.items[it.id];
-  const icon=d?iconSvg(d):"";
+  const icon=d&&d.petKind?petPreviewHtml(d.petKind):d?iconSvg(d):"";
   return `<button class="tradeSlot filled${d&&(d.type==="equip"||d.type==="gem")?" g-"+safeGrade(it.grade):""}" `+
     `data-trade-${side}="${idx}" title="${escHtml(tradeItemName(it))}">`+
     `<div class="itemBox">${icon}${it.count>1?`<span class="cnt">${Math.floor(it.count)||1}</span>`:""}</div>`+
@@ -18320,7 +19108,8 @@ function renderTrade(){
   if(!TRADE.id)return;
   $("tradeTitle").textContent=`거래 — ${TRADE.partner?TRADE.partner.name:"상대"}님`;
   $("partnerName").textContent=TRADE.partner?TRADE.partner.name:"상대";
-  const myItems=TRADE.myItems.map(uid=>inventory.find(i=>i.uid===uid)).filter(Boolean);
+  const myItems=[...TRADE.myItems.map(uid=>inventory.find(i=>i.uid===uid)).filter(Boolean),
+    ...TRADE.myPets.map(uid=>tradePetItem(pets.find(p=>p.uid===uid))).filter(Boolean)];
   $("myTradeSlots").innerHTML=Array.from({length:8},(_,i)=>tradeSlotHtml(myItems[i],"my",i)).join("");
   $("theirTradeSlots").innerHTML=Array.from({length:8},(_,i)=>tradeSlotHtml(TRADE.theirItems[i],"their",i)).join("");
   $("theirGold").textContent=(TRADE.theirGold||0).toLocaleString();
@@ -18339,25 +19128,48 @@ function renderTrade(){
   if(!fit)setTradeMsg("받을 아이템이 가방에 들어가지 않아요. 가방을 비우거나 상대 제안을 줄여달라고 하세요.");
   else if(!goldOk)setTradeMsg("소지 골드보다 많이 제안했어요. 골드를 줄여주세요.");
   else setTradeMsg("");
-  /* 가방 목록: 올린 아이템은 빼고 표시 */
-  const offered=new Set(TRADE.myItems);
-  $("tradeBagList").innerHTML=inventory.filter(i=>!offered.has(i.uid)).map(inst=>{
+  /* 가방 목록: 올린 아이템·펫은 빼고 표시 */
+  const offered=new Set(TRADE.myItems), offeredPets=new Set(TRADE.myPets);
+  const bagHtml=inventory.filter(i=>!offered.has(i.uid)).map(inst=>{
     const d=itemDef(inst);
     const name=isEquippable(inst)?`${escHtml(instDisplayName(inst))} (${GRADES[safeGrade(inst.grade)].label})`
                            :`${escHtml(instDisplayName(inst))} ×${inst.count||1}`;
     return `<button class="tradeBagItem" data-trade-bag="${inst.uid}" `+
-      `${TRADE.myItems.length>=8?"disabled":""} title="눌러서 제안에 올리기">`+
+      `${tradeOfferCount()>=8?"disabled":""} title="눌러서 제안에 올리기">`+
       `<span class="sIco${isEquippable(inst)?" g-"+safeGrade(inst.grade):""}">${iconSvg(d)}</span>${name}</button>`;
-  }).join("")||`<span style="font-size:11.5px;color:#7a6c4a">올릴 수 있는 아이템이 없어요.</span>`;
+  }).join("");
+  const petHtml=pets.filter(p=>!offeredPets.has(p.uid)).map(pet=>
+    `<button class="tradeBagItem" data-trade-pet="${pet.uid}" `+
+    `${tradeOfferCount()>=8?"disabled":""} title="눌러서 펫을 제안에 올리기">`+
+    `<span class="sIco">${petPreviewHtml(pet.kind)}</span>${escHtml(PET_MODELS[pet.kind].name)} 펫${pet.on?" (착용 중)":""}</button>`
+  ).join("");
+  $("tradeBagList").innerHTML=(bagHtml+petHtml)||`<span class="tradeEmpty">올릴 수 있는 아이템·펫이 없어요.</span>`;
   document.querySelectorAll("[data-trade-my]").forEach(b=>b.onclick=()=>{
-    const inst=myItems[+b.dataset.tradeMy]; if(inst)toggleTradeItem(inst.uid); });
+    const inst=myItems[+b.dataset.tradeMy]; if(!inst)return;
+    if(inst.petUid!=null)toggleTradePet(inst.petUid); else toggleTradeItem(inst.uid); });
   document.querySelectorAll("[data-trade-their]").forEach(b=>b.onclick=()=>{
     const it=TRADE.theirItems[+b.dataset.tradeTheir];
     if(it)setTradeInfo(tradeItemInfoHtml(it)); });
   document.querySelectorAll("[data-trade-bag]").forEach(b=>b.onclick=()=>
     toggleTradeItem(+b.dataset.tradeBag));
+  document.querySelectorAll("[data-trade-pet]").forEach(b=>b.onclick=()=>
+    toggleTradePet(+b.dataset.tradePet));
+  if(typeof updatePetPreviewImages==="function")updatePetPreviewImages();
 }
 function removeSentItem(sent){
+  const sentDef=sent&&GAME_DATA.items[sent.id];
+  if(sentDef&&sentDef.petKind){
+    const petUid=sent.petUid!=null?sent.petUid
+      :(typeof sent.uid==="string"&&sent.uid.startsWith("pet:")?+sent.uid.slice(4):null);
+    let idx=petUid!=null?pets.findIndex(p=>p.uid===petUid&&p.kind===sentDef.petKind):-1;
+    if(idx<0)idx=pets.findIndex(p=>p.kind===sentDef.petKind);
+    if(idx>=0){
+      if(selectedPetUid===pets[idx].uid)selectedPetUid=null;
+      pets.splice(idx,1);
+      if(typeof snapPets==="function")snapPets();
+    }
+    return idx>=0;
+  }
   let idx=sent&&sent.uid!=null?inventory.findIndex(i=>i.uid===sent.uid):-1;
   if(idx<0&&sent){   // uid가 없거나 다르면 이름+옵션 일치로 찾기
     const key=JSON.stringify([sent.id,sent.name||"",sent.grade||"",sent.plus||0,
@@ -18372,10 +19184,18 @@ function applyTradeDone(d){
   const partnerName=TRADE.partner?TRADE.partner.name:"상대";
   gold=Math.max(0,gold-(d.sentGold||0)+(d.receivedGold||0));
   (d.sentItems||[]).forEach(removeSentItem);
-  (d.receivedItems||[]).forEach(it=>{
+  const received=[...(d.receivedItems||[])].sort((a,b)=>
+    ((GAME_DATA.items[b&&b.id]?.petKind?1:0)-(GAME_DATA.items[a&&a.id]?.petKind?1:0)));
+  received.forEach(it=>{
     if(it)migrateLegacyArmorItem(it);
     if(!it||!GAME_DATA.items[it.id])return;
     const d2=GAME_DATA.items[it.id];
+    if(d2.petKind&&PET_MODELS[d2.petKind]){
+      const pet=makePet(d2.petKind,false), spot=findPetSpot();
+      if(spot){ pet.invX=spot.x; pet.invY=spot.y; pets.push(pet); petBuyCount++; }
+      else log(`${tradeItemName(it)}을(를) 넣을 공간이 없어 받지 못했어요.`,"warn");
+      return;
+    }
     if(d2.type!=="equip"&&d2.type!=="gem"){
       const stack=inventory.find(i=>sameStack(i,it));
       if(stack){ stack.count+=(it.count||1); return; }
@@ -23331,7 +24151,7 @@ log("맵은 Lv.1–10 초원부터 Lv.90–99 마왕성까지 10구간, 포탈 �
 log("I 장비·인벤토리(12×5) · K 스킬창 · M 모험 기록 · Tab 맵 확대 · Alt 바닥 아이템 이름(설정에서 눌러서/고정 표시 선택) · C 캐릭터 · L 상태 · U VIP 판매 · O VIP 창고 · J VIP 보석상점 · P 도움말 · Esc 메뉴/설정 · B 길게 마을 귀환 · 우클릭 단축바 1번","sys");
 log("3D 버전: 카메라는 고정 각도예요. 오른쪽 위 미니맵 가장자리 N·E·S·W를 누르면 그 방향으로 정확히 90도 회전하고, 휠로 줌해요.","sys");
 log("단축바는 처음부터 5줄 전부 표시돼요. 위부터 F1~F4 → 1~5 → QWERT → ASDFG → ZXCVN 순서예요. 이동은 클릭·방향키, W·A·S·D는 단축바 스킬 키예요.","sys");
-log("마을 북쪽 광장 큰 금고가 계정 공유 창고(가로 20×세로 30)예요. 캐릭터 슬롯끼리 아이템을 옮길 수 있어요. 스킬장인 오른쪽 맵 이동 포탈을 클릭하면 목적지 목록에서 골라 바로 이동할 수 있어요.","sys");
+log("마을 북쪽 광장 큰 금고가 계정 공유 창고(가로 20×세로 30)예요. 캐릭터 슬롯끼리 아이템을 옮길 수 있어요. 스킬장인 오른쪽 맵 이동 포탈을 클릭하면 목적지 목록이 열리고, 목적지를 두 번 눌러야 이동해요. 맵 가장자리 포탈도 두 번 눌러야 이동해요.","sys");
 log("HP/SP/EXP 에너지바는 드래그해서 원하는 위치로 옮길 수 있어요. 위치는 저장돼요.","sys");
 setInterval(()=>saveGame(false),6000);
 addEventListener("beforeunload",()=>saveGame(false));
