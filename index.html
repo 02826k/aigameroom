@@ -226,7 +226,7 @@
           VIP 결재는 모든 게임에 VIP 적용됩니다.
         </li>
         <li class="bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200/80">
-          Google 계정 또는 기존 휴대폰 번호로 로그인하면 모든 게임 데이터가 통합 연동됩니다.
+          Google 계정으로 로그인하면 모든 게임 데이터가 통합 연동됩니다.
         </li>
       </ul>
       <button id="noticeOkBtn" type="button"
@@ -236,54 +236,18 @@
     </div>
   </div>
 
-  <!-- 로그인 / 회원가입 모달 -->
+  <!-- Google 로그인 모달 -->
   <div id="authModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl text-slate-100 modal-pop">
       <div class="flex items-center justify-between mb-2">
         <h2 id="authModalTitle" class="text-base font-extrabold text-amber-300">🟨 AI게임장 통합 로그인</h2>
         <button id="authCloseBtn" type="button" class="text-slate-400 hover:text-white font-bold px-2 py-1 cursor-pointer">✕</button>
       </div>
-      <p id="authModalSub" class="text-xs text-slate-400 mb-3">Google 계정 또는 기존 휴대폰 번호로 간편하게 로그인하세요.</p>
+      <p id="authModalSub" class="text-xs text-slate-400 mb-4">Google 계정으로 간편하게 로그인하세요.</p>
 
-      <div class="mb-3">
+      <div class="mb-1">
         <div id="lobbyGoogleBtnWrap" class="flex justify-center min-h-[42px]"></div>
       </div>
-
-      <div class="relative flex py-2 items-center mb-3">
-        <div class="flex-grow border-t border-slate-700"></div>
-        <span id="authDividerText" class="flex-shrink mx-3 text-[11px] font-bold text-slate-400">또는 휴대폰 번호 로그인</span>
-        <div class="flex-grow border-t border-slate-700"></div>
-      </div>
-
-      <div class="flex rounded-xl bg-slate-950 p-1 border border-slate-800 mb-3">
-        <button id="modeLoginBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer">로그인</button>
-        <button id="modeRegisterBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer">회원가입</button>
-      </div>
-
-      <form id="authForm" class="flex flex-col gap-3">
-        <div id="registerNicknameWrap" class="hidden flex-col gap-1">
-          <div class="flex items-center gap-1.5">
-            <input id="loginNickname" type="text" maxlength="10" autocomplete="off"
-              placeholder="별명 (한글·영문 10자 이내)"
-              class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-slate-100 focus:outline-none focus:border-amber-400" />
-            <button id="checkNicknameBtn" type="button"
-              class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 text-xs font-black whitespace-nowrap shrink-0 transition cursor-pointer">
-              중복확인
-            </button>
-          </div>
-          <div id="nicknameStatusMsg" class="hidden text-[11px] font-bold px-1"></div>
-        </div>
-
-        <div class="flex items-center rounded-xl bg-slate-950 border border-slate-700 overflow-hidden">
-          <span class="px-3 py-2 bg-slate-900 text-amber-300 font-extrabold text-xs border-r border-slate-800 select-none whitespace-nowrap shrink-0">010 -</span>
-          <input id="loginPhoneDigits" type="tel" inputmode="numeric" maxlength="9" required placeholder="1234-5678"
-            class="min-w-0 flex-1 px-3 py-2 bg-transparent text-xs font-bold tracking-wider text-slate-100 focus:outline-none" />
-        </div>
-        <input id="loginPinCode" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="숫자 4자리 비밀번호"
-          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold tracking-[0.35em] placeholder:tracking-normal text-slate-100 focus:outline-none" />
-        <div id="authErrorMsg" class="hidden text-xs text-rose-400 font-semibold"></div>
-        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">로그인</button>
-      </form>
     </div>
   </div>
 
@@ -1216,64 +1180,19 @@
       logoutBtn.addEventListener('click', () => logoutConfirmModal.classList.remove('hidden'));
 
       // ==========================================
-      // 🔐 기존 휴대폰 번호 로그인 / 회원가입 모달
+      // 🔐 Google 로그인 모달
       // ==========================================
       const authModal = document.getElementById('authModal');
       const authModalTitle = document.getElementById('authModalTitle');
       const authModalSub = document.getElementById('authModalSub');
-      const authDividerText = document.getElementById('authDividerText');
-      const registerNicknameWrap = document.getElementById('registerNicknameWrap');
-      const loginNicknameInput = document.getElementById('loginNickname');
-      const checkNicknameBtn = document.getElementById('checkNicknameBtn');
-      const nicknameStatusMsg = document.getElementById('nicknameStatusMsg');
-      const loginPhoneInput = document.getElementById('loginPhoneDigits');
-      const loginPinInput = document.getElementById('loginPinCode');
-      const authErrorMsg = document.getElementById('authErrorMsg');
 
-      let isRegisterMode = false;
-      let isNicknameChecked = false;
-      let checkedNicknameValue = '';
-
-      function setNicknameStatus(text, isOk) {
-        nicknameStatusMsg.textContent = text;
-        nicknameStatusMsg.className = `text-[11px] font-bold px-1 ${isOk ? 'text-emerald-400' : 'text-rose-400'}`;
-        nicknameStatusMsg.classList.remove('hidden');
-      }
-
-      function setAuthMode(register) {
-        isRegisterMode = register;
-        authErrorMsg.classList.add('hidden');
+      function openAuthModal() {
         authModalTitle.textContent = pendingVipAfterAuth
-          ? '👑 VIP 가입 전 로그인/회원가입'
+          ? '👑 VIP 가입 전 로그인'
           : '🟨 AI게임장 통합 로그인';
-        authDividerText.textContent = register
-          ? '또는 휴대폰 번호로 회원가입'
-          : '또는 휴대폰 번호 로그인';
-        if (register) {
-          document.getElementById('modeRegisterBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer';
-          document.getElementById('modeLoginBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer';
-          document.getElementById('authSubmitBtn').textContent = '회원가입';
-          authModalSub.textContent = pendingVipAfterAuth
-            ? 'VIP 결제를 계정에 안전하게 연결하려면 먼저 회원가입해주세요. 완료하면 바로 VIP 결제창으로 돌아갑니다.'
-            : '게임에 표시될 별명(한글·영문 10자 이내)과 휴대폰 번호·비밀번호를 입력하세요.';
-          registerNicknameWrap.classList.remove('hidden');
-          registerNicknameWrap.classList.add('flex');
-          loginNicknameInput.required = true;
-        } else {
-          document.getElementById('modeLoginBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer';
-          document.getElementById('modeRegisterBtn').className = 'flex-1 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 cursor-pointer';
-          document.getElementById('authSubmitBtn').textContent = '로그인';
-          authModalSub.textContent = pendingVipAfterAuth
-            ? '이미 계정이 있다면 로그인해주세요. 완료하면 바로 VIP 결제창으로 돌아갑니다.'
-            : 'Google 계정 또는 기존 휴대폰 번호로 간편하게 로그인하세요.';
-          registerNicknameWrap.classList.add('hidden');
-          registerNicknameWrap.classList.remove('flex');
-          loginNicknameInput.required = false;
-        }
-      }
-
-      function openAuthModal(register = false) {
-        setAuthMode(register);
+        authModalSub.textContent = pendingVipAfterAuth
+          ? 'VIP 결제를 계정에 안전하게 연결하려면 Google 계정으로 로그인해주세요. 완료하면 바로 VIP 결제창으로 돌아갑니다.'
+          : 'Google 계정으로 간편하게 로그인하세요.';
         renderLobbyGoogleButton();
         authModal.classList.remove('hidden');
       }
@@ -1282,7 +1201,7 @@
         if (authToken && currentUsername) {
           logoutConfirmModal.classList.remove('hidden');
         } else {
-          openAuthModal(false);
+          openAuthModal();
         }
       });
 
@@ -1292,140 +1211,6 @@
       }
       document.getElementById('authCloseBtn').addEventListener('click', closeAuthModal);
       authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
-      document.getElementById('modeLoginBtn').addEventListener('click', () => setAuthMode(false));
-      document.getElementById('modeRegisterBtn').addEventListener('click', () => {
-        setAuthMode(true);
-        setTimeout(() => loginNicknameInput.focus(), 50);
-      });
-
-      loginNicknameInput.addEventListener('input', () => {
-        isNicknameChecked = false;
-        checkedNicknameValue = '';
-        nicknameStatusMsg.classList.add('hidden');
-      });
-
-      checkNicknameBtn.addEventListener('click', async () => {
-        const nick = loginNicknameInput.value.trim();
-        if (!NICKNAME_REGEX.test(nick)) {
-          isNicknameChecked = false;
-          setNicknameStatus('한글 또는 영문만 1~10자 이내로 입력해 주세요. (공백·특수문자 불가)', false);
-          return;
-        }
-        checkNicknameBtn.disabled = true;
-        checkNicknameBtn.textContent = '확인 중...';
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/check-nickname?nickname=${encodeURIComponent(nick)}`);
-          const data = await res.json();
-          if (res.ok && (data.available === true || data.exists === false)) {
-            isNicknameChecked = true;
-            checkedNicknameValue = nick;
-            setNicknameStatus('✅ 사용 가능한 별명입니다.', true);
-          } else {
-            isNicknameChecked = false;
-            setNicknameStatus(data.error || '❌ 이미 사용 중인 별명입니다.', false);
-          }
-        } catch (err) {
-          isNicknameChecked = false;
-          setNicknameStatus('⚠️ 서버 연결에 실패했습니다.', false);
-        } finally {
-          checkNicknameBtn.disabled = false;
-          checkNicknameBtn.textContent = '중복확인';
-        }
-      });
-
-      loginPhoneInput.addEventListener('input', (e) => {
-        const d = e.target.value.replace(/\D/g, '').slice(0, 8);
-        e.target.value = d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d;
-      });
-      loginPinInput.addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-      });
-
-      document.getElementById('authForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        authErrorMsg.classList.add('hidden');
-        const digits = loginPhoneInput.value.replace(/\D/g, '');
-        const pin = loginPinInput.value.trim();
-        const nick = loginNicknameInput.value.trim();
-
-        if (isRegisterMode) {
-          if (!NICKNAME_REGEX.test(nick)) {
-            authErrorMsg.textContent = '별명은 한글 또는 영문 1~10자 이내로 입력해 주세요.';
-            authErrorMsg.classList.remove('hidden');
-            loginNicknameInput.focus();
-            return;
-          }
-          if (!isNicknameChecked || checkedNicknameValue !== nick) {
-            authErrorMsg.textContent = '별명 중복확인을 먼저 완료해 주세요.';
-            authErrorMsg.classList.remove('hidden');
-            return;
-          }
-        }
-
-        if (digits.length !== 8 || pin.length !== 4) {
-          authErrorMsg.textContent = '휴대폰 번호 8자리와 숫자 비밀번호 4자리를 정확히 입력해 주세요.';
-          authErrorMsg.classList.remove('hidden');
-          return;
-        }
-
-        const fullId = `010-${digits.slice(0, 4)}-${digits.slice(4)}`;
-        const endpoint = isRegisterMode ? '/api/register' : '/api/login';
-        const payload = isRegisterMode
-          ? { username: fullId, password: pin, nickname: nick, gameId: 'hero_clicker_v1' }
-          : { username: fullId, password: pin, gameId: 'hero_clicker_v1' };
-
-        try {
-          const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (res.ok && data.token) {
-            authToken = data.token;
-            currentUsername = data.username || fullId;
-            currentNickname = data.nickname || (isRegisterMode ? nick : null);
-            isVipUser = Boolean(data.isVip);
-            isAdminUser = Boolean(data.isAdmin);
-            syncAuthStorage(authToken, currentUsername, isVipUser, currentNickname);
-            updateHeaderAuthBtn();
-            syncVipModalState();
-            authModal.classList.add('hidden');
-            loginPinInput.value = '';
-            loginNicknameInput.value = '';
-            isNicknameChecked = false;
-            checkedNicknameValue = '';
-            nicknameStatusMsg.classList.add('hidden');
-            claimLobbySession();
-            connectLobbySocket();
-            syncFavoritesFromServer();
-            if (!currentNickname) {
-              openNicknamePrompt(false);
-            } else {
-              const pendingResult = await retryPendingPurchaseIfAny();
-              if (pendingResult && pendingResult.ok) {
-                setPendingVipAfterAuth(false);
-                showToast(`👑 ${currentNickname}님 VIP 적용 완료!`);
-                redirectBackIfNeeded();
-              } else {
-                const vipContinuation = continueVipAfterAuthIfNeeded();
-                if (vipContinuation === 'vip') {
-                  showToast(`✅ ${currentNickname}님, 이제 VIP 결제를 진행해주세요!`);
-                } else if (!vipContinuation) {
-                  showToast(isVipUser ? `👑 ${currentNickname || ''} VIP 로그인 완료!` : `✅ ${currentNickname ? currentNickname + '님 ' : ''}로그인되었습니다!`);
-                  redirectBackIfNeeded();
-                }
-              }
-            }
-          } else {
-            authErrorMsg.textContent = data.error || '처리에 실패했습니다.';
-            authErrorMsg.classList.remove('hidden');
-          }
-        } catch (err) {
-          authErrorMsg.textContent = '서버 연결에 실패했습니다.';
-          authErrorMsg.classList.remove('hidden');
-        }
-      });
 
       // ==========================================
       // 💳 Android WebView (AndroidBilling) 로그인 계정 결제 & 소비(consume) 처리
