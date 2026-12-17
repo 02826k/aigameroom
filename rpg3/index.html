@@ -1674,6 +1674,29 @@ body{background:#16243e;color:#eaf1ff}
 #jobGrid .jobBtn[data-job="guard"]{background-size:132% auto;background-position:64% 52%}
 #jobGrid{grid-template-columns:repeat(4,1fr)!important}   /* [Claude 12-15j] 8직업 4×2 */
 @media (max-width:640px){#jobGrid .jobBtn{aspect-ratio:1/1.05}}
+/* [몽이 12-18] 캐릭터 선택: 직업명은 3D 미리보기 머리 위에, 직업 버튼은 그림만 */
+#createPreviewWrap{position:relative;width:fit-content;max-width:100%;margin:2px auto 4px}
+#createPreviewWrap #createPreview{display:block;margin:0}
+#createJobName{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 16px);padding:4px 12px;border:1.4px solid rgba(255,216,90,.9);
+  border-radius:999px;background:rgba(16,30,62,.82);color:#ffe27a;
+  font-size:15px;font-weight:900;line-height:1.25;letter-spacing:.08em;white-space:nowrap;
+  text-shadow:0 1px 3px #000;box-shadow:0 4px 14px rgba(8,16,40,.55);pointer-events:none}
+#jobGrid .jobBtn{padding:0;overflow:hidden;color:transparent;font-size:0;line-height:0;
+  text-shadow:none;background-repeat:no-repeat}
+#jobGrid .jobBtn .jobOwnedTag{display:none}
+.createSubBtns{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap}
+.createSubBtns button{flex:0 1 auto;min-width:0;white-space:nowrap}
+#createExitBtn{margin-top:8px;background:none;border:0;color:#cfe0ff;
+  font-weight:800;font-size:12.5px;min-height:30px;padding:0 8px;cursor:pointer}
+#createExitBtn:active{color:#fff}
+@media (max-width:640px){
+  #createPreviewWrap{width:min(172px,100%)}
+  #createPreviewWrap #createPreview{width:100%!important;height:auto!important;aspect-ratio:43/52}
+  #createJobName{top:6px;padding:3px 10px;font-size:13.5px}
+  .createSubBtns{gap:0}
+  #createExitBtn,#deleteCharBtn,#createCancel{padding-left:6px;padding-right:6px}
+}
 #createStart,#authSubmit,#setupSubmit{border-color:#fff;color:#3a2a04;letter-spacing:.2em;
   background:linear-gradient(180deg,#ffe27a,#f2b01e 60%,#d98e0c);
   box-shadow:0 8px 20px rgba(8,16,40,.5),inset 0 1px 0 rgba(255,255,255,.6)}
@@ -2571,13 +2594,17 @@ button:disabled{opacity:.6}
     <div id="createLayout">
       <div id="createMain">
         <div id="createForm">
-          <canvas id="createPreview" width="360" height="440" style="width:180px;height:220px"></canvas>
+          <div id="createPreviewWrap">
+            <canvas id="createPreview" width="360" height="440" style="width:180px;height:220px"></canvas>
+            <div id="createJobName" aria-live="polite"></div>
+          </div>
           <div id="slotInfo" class="hidden"></div>
           <div class="createRow hidden" id="genderRow"></div>
           <div id="jobGrid"></div>
           <div class="createRow hidden" id="createRandomRow"><button id="createRandom" class="hidden"></button></div>
           <button id="createStart">게임접속</button>
-          <div>
+          <div class="createSubBtns">
+            <button id="createExitBtn" type="button">나가기</button>
             <button id="deleteCharBtn" class="hidden">캐릭터 삭제</button>
             <button id="createCancel" class="hidden">취소</button>
           </div>
@@ -11207,7 +11234,7 @@ $("menuLogout").onclick=()=>menuConfirm("로그아웃할까요? 진행 상황은
   closeMenu(); authLogout();
 });
 /* 나가기: 저장 후 AI게임장 대기실로. 폰 앱 브릿지 메서드가 있으면 호출, 없으면 대기실 주소로 직접 이동 */
-$("menuExitLobby").onclick=()=>{
+function exitToLobby(){
   closeMenu();
   try{ saveGame(false); }catch(e){}
   try{ if(typeof mpSave==="function")mpSave(); }catch(e){}
@@ -11220,7 +11247,8 @@ $("menuExitLobby").onclick=()=>{
     }
     location.href=location.hostname.endsWith("github.io")?"../":"https://02826k.github.io/aigameroom/";
   },300);
-};
+}
+$("menuExitLobby").onclick=exitToLobby;
 $("menuCharSelect").onclick=()=>{
   closeMenu(); saveGame(false); mpSave();
   openCreate("slot",true);          // 캐릭터 선택 (슬롯 5개, 취소하면 계속 플레이)
@@ -19587,12 +19615,16 @@ function renderCreateInner(){
     const b=document.createElement("button");
     b.className="jobBtn"+(createSel.jobId===id&&!owned?" on":"")+(owned?" owned":"");
     b.dataset.job=id;
+    b.type="button";
     b.style.backgroundImage=`url(models/rpg3-heroes/ui/job_${id}.jpg?v=${ASSET_VER})`;
+    b.style.backgroundColor=j.color;
+    b.setAttribute("aria-label",owned?`${j.name} (현재 직업)`:`${j.name} 선택`);
+    b.setAttribute("aria-pressed",String(createSel.jobId===id&&!owned));
     if(owned){
-      b.title="지금 직업이에요";
-      b.innerHTML=`<span class="jobOwnedTag">현재 직업</span><span>${j.name}</span>`;
+      b.title=`${j.name} · 지금 직업이에요`;
+      b.disabled=true;
     }else{
-      b.textContent=j.name;
+      b.title=j.name;
       b.onclick=()=>{createSel.jobId=id;createSel.gender=jobGender(id);renderCreate();beep(600,.05,"sine",.03);};
     }
     grid.appendChild(b);
@@ -19617,6 +19649,7 @@ function renderCreateInner(){
       <div class="siMeta">${escHtml(slotJobName(c))} · Lv.${lv} · 환생 ${reb}회 · ${c.player?.gender==="female"?"여":"남"}</div>`;
     info.classList.remove("hidden");
   }else info.classList.add("hidden");
+  $("createJobName").textContent=c?slotJobName(c):((JOBS[createSel.jobId]||JOBS.fighter).name);
   const allJobsOwned=rebirth&&ownedJobs.size>=Object.keys(JOBS).length;
   $("createStart").classList.toggle("hidden",lookOnly);
 
@@ -19679,6 +19712,7 @@ $("createRandom").onclick=()=>{
   renderCreate(); beep(760,.07,"sine",.04);
 };
 $("createCancel").onclick=()=>closeCreate();
+$("createExitBtn").onclick=exitToLobby;
 /* 캐릭터 삭제: '삭제'를 정확히 입력해야만 삭제 버튼 활성화 */
 $("deleteCharBtn").onclick=()=>{
   if(serverSavePending&&(MP.connecting||MP.connected)){
