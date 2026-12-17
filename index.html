@@ -1135,6 +1135,10 @@ kbd{background:#2b3222;color:#f3e3b3;border-radius:3px;padding:1px 6px;font-size
 #gemExchangeBtn{width:100%;min-height:50px;margin-top:9px;border:1.6px solid #e8d0ff;border-radius:6px;
   background:linear-gradient(180deg,#9a5ac0,#5a2a7e);color:#f6ecff;font-size:15px;font-weight:900}
 #gemExchangeBtn:disabled{opacity:.42;cursor:default}
+#gemExchangeAllBtn{width:100%;min-height:50px;margin-top:7px;border:1.6px solid #ffe9a8;border-radius:6px;
+  background:linear-gradient(180deg,#c9971f,#7a5510);color:#fff6dd;font-size:15px;font-weight:900}
+#gemExchangeAllBtn:disabled{opacity:.42;cursor:default}
+#gemExchangeAllBtn.confirm{background:linear-gradient(180deg,#c03040,#7a1622);border-color:#ffb3ba}
 #vipWin{top:120px;left:50%;transform:translateX(-50%);width:340px;max-width:calc(100vw - 16px);z-index:35}
 #vipWin .body{padding:11px}
 #vipStatus{font-size:12.5px;font-weight:800;color:#5a4f36;margin-bottom:9px;line-height:1.55}
@@ -1623,6 +1627,20 @@ body{background:#16243e;color:#eaf1ff}
 #charWin .charNote{color:#cfe0ff}
 #pvCanvas{border-color:#6f95d6;background:radial-gradient(ellipse 60% 55% at 50% 42%,rgba(140,200,255,.35),rgba(0,0,0,0) 72%),linear-gradient(180deg,#3a64a8,#1e3358)}
 .pvInfo{color:#cfe0ff}.pvInfo b,.pvInfo .pvName{color:#fff}
+/* [몽이 12-17] 상대 상태보기: 불투명 배경·밝은 글자·큰 미리보기·장착 패널 */
+#playerWin{width:min(456px,calc(100vw - 16px));transform-origin:top left;
+  background:linear-gradient(180deg,#223c6e,#16294e);
+  box-shadow:0 14px 44px rgba(4,10,28,.75),inset 0 0 0 1px rgba(160,190,240,.25)}
+#pvCanvas{width:132px;height:168px;border:1.6px solid #8ab4ff}
+.pvInfo{font-size:14px;color:#eaf2ff;line-height:1.8;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.pvInfo b{color:#ffe29a}
+.pvInfo .pvName{font-size:20px;color:#fff}
+.pvHp{height:16px;background:#0e1c38;border-color:#8ab4ff}
+.pvHp .num{font-size:11.5px;line-height:15px;color:#fff;text-shadow:0 1px 2px #000}
+#pvClose2{background:linear-gradient(180deg,#3a64a8,#244680);color:#fff;
+  border:1.6px solid #8ab4ff;padding:8px 0;font-size:14px}
+#pvEquipPanel{margin-top:10px}
+#pvDoll{position:absolute;left:50%;top:0;width:196px;height:252px;transform:translateX(-50%);pointer-events:none}
 #createWin,#loginWin,#exitWin{
   background:linear-gradient(180deg,rgba(20,40,90,.10),rgba(20,40,90,.42) 80%),
     url(models/rpg3-heroes/ui/keyart.jpg?v=1215l) center/cover no-repeat #5a8ac8}
@@ -1771,6 +1789,9 @@ body{background:#16243e;color:#eaf1ff}
 .colHint{font-size:12.5px;line-height:1.55;color:#e8d5a8;font-weight:800}
 #colTabs button,#colKindTabs button,#cardTabs button{min-height:32px;background:#3a2c1c;color:#f0dfb8;border-color:#a8843c;font-size:12.5px}
 #colTabs button.on,#colKindTabs button.on,#cardTabs button.on{background:#6e1a10;color:#fff6de;border-color:#e8a49a}
+#colTabs button.colAllRegBtn{background:linear-gradient(180deg,#ffe45c,#f5b921);color:#4a3200;border-color:#fff0a0;box-shadow:0 0 8px rgba(255,205,40,.45)}
+#colTabs button.colAllRegBtn.confirm{background:linear-gradient(180deg,#ff6a55,#c92f1d);color:#fff;border-color:#ffb0a0}
+#colTabs button.colAllRegBtn:disabled{opacity:.45;box-shadow:none;cursor:default}
 .colSlot{background:linear-gradient(180deg,#453322,#342619);border-color:#a8843c;color:#f5ecd2}
 .colSlot .colName{font-size:12.5px;color:#fff3d6}
 .colSlot .colMeta{font-size:11.5px;color:#e0cb9c;font-weight:800}
@@ -2119,6 +2140,7 @@ button:disabled{opacity:.6}
     <div id="gemShopInfo"></div>
     <div id="gemList"></div>
     <button id="gemExchangeBtn" disabled>교환할 유니크 보석을 고르세요</button>
+    <button id="gemExchangeAllBtn" disabled>모든보석 강화석 교환하기</button>
     <div id="gemSynthLab">보석 제련</div>
     <div id="gemSynth"></div>
     <div class="skillFoot">유니크 보석(퍼펙트 루비·사파이어·에메랄드·토파즈) <b>1개 → 강화석 1개</b>로 교환해요.
@@ -2300,8 +2322,11 @@ button:disabled{opacity:.6}
     <button class="x" id="pvClose" aria-label="닫기">✕</button></div>
   <div class="body">
     <div class="pvTop">
-      <canvas id="pvCanvas" width="208" height="264"></canvas>
+      <canvas id="pvCanvas" width="264" height="336"></canvas>
       <div class="pvInfo" id="pvInfo"></div>
+    </div>
+    <div class="equipPanel" id="pvEquipPanel">
+      <canvas id="pvDoll" width="392" height="504"></canvas>
     </div>
     <div class="winBtns">
       <button id="pvClose2">닫기</button>
@@ -5892,10 +5917,20 @@ $("invSort").onclick=()=>{
   entries.filter(isPinnedEntry).forEach(e=>{
     placed.push({x:e.inst?e.inst.x:e.pet.invX,y:e.inst?e.inst.y:e.pet.invY,w:e.w,h:e.h}); });
   let ok=true;
-  entries.filter(e=>!isPinnedEntry(e)).forEach(e=>{
+  /* 펫을 가장 먼저 오른쪽 밑 구석에 두고, 나머지는 기존 정렬 순서대로 오른쪽부터 채운다 */
+  const isPetEntry=e=>!!e.pet||!!(e.inst&&itemDef(e.inst).petKind);
+  const unpinned=entries.filter(e=>!isPinnedEntry(e));
+  const placeOrder=[...unpinned.filter(isPetEntry),...unpinned.filter(e=>!isPetEntry(e))];
+  placeOrder.forEach(e=>{
     let spot=null;
-    for(let y=0;y<=INV_H-e.h&&!spot;y++)for(let x=0;x<=INV_W-e.w;x++)
-      if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
+    if(isPetEntry(e)){
+      for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
+        if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
+    }else{
+      /* 보석 포함 모든 아이템: 오른쪽 밑부터 채워 오른쪽 정렬 (위쪽 정렬 방지) */
+      for(let y=INV_H-e.h;y>=0&&!spot;y--)for(let x=INV_W-e.w;x>=0;x--)
+        if(fits(e.w,e.h,x,y)){ spot={x,y}; break; }
+    }
     if(!spot){ ok=false; return; }
     if(e.inst){ e.inst.x=spot.x; e.inst.y=spot.y; }
     else{ e.pet.invX=spot.x; e.pet.invY=spot.y; }
@@ -5944,6 +5979,7 @@ document.querySelectorAll("[data-vault-pane]").forEach(b=>{
    등록 해제하면 보관 중이던 아이템이 그대로 반환되고 칸이 다시 흐려진다. 계정 공유 저장. */
 const COL_CATS=[["all","전체"],["weapon","무기"],["shield","방패"],["armor","방어구"],["acc","악세서리"],["gem","보석"],["material","재료"]];
 let colCat="all", colKind="all", _uniqueEntries=null;
+let colAllRegPending=0, colBatchRegistering=false;   /* 모두등록 확인 단계/일괄 등록 중 표시 */
 const colNameOf=(id,d)=>id==="enhanceStone"?"강화석":(d.uniqueName||d.name);
 function colCatOf(id){
   const d=GAME_DATA.items[id];
@@ -5987,7 +6023,7 @@ function findUniqueInstance(id,preferred=null){
   inventory.forEach(inst=>{ if(valid(inst))cands.push({inst,rank:0}); });
   vault.tabs.forEach(t=>t.forEach(inst=>{ if(valid(inst))cands.push({inst,rank:1}); }));
   Object.values(equipped).forEach(inst=>{ if(valid(inst))cands.push({inst,rank:2}); });
-  cands.sort((a,b)=>a.rank-b.rank||(a.inst.plus||0)-(b.inst.plus||0));
+  cands.sort((a,b)=>(tradeLocked(a.inst.uid)?1:0)-(tradeLocked(b.inst.uid)?1:0)||a.rank-b.rank||(a.inst.plus||0)-(b.inst.plus||0));   /* 거래 중이 아닌 복사본 우선 */
   return cands.length?cands[0].inst:null;
 }
 function detachInstance(inst){   // 가방/창고/착용 어디에 있든 떼어낸다
@@ -6012,6 +6048,34 @@ function vaultTabHasRegisterable(i){
 function anyRegisterable(){
   const reg=new Set(vault.collection.map(e=>e.id));
   return [...ownedUniqueIds()].some(id=>!reg.has(id));
+}
+function registerableUniqueIds(){
+  const reg=new Set(vault.collection.map(e=>e.id)), owned=ownedUniqueIds();
+  return uniqueEntries().map(e=>e.id).filter(id=>{
+    if(reg.has(id)||!owned.has(id))return false;
+    const found=findUniqueInstance(id);
+    return !!found&&!tradeLocked(found.uid);
+  });
+}
+function registerAllUniques(){
+  const ids=registerableUniqueIds();
+  if(!ids.length){ log("등록할 수 있는 유니크가 없어요.","sys"); return; }
+  if(Date.now()-colAllRegPending>5000){
+    colAllRegPending=Date.now(); renderCollection();
+    log(`유니크 ${ids.length}개를 모두 등록할까요? 각 1개씩 소비돼요. 5초 안에 [모두등록]을 다시 누르면 등록돼요.`,"warn");
+    beep(700,.08,"triangle",.04); return;
+  }
+  colAllRegPending=0;
+  const reg=new Set(vault.collection.map(e=>e.id)), owned=ownedUniqueIds();
+  const skipped=[...owned].filter(id=>!reg.has(id)&&!ids.includes(id)).length;
+  let done=0; colBatchRegistering=true;
+  try{ ids.forEach(id=>{ if(registerUnique(id))done++; }); }
+  finally{ colBatchRegistering=false; }
+  log(`유니크 컬렉션 모두등록: ${done}개 등록 완료 (${vault.collection.length}/${uniqueEntries().length}) — 각 1개씩 소비됐고, 등록 해제하면 그대로 반환돼요.`+
+    (skipped?` 거래 중인 ${skipped}개는 건너뛰었어요.`:""),"sys");
+  beep(1046,.2,"triangle",.05);
+  renderVault(); renderInv(); refreshStatus(); saveGame(false); mpSave();
+  $("vaultInfo").innerHTML=`유니크 <b>${done}개</b>를 모두 등록했어요. 등록된 칸을 눌러 해제하면 아이템이 반환돼요.`;
 }
 function registerUnique(id,preferred=null){
   const d=GAME_DATA.items[id]; if(!d)return false;
@@ -6048,10 +6112,12 @@ function registerUnique(id,preferred=null){
   if(selectedUid===found.uid&&!inventory.includes(found))selectedUid=null;
   if(vaultSelUid===found.uid&&!vault.tabs.some(t=>t.includes(found)))vaultSelUid=null;
   vault.collection.push({id,inst:cloneData(inst)});   // 소비한 아이템 보관 (해제 시 반환)
-  log(`유니크 컬렉션 등록: [${colName}] (${vault.collection.length}/${uniqueEntries().length}) — ${from}의 아이템 1개가 컬렉션으로 들어갔어요. 등록 해제하면 그대로 반환돼요.`,"sys");
-  beep(1046,.18,"triangle",.05);
-  renderVault(); renderInv(); refreshStatus(); saveGame(false); mpSave();
-  if(vaultPane==="col")showColInfo({id,d},"reg");
+  if(!colBatchRegistering){
+    log(`유니크 컬렉션 등록: [${colName}] (${vault.collection.length}/${uniqueEntries().length}) — ${from}의 아이템 1개가 컬렉션으로 들어갔어요. 등록 해제하면 그대로 반환돼요.`,"sys");
+    beep(1046,.18,"triangle",.05);
+    renderVault(); renderInv(); refreshStatus(); saveGame(false); mpSave();
+    if(vaultPane==="col")showColInfo({id,d},"reg");
+  }
   return true;
 }
 function unregisterUnique(id){
@@ -6149,9 +6215,19 @@ function renderCollection(){
     b.textContent=`${label} ${n}/${list.length}`;
     b.className=colCat===id?"on":"";
     if(list.some(e=>owned.has(e.id)&&!reg.has(e.id)))b.insertAdjacentHTML("beforeend",'<span class="regMark">!</span>');   // [Claude 12-15o]
-    b.onclick=()=>{ colCat=id; grid.scrollTop=0; renderCollection(); beep(600,.05,"sine",.03); };
+    b.onclick=()=>{ colCat=id; colAllRegPending=0; grid.scrollTop=0; renderCollection(); beep(600,.05,"sine",.03); };
     tabs.appendChild(b);
   });
+  const allRegIds=registerableUniqueIds();
+  const allRegBtn=document.createElement("button");
+  const allRegConfirm=!!colAllRegPending&&Date.now()-colAllRegPending<=5000&&allRegIds.length>0;
+  allRegBtn.className="colAllRegBtn"+(allRegConfirm?" confirm":"");
+  allRegBtn.textContent=allRegConfirm?`정말 ${allRegIds.length}개 모두등록? 다시 누르면 등록`
+    :`모두등록${allRegIds.length?` (${allRegIds.length})`:""}`;
+  allRegBtn.disabled=!allRegIds.length;
+  allRegBtn.title=allRegIds.length?`보유한 등록 가능 유니크 ${allRegIds.length}개를 각 1개씩 소비해 한 번에 등록`:"등록할 수 있는 유니크가 없어요";
+  allRegBtn.onclick=registerAllUniques;
+  tabs.appendChild(allRegBtn);
   const kindTabs=$("colKindTabs"); kindTabs.innerHTML="";
   kindTabs.classList.toggle("hidden",colCat!=="weapon");
   if(colCat==="weapon"){
@@ -10070,6 +10146,7 @@ $("enhanceBtn").onclick=()=>{
 
 /* ================= 보석상인 (유니크 보석 1개 -> 강화석 1개) ================= */
 let gemSelUid=null;
+let gemAllConfirm=false;   /* 모든보석 교환 확인 단계 (한 번 더 누르면 실행) */
 let gemRemote=false;   /* VIP 메뉴로 원격 오픈한 상태 (NPC 직접 방문이면 false) */
 function ownedUniqueGems(){   // 가방·창고·착용 중인 유니크 보석 전부
   const out=[];
@@ -10119,6 +10196,14 @@ function renderGemShop(){
   btn.disabled=!sel;
   btn.textContent=sel?`[${instDisplayName(sel.inst)}] → 강화석 1개 교환하기`
                      :"교환할 유니크 보석을 고르세요";
+  const allEx=gems.filter(g=>!tradeLocked(g.inst.uid));
+  if(!allEx.length)gemAllConfirm=false;
+  const allExBtn=$("gemExchangeAllBtn");
+  allExBtn.disabled=!allEx.length;
+  allExBtn.classList.toggle("confirm",gemAllConfirm&&allEx.length>0);
+  allExBtn.textContent=!allEx.length?"모든보석 강화석 교환하기"
+    :gemAllConfirm?`정말 유니크 보석 ${allEx.length}개 전부 → 강화석 ${allEx.length}개 교환할까요? 다시 누르면 교환`
+    :`모든보석 강화석 교환하기 (유니크 보석 ${allEx.length}개 → 강화석 ${allEx.length}개)`;
   /* [Claude 12-15] 보석 제련 (M 모험기록에서 이동) */
   const gemGroups={};
   inventory.filter(i=>itemDef(i).slot==="gem"&&!tradeLocked(i.uid)).forEach(i=>{
@@ -10179,6 +10264,45 @@ $("gemExchangeBtn").onclick=()=>{
   gemSelUid=null;
   floater(player.x,player.y-96,"강화석 +1","#e8c04a",true);
   log(`보석상인 미라에게 [${name}]을(를) 주고 강화석 1개로 교환했어요. (보유 강화석 ${invCount("enhanceStone")}개)`,"sys");
+  sfx("item");
+  renderGemShop(); renderInv();
+  if(!$("vaultWin").classList.contains("hidden"))renderVault();
+  refreshStatus(); saveGame(false); mpSave();
+};
+/* 모든보석 강화석 교환하기: 교환 가능한 유니크 보석 전부 1개→강화석 1개, 확인 후 한 번에 */
+$("gemExchangeAllBtn").onclick=()=>{
+  if(!needGemShop())return;
+  const targets=ownedUniqueGems().filter(g=>!tradeLocked(g.inst.uid));
+  if(!targets.length){ gemAllConfirm=false; renderGemShop(); return; }
+  if(!gemAllConfirm){ gemAllConfirm=true; beep(600,.05,"sine",.03); renderGemShop(); return; }
+  gemAllConfirm=false;
+  const stack=inventory.find(i=>i.id==="enhanceStone"&&!isEquippable(i));
+  const bagSpot=()=>{
+    for(let y=0;y<INV_H;y++)for(let x=0;x<INV_W;x++)
+      if(canPlace(1,1,x,y))return {x,y};
+    return null;
+  };
+  if(!stack&&!targets.some(g=>g.where==="가방")&&!bagSpot()){
+    log("가방에 강화석을 넣을 빈 칸이 없어요. 가방을 비운 뒤 다시 교환하세요.","warn");
+    beep(160,.09,"square",.04); renderGemShop(); return;
+  }
+  let done=0;
+  for(const {inst} of targets){
+    if(!detachInstance(inst))continue;
+    if(selectedUid===inst.uid)selectedUid=null;
+    if(vaultSelUid===inst.uid)vaultSelUid=null;
+    done++;
+  }
+  if(!done){ renderGemShop(); return; }
+  if(stack)stack.count=(stack.count||1)+done;
+  else{
+    const spot=bagSpot()||{x:0,y:0};
+    const stone=makeItem("enhanceStone"); stone.count=done;
+    stone.x=spot.x; stone.y=spot.y; inventory.push(stone);
+  }
+  gemSelUid=null;
+  floater(player.x,player.y-96,`강화석 +${done}`,"#e8c04a",true);
+  log(`보석상인 미라에게 유니크 보석 ${done}개를 주고 강화석 ${done}개로 교환했어요. (보유 강화석 ${invCount("enhanceStone")}개)`,"sys");
   sfx("item");
   renderGemShop(); renderInv();
   if(!$("vaultWin").classList.contains("hidden"))renderVault();
@@ -10678,7 +10802,7 @@ $("menuPartyLeave").onclick=()=>{ closeMenu(); leaveMyParty(); };
 $("menuLogout").onclick=()=>menuConfirm("로그아웃할까요? 진행 상황은 저장돼 있어요.",()=>{
   closeMenu(); authLogout();
 });
-/* 나가기: AI게임장 대기실로. 폰 앱은 외부 사이트를 열지 않고 앱 대기실로 돌아감 */
+/* 나가기: 저장 후 AI게임장 대기실로. 폰 앱 브릿지 메서드가 있으면 호출, 없으면 대기실 주소로 직접 이동 */
 $("menuExitLobby").onclick=()=>{
   closeMenu();
   try{ saveGame(false); }catch(e){}
@@ -10688,7 +10812,7 @@ $("menuExitLobby").onclick=()=>{
       for(const m of ["exitToLobby","goLobby","closeGame","exitGame","goBack"]){
         if(typeof window.AndroidBridge[m]==="function"){ try{ window.AndroidBridge[m](); return; }catch(e){} }
       }
-      try{ history.back(); return; }catch(e){}
+      /* 전용 메서드가 없으면 history.back으로 끝내지 않고 아래 대기실 주소로 직접 이동 */
     }
     location.href=location.hostname.endsWith("github.io")?"../":"https://02826k.github.io/aigameroom/";
   },300);
@@ -16812,6 +16936,9 @@ function mpConnect(){
         stopFollow(`${FOLLOW.name}님이 접속을 종료해 따라가기를 해제했어요.`);
       });
       sock.on("rpg_chat",d=>{
+        /* 본인 채팅은 보낼 때 이미 로컬에 표시했으므로 서버 에코는 중복 표시하지 않음 */
+        if((d.id!=null&&MP.id!=null&&String(d.id)===String(MP.id))
+           ||d.name===player.name||(AUTH.nickname&&d.name===AUTH.nickname))return;
         if(isBlocked(d.name))return;
         const pl=MP.players.get(d.id);
         if(pl){pl.bubble=d.text;pl.bubbleT=3.2;}
@@ -17485,7 +17612,7 @@ let viewPlayerId=null;
 function openPlayerWin(id){
   viewPlayerId=id;
   $("playerWin").classList.remove("hidden");
-  renderPlayerWin();
+  renderPlayerWin(); fitPlayerWin();
 }
 function closePlayerWin(){
   viewPlayerId=null;
@@ -17508,12 +17635,27 @@ function renderPlayerWin(){
   const cv=$("pvCanvas");
   if(cv&&cv.getContext){
     const c=cv.getContext("2d"), a=pl.appearance||{};
-    c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,104,132);
-    drawHuman(c,52,124,{dir:1,front:true,scale:1.22,moving:false,walkT:0,
+    const eq0=normalizeLegacyEquipment(pl.equipment||{}), gear0={};
+    EQUIP_SLOTS.forEach(sl=>{ const it=eq0[sl.key];
+      if(it&&it.id&&GAME_DATA.items[it.id])
+        gear0[sl.key]={id:it.id,grade:safeGrade(it.grade),name:it.name}; });
+    c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,132,168);
+    drawHuman(c,66,160,{dir:1,front:true,scale:1.55,moving:false,walkT:0,
       skin:a.skin,hair:a.hair||"#2e2a26",hairStyle:a.hairStyle||0,gender:pl.gender,
-      dress:a.outfit||"#4a5a6e",pants:shade(a.outfit||"#4a5a6e",.62),gear:{},
+      dress:a.outfit||"#4a5a6e",pants:shade(a.outfit||"#4a5a6e",.62),gear:gear0,
       jobId:JOBS[pl.job]?pl.job:null});
   }
+  /* 장착 중인 장비 패널 (인벤토리 장비 배치 그대로) */
+  renderEquipPanel(pl,$("pvEquipPanel"),$("pvDoll"));
+}
+function fitPlayerWin(){
+  const el=$("playerWin");
+  if(!el||el.classList.contains("hidden"))return;
+  el.style.transform="";
+  const h=el.offsetHeight,w=el.offsetWidth;
+  if(!h||!w)return;
+  const scale=Math.min(1,(innerHeight-14)/h,(innerWidth-14)/w);
+  el.style.transform=scale<1?`scale(${scale})`:"";
 }
 /* ================= 대결 =================
    이름표 메뉴의 "대결요청"을 상대가 수락해야만 대결이 시작된다.
@@ -17694,12 +17836,19 @@ function fitEquipView(){
   const scale=Math.min(1,(innerHeight-14)/h,(innerWidth-14)/w);
   el.style.transform=scale<1?`scale(${scale})`:"";
 }
-addEventListener("resize",fitEquipView);
+addEventListener("resize",()=>{ fitEquipView(); fitPlayerWin(); });
 function renderEquipView(){
   const pl=MP.players.get(equipViewId);
   if(!pl){ closeEquipView(); return; }
   $("evTitle").textContent=`${pl.name||"모험가"} 장착아이템`;
-  const eq=normalizeLegacyEquipment(pl.equipment||{}), panel=$("equipViewPanel");
+  renderEquipPanel(pl,$("equipViewPanel"),$("evDoll"));
+}
+function renderEquipPanel(pl,panel,cv){
+  if(!pl||!panel)return;
+  const sig=JSON.stringify([pl.equipment||{},pl.appearance||{},pl.job,pl.gender]);
+  if(panel._equipSig===sig)return;
+  panel._equipSig=sig;
+  const eq=normalizeLegacyEquipment(pl.equipment||{});
   panel.querySelectorAll(".eqSlot").forEach(e=>e.remove());
   EQUIP_SLOTS.forEach(sl=>{
     const it=eq[sl.key];
@@ -17721,7 +17870,6 @@ function renderEquipView(){
     }
     panel.appendChild(b);
   });
-  const cv=$("evDoll");
   if(cv&&cv.getContext){
     const c=cv.getContext("2d"), a=pl.appearance||{};
     c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,196,252);
