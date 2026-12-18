@@ -169,6 +169,18 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+/* [12-19] 깃허브 주소(02826k.github.io/aigameroom/rpg3/)로 열려도 모든 파일(아이콘·이펙트·영상·모델·이미지)을
+   rpg3.pages.dev에서 읽는다. 깃에는 index.html·icon.png만 두면 됨. rpg3.pages.dev에서 열면 아무것도 안 바뀜 */
+(function(){
+  try{
+    if(/github\.io$/i.test(location.hostname)){
+      window.RPG3_ASSET_BASE="https://rpg3.pages.dev/";
+      document.write('<base href="https://rpg3.pages.dev/">');
+    }
+  }catch(e){}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
@@ -11326,7 +11338,7 @@ function exitToLobby(){
       }
       /* 전용 메서드가 없으면 history.back으로 끝내지 않고 아래 대기실 주소로 직접 이동 */
     }
-    location.href=location.hostname.endsWith("github.io")?"../":"https://02826k.github.io/aigameroom/";
+    location.href="https://02826k.github.io/aigameroom/";   /* [12-19] base 태그 영향 없이 항상 대기실로 */
   },300);
 }
 $("menuExitLobby").onclick=exitToLobby;
@@ -16828,7 +16840,7 @@ let authHashSwitched=false, authFromLobbyHash=false;
         if(hNick)AUTH.nickname=hNick;
         authFromLobbyHash=true;
         syncAuthStorage();
-        if(history&&history.replaceState)history.replaceState(null,"",location.pathname+location.search);
+        if(history&&history.replaceState)history.replaceState(null,"",location.href.split("#")[0]);   /* [12-19] 절대 주소로 */
       }
     }
   }catch(e){}
