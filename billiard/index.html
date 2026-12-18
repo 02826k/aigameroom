@@ -10,14 +10,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <style>
-  :root { --bg: radial-gradient(ellipse at 50% -10%, #3a3a3a, transparent 60%), linear-gradient(#1a1410, #050302); --hd1: #2a1c12; --hd2: #120a05; --hdt: #f6e2b8; --acc: #d8a84a; --glow: rgba(216,168,74,.45);
+  :root { --bg: radial-gradient(ellipse at 50% -10%, #443a2e, transparent 60%), linear-gradient(#1a1410, #050302); --hd1: #2a1c12; --hd2: #120a05; --hdt: #f6e2b8; --acc: #d8a84a; --glow: rgba(216,168,74,.45);
     --panel: linear-gradient(#fbf5e8, #efe2c4); --pb: #c8a060; --ps: #6a4a1a; --pt: #2a1a08; --m1: #1e7a4a; --m2: #0e4a2a; --b1: #4a3420; --b2: #241608; --herot: #f6e2b8; --rt: #eadcbc; --tfont: 'Black Han Sans', 'Noto Sans KR', sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   body { font-family: 'Noto Sans KR', sans-serif; color: var(--ink, #2b1d14); min-height: 100vh; overflow-x: hidden; background: var(--bg); }
   button { font-family: inherit; cursor: pointer; border: 0; }
   .ttl { font-family: var(--tfont, 'Noto Serif KR', serif); }
-  header { position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--hd1), var(--hd2)); color: var(--hdt, #f6e7c8); box-shadow: 0 3px 12px rgba(0,0,0,.4); border-bottom: 2px solid var(--acc); }
+  header { position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--hd1), var(--hd2)); color: var(--hdt, #f6e7c8); box-shadow: 0 3px 12px rgba(0,0,0,.45); border-bottom: 2px solid var(--acc); }
   .hbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; max-width: 1120px; margin: 0 auto; }
   .hbar h1 { margin: 0; font-size: 25px; line-height: 1; letter-spacing: 1px; white-space: nowrap; font-weight: 900; }
   .hbar h1 small { font-size: 11px; opacity: .75; margin-left: 5px; font-weight: 700; letter-spacing: 0; }
@@ -122,37 +122,93 @@
   .toast.show { opacity: 1; }
   canvas.game { display: block; touch-action: none; }
 
-  /* 당점 조절 플로팅 위젯 */
+  /* 이동·접기 가능한 당점 조절 플로팅 위젯 */
   .spin-box {
-    position: fixed; right: 14px; bottom: 44px; z-index: 30;
-    background: rgba(18, 10, 5, 0.88); border: 2px solid var(--acc);
-    border-radius: 16px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+    position: fixed; right: 12px; bottom: 44px; z-index: 30;
+    background: linear-gradient(180deg, rgba(28, 17, 10, 0.92), rgba(14, 8, 4, 0.94));
+    border: 1.5px solid var(--acc);
+    border-radius: 14px; padding: 6px 7px 7px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,235,180,0.2);
+    backdrop-filter: blur(8px);
     user-select: none; touch-action: none;
+    transition: opacity .15s ease, box-shadow .15s ease, padding .15s ease;
+    min-width: 90px;
   }
-  .spin-title { font-size: 11px; font-weight: 900; color: #f6e2b8; letter-spacing: .5px; }
+  .spin-box.dragging {
+    opacity: 0.78;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.8), 0 0 0 2px rgba(255,213,74,0.55);
+  }
+  .spin-box.collapsed {
+    min-width: 0;
+    padding: 4px 6px;
+    gap: 0;
+    border-radius: 999px;
+  }
+  .spin-box.collapsed .spin-body { display: none; }
+  .spin-head {
+    width: 100%; display: flex; align-items: center; gap: 5px;
+    cursor: grab; padding: 2px 3px; border-radius: 8px;
+    touch-action: none;
+  }
+  .spin-head:active { cursor: grabbing; }
+  .spin-grip {
+    font-size: 12px; color: rgba(246,226,184,0.65); line-height: 1; letter-spacing: -1px;
+    flex: none;
+  }
+  .spin-title {
+    font-size: 11px; font-weight: 900; color: #f6e2b8; letter-spacing: .2px;
+    white-space: nowrap; flex: 1; text-align: center;
+  }
+  .spin-toggle {
+    flex: none; width: 19px; height: 19px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.14); color: #f6e2b8;
+    font-size: 12px; font-weight: 900; line-height: 1; padding: 0;
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+  .spin-toggle:hover { background: rgba(255,255,255,0.24); }
+  .spin-body {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
   .spin-pad {
-    width: 68px; height: 68px; border-radius: 50%; position: relative; cursor: pointer;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #efe6d5 65%, #b8a88a 100%);
-    box-shadow: inset 0 -4px 8px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.5);
+    width: 72px; height: 72px; border-radius: 50%; position: relative; cursor: crosshair;
+    background:
+      radial-gradient(circle at 33% 28%, #ffffff 0%, #f5efe3 52%, #cbbca0 88%, #8f7e60 100%);
+    box-shadow: inset 0 -5px 10px rgba(0,0,0,0.38), inset 0 2px 5px rgba(255,255,255,0.65), 0 3px 8px rgba(0,0,0,0.55);
   }
   .spin-pad.yellow {
-    background: radial-gradient(circle at 35% 30%, #ffe66d 0%, #f5c724 65%, #b88a00 100%);
+    background:
+      radial-gradient(circle at 33% 28%, #fff1a6 0%, #f7cb28 55%, #c99700 88%, #876300 100%);
   }
-  .spin-pad::before, .spin-pad::after { content: ''; position: absolute; background: rgba(0,0,0,0.16); pointer-events: none; }
-  .spin-pad::before { left: 50%; top: 6px; bottom: 6px; width: 1px; transform: translateX(-50%); }
-  .spin-pad::after { top: 50%; left: 6px; right: 6px; height: 1px; transform: translateY(-50%); }
-  .spin-dot {
-    width: 13px; height: 13px; border-radius: 50%; background: #e0281a;
-    border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.6);
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  /* 미스큐 경계 링 */
+  .spin-ring {
+    position: absolute; inset: 7px; border-radius: 50%;
+    border: 1px dashed rgba(210, 45, 35, 0.35);
     pointer-events: none;
   }
+  .spin-pad::before, .spin-pad::after { content: ''; position: absolute; background: rgba(0,0,0,0.18); pointer-events: none; }
+  .spin-pad::before { left: 50%; top: 5px; bottom: 5px; width: 1px; transform: translateX(-50%); }
+  .spin-pad::after { top: 50%; left: 5px; right: 5px; height: 1px; transform: translateY(-50%); }
+  .spin-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff6b5a, #c81b12 70%);
+    border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.65);
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; transition: left .04s linear, top .04s linear;
+  }
+  .spin-actions {
+    width: 100%; display: flex; gap: 4px; justify-content: center;
+  }
   .spin-reset {
-    font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 999px;
-    background: rgba(255,255,255,0.14); color: #f6e2b8; border: 1px solid rgba(255,255,255,0.25);
+    flex: 1;
+    font-size: 10px; font-weight: 900; padding: 3px 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); color: #f6e2b8; border: 1px solid rgba(255,255,255,0.24);
   }
   .spin-reset:active { transform: scale(0.94); }
+  .spin-hint {
+    font-size: 9px; color: rgba(246,226,184,0.58); font-weight: 700; letter-spacing: -.2px;
+  }
 
   @media (max-width: 700px) {
     .hbar h1 { font-size: 20px; } .hbar h1 small { display: none; }
@@ -161,8 +217,9 @@
     .badge { width: 74px; height: 74px; } .badge b { font-size: 20px; }
     .stage { padding: 8px; gap: 10px; }
     .mp-grid { grid-template-columns: 1fr; }
-    .spin-box { right: 8px; bottom: 40px; padding: 6px; }
-    .spin-pad { width: 58px; height: 58px; }
+    .spin-box { right: 8px; bottom: 40px; padding: 5px 6px 6px; min-width: 78px; }
+    .spin-pad { width: 62px; height: 62px; }
+    .spin-hint { display: none; }
   }
   .pwrap { display: flex; justify-content: center; }
   .pwrap canvas { display: block; touch-action: none; border-radius: 14px; }
@@ -200,7 +257,7 @@
     <button class="btn online ttl" id="goLobbyOnline">🚪 대기실 (온라인 멀티플레이)<small>4자리 방 코드 생성 · 최대 3명 · AI 봇 대체 및 1분 내 재접속</small></button>
   </div>
   <details class="rules"><summary>ⓘ 하는 법 (4구 · 3쿠션 · 온라인 대기실)</summary>
-    <b>기본 조작:</b> 내 수구를 누르고 <b>뒤로 당겼다 놓으면</b> 샷 · 우측 하단 <b>당점 패드</b>로 밀어치기(상단)·끌어치기(하단)·좌우 회전 조절<br>
+    <b>기본 조작:</b> 내 수구를 누르고 <b>뒤로 당겼다 놓으면</b> 샷 · <b>당점 패드 상단(⋮⋮)</b>을 끌어 화면 어디로든 이동하거나 <b>− 버튼</b>으로 접어둘 수 있어요<br>
     <b>🔴 4구 규칙:</b> 상대 수구(노란 공)를 건드리지 않고 <b>빨간 공 2개를 모두 맞히면 +10점</b>(연속 턴) · 상대 공 터치 또는 노터치 시 <b>파울(−10점)</b><br>
     <b>🟡 3쿠션 규칙:</b> 공 3개(흰 공, 노란 공, 빨간 공)로 진행 · 제2적구를 맞히기 전까지 <b>쿠션(벽)을 3번 이상 맞히고 두 공을 모두 맞히면 +1점</b>(연속 턴)<br>
     <b>🚪 온라인 대기실:</b> 최대 3명까지 입장 가능(2명 대결 + 3번째 플레이어 관전 후 승자 연승 교대) · 게임 중 이탈 시 AI 봇이 대리 진행하며 1분 내 재접속하면 복귀합니다
@@ -306,9 +363,21 @@
 <section class="view" id="game">
   <div class="stage" style="padding:6px"><div class="pwrap"><canvas class="game" id="cv"></canvas></div></div>
   <div class="spin-box" id="spinBox">
-    <div class="spin-title" id="spinLabel">당점: 중단</div>
-    <div class="spin-pad" id="spinPad"><div class="spin-dot" id="spinDot"></div></div>
-    <button class="spin-reset" id="spinResetBtn">정중앙</button>
+    <div class="spin-head" id="spinDragHandle" title="드래그해서 이동 · 더블클릭 위치 초기화">
+      <span class="spin-grip">⋮⋮</span>
+      <div class="spin-title" id="spinLabel">중단</div>
+      <button type="button" class="spin-toggle" id="spinToggleBtn" title="접기 / 펼치기">−</button>
+    </div>
+    <div class="spin-body">
+      <div class="spin-pad" id="spinPad">
+        <div class="spin-ring"></div>
+        <div class="spin-dot" id="spinDot"></div>
+      </div>
+      <div class="spin-actions">
+        <button type="button" class="spin-reset" id="spinResetBtn">정중앙</button>
+      </div>
+      <div class="spin-hint">상단 끌어 이동</div>
+    </div>
   </div>
 </section>
 
@@ -466,11 +535,11 @@ const AIG = (() => {
   };
 
   const TABLES = {
-    blue: { name: '국제식 로열블루', sub: '기본', cloth: ['#2a7ad8', '#124a8a'], rail: ['#2a2a2a', '#0a0a0a'], trim: '#c8c8d8' },
-    green: { name: '클래식 그린', sub: '동네 당구장', cloth: ['#2a9a5a', '#14663a'], rail: ['#6a3a1a', '#3a1a08'], trim: '#d8b060' },
-    wine: { name: '와인 레드', sub: '라운지 바', cloth: ['#b8303a', '#6a0e18'], rail: ['#4a2a1a', '#200a04'], trim: '#e8c070' },
-    purple: { name: '로열 퍼플', sub: '궁전 당구장', cloth: ['#7a4ad8', '#3a1a7a'], rail: ['#e8e0d0', '#a89a80'], trim: '#ffd54a' },
-    gold: { name: '블랙 & 골드', sub: 'VIP 룸', cloth: ['#2a2a2a', '#0a0a0a'], rail: ['#e8c050', '#8a6010'], trim: '#fff2b0' }
+    blue: { name: '국제식 로열블루', sub: '기본', cloth: ['#2d82e3', '#104480'], rail: ['#3a281d', '#140c08'], rubber: '#1859a8', trim: '#d4d4e0' },
+    green: { name: '클래식 그린', sub: '동네 당구장', cloth: ['#2fa562', '#125c33'], rail: ['#6e3c1b', '#2e1406'], rubber: '#1d7a46', trim: '#e2bc6b' },
+    wine: { name: '와인 레드', sub: '라운지 바', cloth: ['#c23540', '#630b15'], rail: ['#4f2c1b', '#1a0803'], rubber: '#8a1b26', trim: '#ecc574' },
+    purple: { name: '로열 퍼플', sub: '궁전 당구장', cloth: ['#8250e0', '#361673'], rail: ['#e8e0d0', '#998b70'], rubber: '#562aa8', trim: '#ffd54a' },
+    gold: { name: '블랙 & 골드', sub: 'VIP 룸', cloth: ['#303030', '#0a0a0a'], rail: ['#e8c050', '#7a520b'], rubber: '#1a1a1a', trim: '#fff2b0' }
   };
   const OPP = [['🎩', '당구장 사장님'], ['😎', '동네 300점 형'], ['🧔', '수지 500 장인'], ['🥷', '전설의 3쿠션']];
 
@@ -485,7 +554,7 @@ const AIG = (() => {
       if (!id) { id = 'b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); AIG.lset('aig_billiard_cid', id); }
       return id;
     })(),
-    room: null, // { code, hostClientId, status, rules, seats }
+    room: null,
     chatLog: [],
     lastSyncAt: 0
   };
@@ -541,7 +610,6 @@ const AIG = (() => {
       leaveOnlineRoom(false);
     });
 
-    // 게임 중 기존 방장 이탈 -> 내가 새 방장으로 승격
     sock.on('billiard_promote_host', ({ departedClientId, departedName, snapshot }) => {
       NET.isHost = true;
       if (NET.room) {
@@ -555,13 +623,11 @@ const AIG = (() => {
       }
     });
 
-    // 게임 중 참가자 이탈 -> AI 봇 대리 전환 (1분 내 복귀 가능)
     sock.on('billiard_player_left', ({ clientId, name }) => {
       if (!NET.isHost || G.over) return;
       convertOnlinePlayerToAI(clientId, name);
     });
 
-    // 게임 중 이탈했던 플레이어가 1분 내 재접속
     sock.on('billiard_player_rejoined', ({ oldClientId, newClientId, name }) => {
       if (!NET.isHost || G.over) return;
       const idx = G.seatPlayers.findIndex(p => p.clientId === oldClientId || (p.isAI && p.origName === name));
@@ -574,7 +640,6 @@ const AIG = (() => {
       }
     });
 
-    // 재접속자 본인이 게임 화면으로 즉시 복귀
     sock.on('billiard_rejoined_ok', ({ code, room, snapshot }) => {
       NET.online = true;
       NET.roomCode = code;
@@ -590,7 +655,6 @@ const AIG = (() => {
       }
     });
 
-    // 방장으로부터 실시간 게임 상태 수신 (참가자 / 관전자)
     sock.on('billiard_game_state', (data) => {
       if (NET.isHost) return;
       if (!$('game').classList.contains('on')) {
@@ -610,7 +674,6 @@ const AIG = (() => {
       }
     });
 
-    // 참가자가 쏜 샷을 방장이 수신하여 물리 연산 실행
     sock.on('billiard_remote_action', (data) => {
       if (!NET.isHost || G.over) return;
       const activePlayer = G.seatPlayers[G.turn];
@@ -648,36 +711,141 @@ const AIG = (() => {
   const G = {
     gameMode: '4ball', targetScore: 100,
     balls: [], turn: 0, scores: [0, 0], streak: [0, 0],
-    seatPlayers: [], // 온라인 2~3인 플레이어 정보 [{ clientId, name, isAI, origName }]
+    seatPlayers: [],
     phase: 'idle', over: true, friend: false,
     hits: new Set(), cushions: 0, hit2Cushions: null,
     tipX: 0, tipY: 0,
     drag: null, msg: '', pops: [], aim: null,
+    fx: [], shake: 0, cueAnim: null,
     mode: 'L', W: 0, H: 0, opp: null, skill: 0.65
   };
 
-  // ---------- 당점 UI 컨트롤 ----------
+  // ---------- 이동·접기 가능한 당점 위젯 컨트롤 ----------
+  const spinBox = $('spinBox'), spinDragHandle = $('spinDragHandle'), spinToggleBtn = $('spinToggleBtn');
   const spinPad = $('spinPad'), spinDot = $('spinDot'), spinLabel = $('spinLabel');
+  const SPIN_POS_KEY = 'aig_billiard_spin_pos_v2';
+  const SPIN_COLLAPSED_KEY = 'aig_billiard_spin_collapsed';
+  let spinCollapsed = AIG.ls(SPIN_COLLAPSED_KEY) === '1';
+
+  function clampSpinPos(left, top) {
+    const rect = spinBox.getBoundingClientRect();
+    const w = rect.width || 90;
+    const h = rect.height || 120;
+    const headerH = document.querySelector('header')?.offsetHeight || 44;
+    const minL = 6;
+    const maxL = Math.max(minL, window.innerWidth - w - 6);
+    const minT = headerH + 6;
+    const maxT = Math.max(minT, window.innerHeight - h - 6);
+    return [
+      Math.max(minL, Math.min(maxL, Math.round(left))),
+      Math.max(minT, Math.min(maxT, Math.round(top)))
+    ];
+  }
+
+  function applySpinPos(left, top, persist = true) {
+    const [cl, ct] = clampSpinPos(left, top);
+    spinBox.style.right = 'auto';
+    spinBox.style.bottom = 'auto';
+    spinBox.style.left = `${cl}px`;
+    spinBox.style.top = `${ct}px`;
+    if (persist) AIG.lset(SPIN_POS_KEY, JSON.stringify({ left: cl, top: ct }));
+  }
+
+  function restoreSpinPos() {
+    if (!$('game').classList.contains('on')) return;
+    const raw = AIG.ls(SPIN_POS_KEY);
+    if (raw) {
+      try {
+        const p = JSON.parse(raw);
+        if (typeof p.left === 'number' && typeof p.top === 'number') {
+          applySpinPos(p.left, p.top, false);
+          return;
+        }
+      } catch (e) {}
+    }
+    spinBox.style.left = '';
+    spinBox.style.top = '';
+    spinBox.style.right = window.innerWidth <= 700 ? '8px' : '12px';
+    spinBox.style.bottom = window.innerWidth <= 700 ? '40px' : '44px';
+  }
+
+  function applySpinCollapsed(val) {
+    spinCollapsed = Boolean(val);
+    spinBox.classList.toggle('collapsed', spinCollapsed);
+    spinToggleBtn.textContent = spinCollapsed ? '+' : '−';
+    spinToggleBtn.title = spinCollapsed ? '당점 펼치기' : '당점 접기';
+    AIG.lset(SPIN_COLLAPSED_KEY, spinCollapsed ? '1' : '0');
+    updateSpinUI();
+    if (spinBox.style.left) {
+      requestAnimationFrame(() => {
+        applySpinPos(parseFloat(spinBox.style.left) || 0, parseFloat(spinBox.style.top) || 0, false);
+      });
+    }
+  }
+
   function updateSpinUI() {
-    const px = 50 + G.tipX * 36;
-    const py = 50 + G.tipY * 36;
+    const px = 50 + G.tipX * 37;
+    const py = 50 + G.tipY * 37;
     spinDot.style.left = `${px}%`;
     spinDot.style.top = `${py}%`;
 
     const parts = [];
-    if (G.tipY < -0.22) parts.push('밀어치기');
-    else if (G.tipY > 0.22) parts.push('끌어치기');
-    if (G.tipX < -0.22) parts.push('좌회전');
-    else if (G.tipX > 0.22) parts.push('우회전');
-    spinLabel.textContent = parts.length ? `당점: ${parts.join('·')}` : '당점: 중단';
+    if (G.tipY < -0.22) parts.push('밀어');
+    else if (G.tipY > 0.22) parts.push('끌어');
+    if (G.tipX < -0.22) parts.push('좌');
+    else if (G.tipX > 0.22) parts.push('우');
+    if (spinCollapsed) {
+      spinLabel.textContent = parts.length ? `당점 ${parts.join('·')}` : '당점';
+    } else {
+      spinLabel.textContent = parts.length ? parts.join('·') : '중단';
+    }
     spinPad.classList.toggle('yellow', G.turn === 1);
   }
+
+  // 당점 박스 자체 이동 드래그 (상단 핸들)
+  let boxDrag = null;
+  spinDragHandle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#spinToggleBtn')) return;
+    e.stopPropagation();
+    const r = spinBox.getBoundingClientRect();
+    boxDrag = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false };
+    spinBox.classList.add('dragging');
+    spinDragHandle.setPointerCapture(e.pointerId);
+  });
+  spinDragHandle.addEventListener('pointermove', (e) => {
+    if (!boxDrag || e.pointerId !== boxDrag.id) return;
+    e.stopPropagation();
+    boxDrag.moved = true;
+    applySpinPos(e.clientX - boxDrag.ox, e.clientY - boxDrag.oy, false);
+  });
+  const endBoxDrag = (e) => {
+    if (!boxDrag || (e && e.pointerId !== boxDrag.id)) return;
+    spinBox.classList.remove('dragging');
+    if (boxDrag.moved) {
+      const r = spinBox.getBoundingClientRect();
+      applySpinPos(r.left, r.top, true);
+    }
+    boxDrag = null;
+  };
+  spinDragHandle.addEventListener('pointerup', endBoxDrag);
+  spinDragHandle.addEventListener('pointercancel', endBoxDrag);
+  spinDragHandle.addEventListener('dblclick', (e) => {
+    if (e.target.closest('#spinToggleBtn')) return;
+    AIG.lset(SPIN_POS_KEY, null);
+    restoreSpinPos();
+    toast('당점 위치를 기본 자리로 되돌렸어요');
+  });
+  spinToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applySpinCollapsed(!spinCollapsed);
+    tone(1050, .035, 'triangle', .06);
+  });
 
   function setTipFromPointer(e) {
     if (G.over || G.phase !== 'aim' || !myTurn()) return;
     const r = spinPad.getBoundingClientRect();
-    let nx = ((e.clientX - r.left) / r.width - 0.5) * 2.5;
-    let ny = ((e.clientY - r.top) / r.height - 0.5) * 2.5;
+    let nx = ((e.clientX - r.left) / r.width - 0.5) * 2.55;
+    let ny = ((e.clientY - r.top) / r.height - 0.5) * 2.55;
     const dist = Math.hypot(nx, ny);
     if (dist > 1) { nx /= dist; ny /= dist; }
     if (dist < 0.14) { nx = 0; ny = 0; }
@@ -688,23 +856,54 @@ const AIG = (() => {
 
   let spinDragging = false;
   spinPad.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
     AIG.ac();
     if (G.over || G.phase !== 'aim' || !myTurn()) return;
     spinDragging = true;
     spinPad.setPointerCapture(e.pointerId);
     setTipFromPointer(e);
   });
-  spinPad.addEventListener('pointermove', (e) => { if (spinDragging) setTipFromPointer(e); });
-  spinPad.addEventListener('pointerup', () => { spinDragging = false; });
-  $('spinResetBtn').addEventListener('click', () => {
+  spinPad.addEventListener('pointermove', (e) => {
+    if (!spinDragging) return;
+    e.stopPropagation();
+    setTipFromPointer(e);
+  });
+  spinPad.addEventListener('pointerup', (e) => { e.stopPropagation(); spinDragging = false; });
+  spinPad.addEventListener('pointercancel', () => { spinDragging = false; });
+  $('spinResetBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
     if (G.over || G.phase !== 'aim' || !myTurn()) return;
     G.tipX = 0; G.tipY = 0;
     updateSpinUI();
     tone(1200, .04, 'triangle', .08);
   });
+  spinBox.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  // ---------- FX (충격파 링 · 분진 파티클 · 미세 쉐이크) ----------
+  function spawnRing(x, y, col, maxR = 26, dur = 320) {
+    G.fx.push({ kind: 'ring', x, y, col, maxR, dur, t0: performance.now() });
+  }
+  function spawnSparks(x, y, col, cnt = 6, spd = 110) {
+    const now = performance.now();
+    for (let i = 0; i < cnt; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = spd * (0.4 + Math.random() * 0.7);
+      G.fx.push({
+        kind: 'spark', x, y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        col, r: 1.5 + Math.random() * 2, dur: 260 + Math.random() * 180, t0: now
+      });
+    }
+  }
+  function addShake(amt) {
+    G.shake = Math.min(4.5, Math.max(G.shake, amt));
+  }
 
   function setupBalls(mode) {
-    const mkBall = (id, x, y) => ({ id, x, y, vx: 0, vy: 0, follow: 0, side: 0, dirX: 0, dirY: 0 });
+    const mkBall = (id, x, y) => ({
+      id, x, y, vx: 0, vy: 0, follow: 0, side: 0, dirX: 0, dirY: 0,
+      spotX: 0.22, spotY: -0.18, spotZ: 0.96
+    });
     if (mode === '3cushion') {
       return [
         mkBall(0, TW * 0.25, TH * 0.68),
@@ -724,13 +923,34 @@ const AIG = (() => {
     if (state.hit2Cushions === null) state.cushions += 1;
   }
 
+  function rotateBallSpot(b, dx, dy) {
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.0001) return;
+    const theta = dist / BR;
+    // 이동 방향과 수직인 축을 기준으로 구 위 점(spotX, spotY, spotZ)을 간단 회전
+    const ax = -dy / dist, ay = dx / dist;
+    const c = Math.cos(theta), s = Math.sin(theta);
+    const kDotV = ax * b.spotX + ay * b.spotY;
+    const cx = ay * b.spotZ;
+    const cy = -ax * b.spotZ;
+    const cz = ax * b.spotY - ay * b.spotX;
+    let nx = b.spotX * c + cx * s + ax * kDotV * (1 - c);
+    let ny = b.spotY * c + cy * s + ay * kDotV * (1 - c);
+    let nz = b.spotZ * c + cz * s;
+    const norm = Math.hypot(nx, ny, nz) || 1;
+    b.spotX = nx / norm; b.spotY = ny / norm; b.spotZ = nz / norm;
+  }
+
   function step(balls, dt, sim) {
     const state = sim || G;
     const cueId = state.cueId !== undefined ? state.cueId : G.turn;
 
     for (const b of balls) {
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      const dx = b.vx * dt, dy = b.vy * dt;
+      b.x += dx;
+      b.y += dy;
+      if (!sim && (b.id === 0 || b.id === 1)) rotateBallSpot(b, dx, dy);
+
       const sp = Math.hypot(b.vx, b.vy);
       if (sp > 0) {
         const dec = 200 * dt;
@@ -802,6 +1022,11 @@ const AIG = (() => {
         }
         if (!sim) {
           const v = Math.min(1, rv / 900);
+          const hx = (a.x + b.x) / 2, hy = (a.y + b.y) / 2;
+          const isFoul = G.gameMode === '4ball' && targetId === (1 - cueId);
+          spawnRing(hx, hy, isFoul ? '#ff5544' : '#ffe27a', 16 + v * 20, 280);
+          spawnSparks(hx, hy, isFoul ? '#ff7a6a' : '#fff4c8', Math.round(3 + v * 6), 70 + v * 120);
+          if (v > 0.35) addShake(v * 2.4);
           noise(.03, 4200, 3, .15 + v * .7);
           tone(2500, .02, 'sine', v * .12);
         }
@@ -810,7 +1035,16 @@ const AIG = (() => {
   }
 
   const moving = (balls) => balls.some((b) => Math.hypot(b.vx, b.vy) > 0.1);
-  function cush(b) { const v = Math.min(1, Math.hypot(b.vx, b.vy) / 900); if (v > .05) noise(.05, 320, 1, v * .4); }
+  function cush(b) {
+    const v = Math.min(1, Math.hypot(b.vx, b.vy) / 900);
+    if (v > .05) {
+      noise(.05, 320, 1, v * .4);
+      const wx = b.x <= BR + 1 ? 0 : (b.x >= TW - BR - 1 ? TW : b.x);
+      const wy = b.y <= BR + 1 ? 0 : (b.y >= TH - BR - 1 ? TH : b.y);
+      spawnRing(wx, wy, 'rgba(255,255,255,0.65)', 12 + v * 14, 240);
+      if (v > 0.45) addShake(v * 1.5);
+    }
+  }
 
   const pname = (p) => {
     if (NET.online && G.seatPlayers[p]) return G.seatPlayers[p].name;
@@ -841,7 +1075,7 @@ const AIG = (() => {
     if (!snap) return;
     G.gameMode = snap.gameMode;
     G.targetScore = snap.targetScore;
-    G.balls = snap.balls;
+    G.balls = snap.balls.map((b) => Object.assign({ spotX: 0.22, spotY: -0.18, spotZ: 0.96 }, b));
     G.turn = snap.turn;
     G.scores = snap.scores;
     G.streak = snap.streak;
@@ -879,7 +1113,6 @@ const AIG = (() => {
     G.msg = notice;
     broadcastOnlineGameState(notice);
 
-    // 현재 턴이 이탈한 플레이어(0번 또는 1번)였다면 즉시 AI 샷 실행
     if ((idx === 0 || idx === 1) && G.turn === idx && G.phase === 'aim') {
       G.phase = 'ai';
       setTimeout(() => aiTurn(idx), 900);
@@ -897,13 +1130,13 @@ const AIG = (() => {
     Object.assign(G, {
       balls: setupBalls(curMode), turn: 0, scores: [0, 0], streak: [0, 0],
       over: false, hits: new Set(), cushions: 0, hit2Cushions: null,
-      tipX: 0, tipY: 0, pops: [], drag: null, skill: Math.min(.95, .55 + rec.rp / 1500)
+      tipX: 0, tipY: 0, pops: [], fx: [], shake: 0, cueAnim: null, drag: null, skill: Math.min(.95, .55 + rec.rp / 1500)
     });
     updateSpinUI();
     $('againBtn').style.display = '';
     $('toWrBtn').style.display = 'none';
     if (!friend) AIG.lset(cfg.pend, '1');
-    AIG.show('game'); layout();
+    AIG.show('game'); layout(); restoreSpinPos();
     G.phase = 'aim';
     G.msg = curMode === '3cushion'
       ? '초구! 3쿠션 이상 후 노란 공·빨간 공을 맞히세요'
@@ -929,7 +1162,7 @@ const AIG = (() => {
     Object.assign(G, {
       balls: setupBalls(G.gameMode), turn: startTurn, scores: [0, 0], streak: [0, 0],
       over: false, hits: new Set(), cushions: 0, hit2Cushions: null,
-      tipX: 0, tipY: 0, pops: [], drag: null, skill: 0.75
+      tipX: 0, tipY: 0, pops: [], fx: [], shake: 0, cueAnim: null, drag: null, skill: 0.75
     });
     updateSpinUI();
 
@@ -941,18 +1174,24 @@ const AIG = (() => {
     });
 
     $('endModal').classList.remove('show');
-    AIG.show('game'); layout();
+    AIG.show('game'); layout(); restoreSpinPos();
     nextTurn();
   }
 
   function shoot(vx, vy, tipX = G.tipX, tipY = G.tipY) {
     const c = G.balls[G.turn];
     const sp = Math.hypot(vx, vy);
+    const ang = Math.atan2(vy, vx);
     c.vx = vx; c.vy = vy;
     c.dirX = sp > 0 ? vx / sp : 0;
     c.dirY = sp > 0 ? vy / sp : 0;
     c.follow = -tipY * sp * 0.78;
     c.side = tipX * 1.15;
+
+    // 샷 타격 피드백 (초크 가루 + 큐대 스트로크 잔상 + 미세 쉐이크)
+    spawnSparks(c.x - Math.cos(ang) * BR, c.y - Math.sin(ang) * BR, '#8ec8ff', 7, 90);
+    G.cueAnim = { x: c.x, y: c.y, a: ang, startLen: Math.min(240, sp / 1720 * 240), t0: performance.now() };
+    addShake(Math.min(2.6, sp / 750));
 
     G.hits = new Set();
     G.cushions = 0;
@@ -965,7 +1204,7 @@ const AIG = (() => {
   }
 
   function resolve() {
-    if (NET.online && !NET.isHost) return; // 물리 및 판정은 방장만 수행
+    if (NET.online && !NET.isHost) return;
     const p = G.turn;
 
     if (G.gameMode === '4ball') {
@@ -987,6 +1226,7 @@ const AIG = (() => {
         G.scores[p] += 10;
         G.streak[p] += 1;
         pop(G.streak[p] > 1 ? `득점! +10점 (${G.streak[p]}연속)` : '득점! +10점', '#ffd54a');
+        spawnRing(G.balls[p].x, G.balls[p].y, '#ffd54a', 52, 500);
         tone(880, .1, 'triangle', .14); tone(1174, .14, 'triangle', .14, .08);
         if (G.scores[p] >= G.targetScore) return finish(p, `${G.targetScore}점 선취 달성!`);
         return nextTurn();
@@ -1001,6 +1241,7 @@ const AIG = (() => {
       G.scores[p] += 1;
       G.streak[p] += 1;
       pop(G.streak[p] > 1 ? `3쿠션 득점! +1점 (${G.streak[p]}연속)` : '3쿠션 득점! +1점', '#ffd54a');
+      spawnRing(G.balls[p].x, G.balls[p].y, '#ffd54a', 52, 500);
       tone(880, .1, 'triangle', .14); tone(1174, .14, 'triangle', .14, .08);
       if (G.scores[p] >= G.targetScore) return finish(p, `3쿠션 ${G.targetScore}점 달성!`);
       return nextTurn();
@@ -1042,7 +1283,6 @@ const AIG = (() => {
   function finish(w, why) {
     G.over = true; G.phase = 'idle';
 
-    // 온라인 2~3인 대결 종료 처리 (3명일 경우 승자 잔류 + 3번째 플레이어 자동 로테이션)
     if (NET.online) {
       const winnerName = pname(w);
       const loserIdx = 1 - w;
@@ -1061,12 +1301,11 @@ const AIG = (() => {
 
         broadcastOnlineGameState('', { title: `${winnerName} 승리!`, info: infoTxt, chg: chgTxt });
 
-        // 방장이 4초 후 자동으로 승자 + 3번 대기자 매치 시작
         if (NET.isHost) {
           setTimeout(() => {
             if (!NET.online || !NET.room || NET.room.status !== 'playing') return;
             const rotated = [G.seatPlayers[w], G.seatPlayers[2], G.seatPlayers[loserIdx]];
-            NET.room.seats = rotated.map((sp, i) => ({
+            NET.room.seats = rotated.map((sp) => ({
               clientId: sp.clientId,
               name: sp.origName || sp.name,
               isAI: sp.isAI,
@@ -1090,7 +1329,6 @@ const AIG = (() => {
       return;
     }
 
-    // 싱글 / 로컬 친구 대전 종료 처리
     const cfg = MODES[G.gameMode], rec = RECS[G.gameMode];
     localStorage.removeItem(cfg.pend);
     let chg = '';
@@ -1205,12 +1443,15 @@ const AIG = (() => {
   function layout() {
     G.mode = innerWidth < innerHeight ? 'P' : 'L';
     const tw = TW + RAIL * 2 + 20, th = TH + RAIL * 2 + 20;
-    if (G.mode === 'L') { G.W = tw; G.H = th + HUD + 34; } else { G.W = th; G.H = tw + HUD + 34; }
-    const s = Math.min((innerWidth - 12) / G.W, (innerHeight - 70) / G.H);
+    if (G.mode === 'L') { G.W = tw; G.H = th + HUD + 38; } else { G.W = th; G.H = tw + HUD + 38; }
+    const s = Math.min((innerWidth - 12) / G.W, (innerHeight - 68) / G.H);
     cv.style.width = `${G.W * s}px`; cv.style.height = `${G.H * s}px`;
     BG = null;
+    if (spinBox.style.left) {
+      requestAnimationFrame(() => applySpinPos(parseFloat(spinBox.style.left) || 0, parseFloat(spinBox.style.top) || 0, false));
+    }
   }
-  addEventListener('resize', () => { if ($('game').classList.contains('on')) layout(); });
+  addEventListener('resize', () => { if ($('game').classList.contains('on')) { layout(); restoreSpinPos(); } });
 
   function tf(g) {
     if (G.mode === 'L') g.translate(RAIL + 10, HUD + RAIL + 10);
@@ -1222,59 +1463,131 @@ const AIG = (() => {
     return [Y, -X];
   }
 
+  function drawDiamond(g, x, y, r, rot = 0) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rot);
+    g.beginPath();
+    g.moveTo(0, -r * 1.15);
+    g.lineTo(r * 0.72, 0);
+    g.lineTo(0, r * 1.15);
+    g.lineTo(-r * 0.72, 0);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
   function buildBG(d) {
     const [c, g] = AIG.mk(G.W, G.H, d), T = TABLES[tableSkin];
     g.save(); tf(g);
-    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 30; g.shadowOffsetY = 12;
-    let gr = g.createLinearGradient(0, -RAIL, 0, TH + RAIL);
-    gr.addColorStop(0, T.rail[0]); gr.addColorStop(1, T.rail[1]);
-    g.fillStyle = gr; g.beginPath(); g.roundRect(-RAIL - 8, -RAIL - 8, TW + RAIL * 2 + 16, TH + RAIL * 2 + 16, 22); g.fill();
+
+    // 외곽 나무 레일 + 그림자
+    g.shadowColor = 'rgba(0,0,0,.78)'; g.shadowBlur = 32; g.shadowOffsetY = 12;
+    let gr = g.createLinearGradient(0, -RAIL - 8, 0, TH + RAIL + 8);
+    gr.addColorStop(0, T.rail[0]); gr.addColorStop(0.5, T.rail[1]); gr.addColorStop(1, T.rail[0]);
+    g.fillStyle = gr;
+    g.beginPath(); g.roundRect(-RAIL - 8, -RAIL - 8, TW + RAIL * 2 + 16, TH + RAIL * 2 + 16, 24); g.fill();
     g.shadowColor = 'transparent';
 
-    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2;
-    g.beginPath(); g.roundRect(-RAIL - 4, -RAIL - 4, TW + RAIL * 2 + 8, TH + RAIL * 2 + 8, 18); g.stroke();
-
-    for (let i = 0; i < 400; i++) {
-      g.strokeStyle = `rgba(0,0,0,${Math.random() * .12})`; g.lineWidth = 1;
-      const y = -RAIL + Math.random() * (TH + RAIL * 2);
-      g.beginPath(); g.moveTo(-RAIL, y); g.lineTo(TW + RAIL, y + (Math.random() - .5) * 4); g.stroke();
+    // 레일 나무결 디테일
+    for (let i = 0; i < 480; i++) {
+      g.strokeStyle = i % 3 === 0 ? `rgba(255,235,200,${Math.random() * .045})` : `rgba(0,0,0,${Math.random() * .16})`;
+      g.lineWidth = 1;
+      const y = -RAIL - 6 + Math.random() * (TH + RAIL * 2 + 12);
+      g.beginPath(); g.moveTo(-RAIL - 4, y); g.lineTo(TW + RAIL + 4, y + (Math.random() - .5) * 4); g.stroke();
     }
 
+    // 상단 베벨 하이라이트
+    g.strokeStyle = 'rgba(255,245,220,.22)'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(-RAIL - 5, -RAIL - 5, TW + RAIL * 2 + 10, TH + RAIL * 2 + 10, 21); g.stroke();
+
+    // 4개 코너 메탈릭 코너캡
+    const corners = [
+      [-RAIL - 7, -RAIL - 7, 1, 1],
+      [TW + RAIL + 7, -RAIL - 7, -1, 1],
+      [-RAIL - 7, TH + RAIL + 7, 1, -1],
+      [TW + RAIL + 7, TH + RAIL + 7, -1, -1]
+    ];
+    for (const [cx0, cy0, sx, sy] of corners) {
+      g.save();
+      g.translate(cx0, cy0);
+      g.scale(sx, sy);
+      const mg = g.createLinearGradient(0, 0, 38, 38);
+      mg.addColorStop(0, '#fff3cd');
+      mg.addColorStop(0.45, T.trim);
+      mg.addColorStop(1, '#4a3d28');
+      g.fillStyle = mg;
+      g.beginPath();
+      g.moveTo(0, 22);
+      g.quadraticCurveTo(0, 0, 22, 0);
+      g.lineTo(36, 0);
+      g.lineTo(0, 36);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+
+    // 캐롬 다이아몬드 포인트 마커
     g.fillStyle = T.trim;
     for (let i = 1; i < 8; i++) {
       const x = i * TW / 8;
-      for (const y of [-RAIL / 2 - 2, TH + RAIL / 2 + 2]) {
-        g.beginPath(); g.arc(x, y, i === 4 ? 3.5 : 2.5, 0, 7); g.fill();
+      for (const y of [-RAIL / 2 - 4, TH + RAIL / 2 + 4]) {
+        drawDiamond(g, x, y, i === 4 ? 4.4 : 3.2, 0);
       }
     }
     for (let i = 1; i < 4; i++) {
       const y = i * TH / 4;
-      for (const x of [-RAIL / 2 - 2, TW + RAIL / 2 + 2]) {
-        g.beginPath(); g.arc(x, y, i === 2 ? 3.5 : 2.5, 0, 7); g.fill();
+      for (const x of [-RAIL / 2 - 4, TW + RAIL / 2 + 4]) {
+        drawDiamond(g, x, y, i === 2 ? 4.4 : 3.2, Math.PI / 2);
       }
     }
 
-    gr = g.createRadialGradient(TW / 2, TH / 2, 40, TW / 2, TH / 2, TW * .65);
+    // 쿠션 고무 엣지 (내부 입체 테두리)
+    g.fillStyle = T.rubber || '#144c8a';
+    g.beginPath(); g.roundRect(-10, -10, TW + 20, TH + 20, 6); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 2; g.strokeRect(-10, -10, TW + 20, TH + 20);
+
+    // 라사지(천) 영역
+    gr = g.createRadialGradient(TW / 2, TH / 2, 30, TW / 2, TH / 2, TW * .68);
     gr.addColorStop(0, T.cloth[0]); gr.addColorStop(1, T.cloth[1]);
-    g.fillStyle = gr; g.fillRect(-6, -6, TW + 12, TH + 12);
-    for (let i = 0; i < 6000; i++) {
-      g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * .05})`;
+    g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
+
+    // 직물 노이즈
+    for (let i = 0; i < 7000; i++) {
+      g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * .048})`;
       g.fillRect(Math.random() * TW, Math.random() * TH, 1.5, 1.5);
     }
 
-    g.strokeStyle = 'rgba(0,0,0,.42)'; g.lineWidth = 6; g.strokeRect(-3, -3, TW + 6, TH + 6);
-    g.strokeStyle = T.trim; g.lineWidth = 1.5; g.strokeRect(-6, -6, TW + 12, TH + 12);
+    // 쿠션 안쪽 드롭 섀도우 (현실적인 깊이감)
+    const shTop = g.createLinearGradient(0, 0, 0, 14);
+    shTop.addColorStop(0, 'rgba(0,0,0,0.42)'); shTop.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shTop; g.fillRect(0, 0, TW, 14);
+    const shBot = g.createLinearGradient(0, TH, 0, TH - 14);
+    shBot.addColorStop(0, 'rgba(0,0,0,0.34)'); shBot.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shBot; g.fillRect(0, TH - 14, TW, 14);
+    const shL = g.createLinearGradient(0, 0, 14, 0);
+    shL.addColorStop(0, 'rgba(0,0,0,0.38)'); shL.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shL; g.fillRect(0, 0, 14, TH);
+    const shR = g.createLinearGradient(TW, 0, TW - 14, 0);
+    shR.addColorStop(0, 'rgba(0,0,0,0.38)'); shR.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shR; g.fillRect(TW - 14, 0, 14, TH);
 
-    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.5;
+    // 초구 라인 & 스팟 마커
+    g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(TW * .25, 0); g.lineTo(TW * .25, TH); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.45)';
     [[TW * .25, TH * .5], [TW * .5, TH * .5], [TW * .75, TH * .5], [TW * .25, TH * .32], [TW * .25, TH * .68]].forEach(([sx, sy]) => {
-      g.beginPath(); g.arc(sx, sy, 2.5, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.46)';
+      g.beginPath(); g.arc(sx, sy, 2.8, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1; g.stroke();
     });
 
-    gr = g.createRadialGradient(TW / 2, TH / 2, 100, TW / 2, TH / 2, TW * .7);
-    gr.addColorStop(0, 'rgba(255,240,200,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.25)');
+    // 중앙 램프 광원 + 모서리 비네팅
+    gr = g.createRadialGradient(TW / 2, TH / 2, 60, TW / 2, TH / 2, TW * .68);
+    gr.addColorStop(0, 'rgba(255,248,215,.11)');
+    gr.addColorStop(0.65, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,.28)');
     g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
+
     g.restore();
     return c;
   }
@@ -1284,28 +1597,51 @@ const AIG = (() => {
     const key = id + '_' + d;
     if (ballSpr[key]) return ballSpr[key];
     const S = 64, [c, g] = AIG.mk(S, S, d), r = S / 2 - 2;
-    const baseCol = id === 0 ? '#fbf8f0' : id === 1 ? '#f5c724' : '#d82222';
+    const baseCol = id === 0 ? '#fdfaf2' : id === 1 ? '#f7c924' : '#da2222';
     g.save(); g.beginPath(); g.arc(S / 2, S / 2, r, 0, 7); g.clip();
     g.fillStyle = baseCol; g.fillRect(0, 0, S, S);
 
-    if (id === 0 || id === 1) {
-      g.fillStyle = id === 0 ? 'rgba(220,30,30,.85)' : 'rgba(180,20,20,.85)';
-      g.beginPath(); g.arc(S / 2 + 7, S / 2 - 5, 3.2, 0, 7); g.fill();
-    }
-    const sh = g.createRadialGradient(S * .35, S * .3, 2, S / 2, S / 2, r * 1.05);
-    sh.addColorStop(0, 'rgba(255,255,255,.75)');
-    sh.addColorStop(.25, 'rgba(255,255,255,.05)');
-    sh.addColorStop(.8, 'rgba(0,0,0,.15)');
-    sh.addColorStop(1, 'rgba(0,0,0,.55)');
+    // 입체 쉐이딩 + 천 반사 림라이트
+    const sh = g.createRadialGradient(S * .34, S * .28, 1.5, S / 2, S / 2, r * 1.08);
+    sh.addColorStop(0, 'rgba(255,255,255,.88)');
+    sh.addColorStop(.18, 'rgba(255,255,255,.12)');
+    sh.addColorStop(.72, 'rgba(0,0,0,.14)');
+    sh.addColorStop(1, 'rgba(0,0,0,.58)');
     g.fillStyle = sh; g.fillRect(0, 0, S, S);
+
+    // 상단 스펙큘러 글로시 점
+    g.fillStyle = 'rgba(255,255,255,.72)';
+    g.beginPath(); g.ellipse(S * .35, S * .27, 6.2, 3.6, -0.55, 0, 7); g.fill();
     g.restore();
     return (ballSpr[key] = c);
   }
 
   function drawBall(g, b, d) {
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    g.beginPath(); g.ellipse(b.x + 3, b.y + 4, BR, BR * .85, 0, 0, 7); g.fill();
+    // 광원 기준 살짝 벌어지는 바닥 그림자
+    const lx = (b.x - TW / 2) * 0.015;
+    const ly = (b.y - TH / 2) * 0.015;
+    g.fillStyle = 'rgba(0,0,0,.38)';
+    g.beginPath();
+    g.ellipse(b.x + 2.6 + lx, b.y + 4.2 + ly, BR * 1.04, BR * 0.86, 0, 0, 7);
+    g.fill();
+
+    // 공 본체
     g.drawImage(ballSprite(b.id, d), b.x - BR, b.y - BR, BR * 2, BR * 2);
+
+    // 회전하는 빨간 스팟 (흰 공 / 노란 공 전용)
+    if ((b.id === 0 || b.id === 1) && (b.spotZ === undefined || b.spotZ > -0.15)) {
+      const sx = b.spotX ?? 0.22, sy = b.spotY ?? -0.18, sz = b.spotZ ?? 0.96;
+      const depth = Math.max(0.25, sz);
+      g.save();
+      g.beginPath(); g.arc(b.x, b.y, BR - 0.8, 0, 7); g.clip();
+      g.translate(b.x + sx * BR * 0.82, b.y + sy * BR * 0.82);
+      g.globalAlpha = Math.min(0.92, (sz + 0.15) * 1.1);
+      g.fillStyle = b.id === 0 ? '#d82020' : '#a81414';
+      g.beginPath();
+      g.ellipse(0, 0, 3.2 * (0.65 + 0.35 * depth), 3.2 * depth, Math.atan2(sy, sx), 0, 7);
+      g.fill();
+      g.restore();
+    }
   }
 
   const tx = (p, dv, L) => dv > 0 ? (L - BR - p) / dv : dv < 0 ? (BR - p) / dv : 1e9;
@@ -1327,35 +1663,45 @@ const AIG = (() => {
     if (!hit) tmin = Math.min(tmin, wt);
 
     g.save(); g.globalAlpha = alpha;
-    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.setLineDash([8, 6]);
+    // 주 조준선
+    const lineGr = g.createLinearGradient(c.x, c.y, c.x + dx * tmin, c.y + dy * tmin);
+    lineGr.addColorStop(0, 'rgba(255,255,255,0.95)');
+    lineGr.addColorStop(1, 'rgba(255,255,255,0.68)');
+    g.strokeStyle = lineGr; g.lineWidth = 2.2; g.setLineDash([7, 5]);
     g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(c.x + dx * tmin, c.y + dy * tmin); g.stroke();
     g.setLineDash([]);
 
     const gx = c.x + dx * tmin, gy = c.y + dy * tmin;
-    g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(gx, gy, BR, 0, 7); g.stroke();
+    // 고스트볼
+    g.fillStyle = 'rgba(255,255,255,0.12)';
+    g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 1.8;
+    g.beginPath(); g.arc(gx, gy, BR, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.arc(gx, gy, 2.2, 0, 7); g.fillStyle = '#fff'; g.fill();
 
     if (hit) {
       const isFoulBall = G.gameMode === '4ball' && hit.id === (1 - G.turn);
       const nx = (hit.x - gx) / (2 * BR), ny = (hit.y - gy) / (2 * BR);
+      // 1적구 진행 방향
       g.strokeStyle = isFoulBall ? '#ff4a3a' : '#ffd54a'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(hit.x, hit.y); g.lineTo(hit.x + nx * 100, hit.y + ny * 100); g.stroke();
+      g.beginPath(); g.moveTo(hit.x, hit.y); g.lineTo(hit.x + nx * 112, hit.y + ny * 112); g.stroke();
 
+      // 수구 분리각 (당점 밀어/끌어 반영)
       const tx1 = -ny, ty1 = nx;
       const dot = dx * tx1 + dy * ty1;
       const sx = dot >= 0 ? tx1 : -tx1, sy = dot >= 0 ? ty1 : -ty1;
-      const followShift = -G.tipY * 70;
-      const endX = gx + sx * 110 + dx * followShift;
-      const endY = gy + sy * 110 + dy * followShift;
+      const followShift = -G.tipY * 78;
+      const endX = gx + sx * 120 + dx * followShift;
+      const endY = gy + sy * 120 + dy * followShift;
 
-      g.strokeStyle = 'rgba(130, 230, 255, 0.8)'; g.lineWidth = 2; g.setLineDash([4, 4]);
+      g.strokeStyle = 'rgba(130, 232, 255, 0.88)'; g.lineWidth = 2; g.setLineDash([4, 4]);
       g.beginPath();
       g.moveTo(gx, gy);
-      g.quadraticCurveTo(gx + sx * 55, gy + sy * 55, endX, endY);
+      g.quadraticCurveTo(gx + sx * 58, gy + sy * 58, endX, endY);
       g.stroke();
       g.setLineDash([]);
 
       if (isFoulBall) {
-        g.strokeStyle = '#ff4a3a'; g.lineWidth = 3;
+        g.strokeStyle = '#ff4a3a'; g.lineWidth = 3.2;
         g.beginPath(); g.moveTo(gx - 8, gy - 8); g.lineTo(gx + 8, gy + 8); g.moveTo(gx + 8, gy - 8); g.lineTo(gx - 8, gy + 8); g.stroke();
       }
     } else {
@@ -1367,8 +1713,8 @@ const AIG = (() => {
       const rrx = rx * cosA - ry * sinA;
       const rry = rx * sinA + ry * cosA;
 
-      g.strokeStyle = 'rgba(130, 230, 255, 0.7)'; g.lineWidth = 2; g.setLineDash([5, 5]);
-      g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + rrx * 145, gy + rry * 145); g.stroke();
+      g.strokeStyle = 'rgba(130, 232, 255, 0.78)'; g.lineWidth = 2; g.setLineDash([5, 5]);
+      g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + rrx * 165, gy + rry * 165); g.stroke();
       g.setLineDash([]);
     }
     g.restore();
@@ -1390,12 +1736,22 @@ const AIG = (() => {
       if (!moving(G.balls)) resolve();
     }
 
+    // 쉐이크 감쇠
+    let sx = 0, sy = 0;
+    if (G.shake > 0.05) {
+      sx = (Math.random() - 0.5) * 2 * G.shake;
+      sy = (Math.random() - 0.5) * 2 * G.shake;
+      G.shake *= Math.pow(0.015, dt);
+    } else G.shake = 0;
+
     const d = AIG.hidpi(cv, G.W, G.H);
     if (cv._changed) { cv._changed = false; BG = null; }
     if (!BG) BG = buildBG(d);
 
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, G.W, G.H);
+    ctx.save();
+    ctx.translate(sx, sy);
     ctx.drawImage(BG, 0, 0, G.W, G.H);
 
     // 상단 점수판 HUD
@@ -1403,31 +1759,86 @@ const AIG = (() => {
     for (let p = 0; p < 2; p++) {
       const x = 8 + p * (hw + 12), on = G.turn === p && !G.over;
       ctx.fillStyle = on ? 'rgba(216,168,74,.28)' : 'rgba(255,255,255,.06)';
-      ctx.beginPath(); ctx.roundRect(x, 6, hw, 50, 12); ctx.fill();
-      if (on) { ctx.strokeStyle = '#d8a84a'; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.beginPath(); ctx.roundRect(x, 6, hw, 52, 12); ctx.fill();
+      if (on) { ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2; ctx.stroke(); }
 
-      ctx.drawImage(ballSprite(p, d), x + 10, 12, 20, 20);
+      ctx.drawImage(ballSprite(p, d), x + 10, 12, 21, 21);
       ctx.fillStyle = '#f6e2b8'; ctx.font = "15px 'Black Han Sans'"; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       const label = NET.online && G.seatPlayers[p]
         ? G.seatPlayers[p].name
         : (p === 0 ? (G.friend ? '1P' : '나') : (G.friend ? '2P' : `${G.opp.icon} ${G.opp.name}`));
-      ctx.fillText(label, x + 35, 22);
+      ctx.fillText(label, x + 36, 22);
+
+      // 연속 득점 배지
+      if (G.streak[p] >= 2) {
+        ctx.fillStyle = '#ffd54a';
+        ctx.font = "11px 'Noto Sans KR'";
+        ctx.fillText(`🔥${G.streak[p]}연속`, x + 36, 35);
+      }
 
       ctx.fillStyle = on ? '#ffd54a' : '#f6e2b8';
-      ctx.font = "20px 'Black Han Sans'"; ctx.textAlign = 'right';
+      ctx.font = "21px 'Black Han Sans'"; ctx.textAlign = 'right';
       ctx.fillText(`${G.scores[p]} / ${G.targetScore}`, x + hw - 10, 23);
 
-      const bx = x + 10, bw = hw - 20, by = 40;
-      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 7, 4); ctx.fill();
+      const bx = x + 10, bw = hw - 20, by = 43;
+      ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 7, 4); ctx.fill();
       const ratio = Math.min(1, G.scores[p] / G.targetScore);
       if (ratio > 0) {
-        ctx.fillStyle = p === 0 ? '#5ad85a' : '#ffd54a';
+        const bgGr = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+        if (p === 0) { bgGr.addColorStop(0, '#3cb84e'); bgGr.addColorStop(1, '#82ff90'); }
+        else { bgGr.addColorStop(0, '#d8a84a'); bgGr.addColorStop(1, '#ffe46a'); }
+        ctx.fillStyle = bgGr;
         ctx.beginPath(); ctx.roundRect(bx, by, bw * ratio, 7, 4); ctx.fill();
       }
     }
 
+    // 3쿠션 카운트 배지 (테이블 위 공을 가리지 않도록 상단 중앙 HUD 경계에 배치)
+    if (G.phase === 'roll' && G.gameMode === '3cushion') {
+      const curCush = G.hit2Cushions !== null ? G.hit2Cushions : G.cushions;
+      ctx.save();
+      ctx.fillStyle = curCush >= 3 ? 'rgba(22,128,60,.94)' : 'rgba(18,12,8,.88)';
+      ctx.beginPath(); ctx.roundRect(G.W / 2 - 48, HUD - 12, 96, 24, 12); ctx.fill();
+      ctx.strokeStyle = curCush >= 3 ? '#9affb8' : '#d8a84a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = "13px 'Black Han Sans'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`${curCush} 쿠션`, G.W / 2, HUD);
+      ctx.restore();
+    }
+
     ctx.save(); tf(ctx);
     for (const b of G.balls) drawBall(ctx, b, d);
+
+    // 충돌/쿠션/스파크 파티클 렌더
+    G.fx = G.fx.filter((f) => now - f.t0 < f.dur);
+    for (const f of G.fx) {
+      const t = (now - f.t0) / f.dur;
+      ctx.save();
+      if (f.kind === 'ring') {
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.strokeStyle = f.col;
+        ctx.lineWidth = 2.6 * (1 - t * 0.6);
+        ctx.beginPath(); ctx.arc(f.x, f.y, 4 + f.maxR * t, 0, 7); ctx.stroke();
+      } else if (f.kind === 'spark') {
+        const px = f.x + f.vx * t * (f.dur / 1000);
+        const py = f.y + f.vy * t * (f.dur / 1000);
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.fillStyle = f.col;
+        ctx.beginPath(); ctx.arc(px, py, f.r * (1 - t * 0.5), 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 샷 직후 큐대 스트로크 애니메이션
+    if (G.cueAnim) {
+      const t = (now - G.cueAnim.t0) / 180;
+      if (t >= 1) G.cueAnim = null;
+      else {
+        const backLen = t < 0.35 ? G.cueAnim.startLen * (1 - t / 0.35) : -8 * Math.sin((t - 0.35) / 0.65 * Math.PI);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t * 0.85);
+        drawCue(ctx, G.cueAnim, G.cueAnim.a, Math.max(-10, backLen));
+        ctx.restore();
+      }
+    }
 
     const c = G.balls[G.turn];
     if (G.phase === 'aim' && c) {
@@ -1441,7 +1852,7 @@ const AIG = (() => {
         }
       } else {
         const p = .5 + .5 * Math.sin(now / 220);
-        ctx.strokeStyle = `rgba(255,255,255,${.35 + p * .4})`;
+        ctx.strokeStyle = `rgba(255,255,255,${.35 + p * .45})`;
         ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
         ctx.beginPath(); ctx.arc(c.x, c.y, BR + 8 + p * 3, 0, 7); ctx.stroke();
         ctx.setLineDash([]);
@@ -1451,27 +1862,16 @@ const AIG = (() => {
     if (G.phase === 'roll') {
       for (const b of G.balls) {
         if (b.id !== G.turn && G.hits.has(b.id)) {
-          ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 3;
+          const isFoul = G.gameMode === '4ball' && b.id === (1 - G.turn);
+          ctx.strokeStyle = isFoul ? '#ff4a3a' : '#ffd54a'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(b.x, b.y, BR + 5, 0, 7); ctx.stroke();
         }
-      }
-      if (G.gameMode === '3cushion') {
-        const curCush = G.hit2Cushions !== null ? G.hit2Cushions : G.cushions;
-        ctx.save();
-        ctx.translate(TW / 2, 26);
-        if (G.mode === 'P') ctx.rotate(-Math.PI / 2);
-        ctx.fillStyle = curCush >= 3 ? 'rgba(22,128,60,.9)' : 'rgba(0,0,0,.65)';
-        ctx.beginPath(); ctx.roundRect(-56, -15, 112, 30, 15); ctx.fill();
-        ctx.strokeStyle = curCush >= 3 ? '#9affb8' : '#d8a84a'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = "15px 'Black Han Sans'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`${curCush} 쿠션`, 0, 1);
-        ctx.restore();
       }
     }
 
     if (G.aim && c) {
       const k = Math.min(1, (now - G.aim.t0) / 600);
-      aimLine(ctx, G.aim.a, .6);
+      aimLine(ctx, G.aim.a, .65);
       drawCue(ctx, c, G.aim.a, 40 + 80 * k);
     }
 
@@ -1479,43 +1879,86 @@ const AIG = (() => {
     for (const q of G.pops) {
       const t = (now - q.t0) / 1300;
       ctx.save(); ctx.globalAlpha = Math.min(1, (1 - t) * 2.5);
-      ctx.translate(q.x, q.y - t * 30);
+      ctx.translate(q.x, q.y - t * 34);
       if (G.mode === 'P') ctx.rotate(-Math.PI / 2);
-      const s = q.big ? 1 : .8; ctx.scale(s, s);
+      const s = q.big ? (t < 0.12 ? 0.8 + t * 2 : 1) : .8; ctx.scale(s, s);
       ctx.font = `${q.big ? 40 : 26}px 'Black Han Sans'`;
-      ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+      ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(0,0,0,.78)';
       ctx.strokeText(q.txt, 0, 0); ctx.fillStyle = q.col; ctx.fillText(q.txt, 0, 0);
       ctx.restore();
     }
     ctx.restore();
 
-    ctx.fillStyle = 'rgba(0,0,0,.55)';
-    const mw = Math.min(G.W - 20, 580);
-    ctx.beginPath(); ctx.roundRect((G.W - mw) / 2, G.H - 34, mw, 28, 10); ctx.fill();
-    ctx.fillStyle = '#f6e2b8'; ctx.font = "14px 'Noto Sans KR'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // 하단 상태 바
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    const mw = Math.min(G.W - 20, 620);
+    ctx.beginPath(); ctx.roundRect((G.W - mw) / 2, G.H - 34, mw, 28, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(216,168,74,.28)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#f6e2b8'; ctx.font = "13.5px 'Noto Sans KR'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const spectateTag = (NET.online && G.seatPlayers[2]?.clientId === NET.myClientId) ? '[관전 중 · 다음 판 출전] ' : '';
     ctx.fillText(spectateTag + G.msg, G.W / 2, G.H - 20);
+    ctx.restore();
   }
 
   function drawCue(g, c, a, len) {
-    const back = BR + 8 + len * .5, L = 380, T = TABLES[tableSkin];
+    const back = BR + 8 + len * .5, L = 390, T = TABLES[tableSkin];
     const offsetSide = G.tipX * (BR * 0.55);
     g.save(); g.translate(c.x, c.y); g.rotate(a + Math.PI);
-    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(back + 4, -2 + offsetSide, L, 9);
+    // 그림자
+    g.fillStyle = 'rgba(0,0,0,.3)';
+    g.beginPath(); g.moveTo(back + 4, -2 + offsetSide + 4); g.lineTo(back + L + 4, -6 + offsetSide + 5); g.lineTo(back + L + 4, 6 + offsetSide + 5); g.lineTo(back + 4, 2 + offsetSide + 4); g.fill();
+    // 큐대 본체 (메이플 샤프트 + 다크 우드 버트 + 메탈 조인트 링)
     const gr = g.createLinearGradient(back, 0, back + L, 0);
-    gr.addColorStop(0, '#e8f0ff'); gr.addColorStop(.03, '#f6e2b8'); gr.addColorStop(.55, '#d8b070');
-    gr.addColorStop(.6, '#2a1408'); gr.addColorStop(.7, T.trim); gr.addColorStop(.72, '#2a1408'); gr.addColorStop(1, '#120804');
-    g.fillStyle = gr; g.beginPath(); g.moveTo(back, -3 + offsetSide); g.lineTo(back + L, -6.5 + offsetSide); g.lineTo(back + L, 6.5 + offsetSide); g.lineTo(back, 3 + offsetSide); g.fill();
-    g.fillStyle = '#4a8ad8'; g.fillRect(back - 2, -3 + offsetSide, 3, 6);
+    gr.addColorStop(0, '#f2e8d4');
+    gr.addColorStop(.04, '#e6c894');
+    gr.addColorStop(.52, '#c89b58');
+    gr.addColorStop(.55, T.trim);
+    gr.addColorStop(.57, '#2d1609');
+    gr.addColorStop(.68, '#171717'); // 그립 랩
+    gr.addColorStop(.86, '#171717');
+    gr.addColorStop(.88, T.trim);
+    gr.addColorStop(.90, '#2a1408');
+    gr.addColorStop(1, '#120804');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(back, -2.9 + offsetSide);
+    g.lineTo(back + L, -6.8 + offsetSide);
+    g.lineTo(back + L, 6.8 + offsetSide);
+    g.lineTo(back, 2.9 + offsetSide);
+    g.closePath();
+    g.fill();
+    // 선골(페룰)
+    g.fillStyle = '#f8fbff';
+    g.fillRect(back, -2.9 + offsetSide, 6, 5.8);
+    // 블루 초크 팁
+    g.fillStyle = '#3b82d6';
+    g.fillRect(back - 3, -2.9 + offsetSide, 3.2, 5.8);
+    // 상단 광택 라인
+    g.strokeStyle = 'rgba(255,255,255,0.22)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(back + 6, -1.2 + offsetSide); g.lineTo(back + L - 8, -3 + offsetSide); g.stroke();
     g.restore();
   }
 
   function powerMeter(g, k) {
-    g.save(); g.translate(TW / 2 - 100, TH + 18);
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(0, 0, 200, 10, 5); g.fill();
-    const gr = g.createLinearGradient(0, 0, 200, 0);
-    gr.addColorStop(0, '#5ad85a'); gr.addColorStop(.6, '#ffd54a'); gr.addColorStop(1, '#ff4a3a');
-    g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, 200 * k, 10, 5); g.fill();
+    const pct = Math.round(k * 100);
+    g.save();
+    if (G.mode === 'P') {
+      g.translate(TW - 28, TH / 2);
+      g.rotate(-Math.PI / 2);
+      g.translate(-110, 0);
+    } else {
+      g.translate(TW / 2 - 110, TH + 18);
+    }
+    g.fillStyle = 'rgba(0,0,0,.62)'; g.beginPath(); g.roundRect(0, 0, 220, 12, 6); g.fill();
+    const gr = g.createLinearGradient(0, 0, 220, 0);
+    gr.addColorStop(0, '#5ad85a'); gr.addColorStop(.55, '#ffd54a'); gr.addColorStop(1, '#ff4a3a');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(1, 1, Math.max(0, 218 * k), 10, 5); g.fill();
+    // 눈금
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    for (let i = 1; i < 4; i++) g.fillRect(i * 55, 0, 1, 12);
+    g.fillStyle = '#fff'; g.font = "11px 'Black Han Sans'"; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(`${pct}%`, 226, 6.5);
     g.restore();
   }
 
@@ -1551,6 +1994,7 @@ const AIG = (() => {
       shoot(vx, vy, G.tipX, G.tipY);
     }
   });
+  cv.addEventListener('pointercancel', () => { G.drag = null; });
 
   // ---------- 온라인 대기실 UI 렌더링 & 바인딩 ----------
   function renderMpRoomList(list) {
@@ -1605,7 +2049,6 @@ const AIG = (() => {
     $('wrRoleTag').textContent = NET.isHost ? '👑 방장' : '🎱 참가자';
     $('wrSeatCount').textContent = `${r.seats.length}/${rules.maxPlayers}`;
 
-    // 좌석 목록
     const listEl = $('wrSeatsList');
     let html = '';
     for (let i = 0; i < rules.maxPlayers; i++) {
@@ -1672,7 +2115,6 @@ const AIG = (() => {
       });
     }
 
-    // 옵션 버튼 상태 갱신
     $('optModeBtns').querySelectorAll('button').forEach(b => {
       b.classList.toggle('on', b.dataset.val === rules.gameMode);
       b.disabled = !NET.isHost;
@@ -1701,7 +2143,6 @@ const AIG = (() => {
       b.disabled = !NET.isHost;
     });
 
-    // 시작 / 준비 버튼 상태
     const startBtn = $('btnStartOnlineGame'), readyBtn = $('btnToggleReady');
     if (NET.isHost) {
       startBtn.style.display = '';
@@ -1794,7 +2235,6 @@ const AIG = (() => {
   $('goPlay').onclick = () => { AIG.ac(); newGame(false); };
   $('goFriend').onclick = () => { AIG.ac(); newGame(true); };
 
-  // 대기실 진입
   $('goLobbyOnline').onclick = () => {
     AIG.ac();
     AIG.show('mpLobbyView');
@@ -1910,7 +2350,6 @@ const AIG = (() => {
     if (!AIG.vip) tableSkin = 'blue';
     selectMode(curMode);
 
-    // 초대 링크(?room=1234) 자동 진입 처리
     const urlRoom = new URLSearchParams(location.search).get('room');
     if (urlRoom && /^\d{4}$/.test(urlRoom)) {
       $('roomCodeInput').value = urlRoom;
@@ -1919,6 +2358,7 @@ const AIG = (() => {
     }
   })();
 
+  applySpinCollapsed(spinCollapsed);
   selectMode(curMode);
   requestAnimationFrame(render);
   window.__T = { G, shoot, newGame, aiTurn };
