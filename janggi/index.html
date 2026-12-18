@@ -79,6 +79,14 @@
   .pbar .nm { font-weight: 900; font-size: 14px; white-space: nowrap; }
   .pbar .sc { font-size: 12px; font-weight: 700; opacity: .85; white-space: nowrap; }
   .pbar .caps { flex: 1; display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; min-height: 22px; }
+  .pbar .tmr { flex: none; min-width: 82px; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.35); border: 1px solid rgba(255,220,160,.3); color: #f6e7c8; white-space: nowrap; }
+  .pbar .tmr.active { background: #157048; border-color: #ffd77a; color: #fff; }
+  .pbar .tmr.warn { background: #b86a00; border-color: #ffe08a; color: #fff; }
+  .pbar .tmr.danger { background: #b3261e; border-color: #ff9c94; color: #fff; animation: blink .55s infinite; }
+  .pbar .tmr.wait { background: rgba(120,80,40,.45); border-color: rgba(255,200,120,.4); color: #ffe3a8; }
+  .dcBanner { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: linear-gradient(135deg, #6e140f, #b3261e); color: #fff7e6; border: 2px solid #ffd77a; font-size: 12.5px; font-weight: 900; text-align: center; line-height: 1.45; }
+  .dcBanner.show { display: block; }
+  .dcBanner b { font-variant-numeric: tabular-nums; color: #ffe58a; }
   .pbar .caps span { width: 20px; height: 20px; font-size: 11px; font-family: 'Noto Serif KR', serif; font-weight: 900; display: flex; align-items: center; justify-content: center; background: #ecd3a0; clip-path: polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%); }
   .think { font-size: 11px; color: var(--gold); font-weight: 900; display: none; }
   .pbar.thinking .think { display: inline; animation: blink 1s infinite; }
@@ -192,7 +200,7 @@
   </div>
   <details class="tiers"><summary style="cursor:pointer;font-weight:900;color:#ffd77a">ⓘ 급수·단수 규칙 보기</summary>
     <b>급수·단수</b> 18급에서 시작 → 1급 → 1단 → 9단 · 승강급 포인트 <b>100점</b>마다 한 단계 승급, 0점 아래로 내려가면 강급<br>
-    <b>대국 규칙</b> 200수 제한 · 동일 국면 3회 이상 반복수 금지 · 빅장/양쪽 한수쉼 시 기물 점수 판정 (한 덤 1.5점)<br>
+    <b>대국 규칙</b> 초읽기 <b>30초 3회</b> (초과 시 시간패) · 접속 끊김 시 <b>60초 대기</b> 후 미복귀 패배 · 200수 제한 · 동일 국면 3회 이상 반복수 금지 · 빅장/양쪽 한수쉼 시 기물 점수 판정 (한 덤 1.5점)<br>
     랭크 대국에서 <b>이기면 +10점, 지면 −10점</b> · 기권하거나 대국 중에 나가면 패배로 기록돼요
   </details>
 </section>
@@ -201,14 +209,15 @@
 <section id="gameView">
 <main>
   <div class="boardCol">
-    <div class="pbar" id="barTop"><div class="side" id="topSide"></div><div><div class="nm" id="topName"></div><div class="sc" id="topScore"></div></div><span class="think">생각 중…</span><div class="caps" id="topCaps"></div></div>
+    <div class="pbar" id="barTop"><div class="side" id="topSide"></div><div><div class="nm" id="topName"></div><div class="sc" id="topScore"></div></div><span class="think">생각 중…</span><div class="caps" id="topCaps"></div><div class="tmr" id="topTmr">30초 · 3회</div></div>
     <div class="boardWrap"><canvas id="cv" width="840" height="930"></canvas></div>
-    <div class="pbar" id="barBot"><div class="side" id="botSide"></div><div><div class="nm" id="botName"></div><div class="sc" id="botScore"></div></div><span class="think">생각 중…</span><div class="caps" id="botCaps"></div></div>
+    <div class="pbar" id="barBot"><div class="side" id="botSide"></div><div><div class="nm" id="botName"></div><div class="sc" id="botScore"></div></div><span class="think">생각 중…</span><div class="caps" id="botCaps"></div><div class="tmr" id="botTmr">30초 · 3회</div></div>
   </div>
   <div class="side2">
     <div class="card">
       <div class="gameTag" id="gameTag"></div>
       <div class="msg" id="msg">대국을 시작하세요</div>
+      <div class="dcBanner" id="dcBanner"></div>
       <div class="btns">
         <button id="passBtn">한수쉼</button>
         <button id="undoBtn">무르기</button>
@@ -688,7 +697,7 @@ function engineFactory() {
     loggedOutByDup = true;
     serverSessionClaimed = false;
     aiReq++;
-    G.over = true; G.thinking = false;
+    G.over = true; G.thinking = false; G.disconnectWait = null; stopClock();
     lset(PEND_KEY, null);
     if (wipeTokens) {
       for (const k of TOKEN_KEYS) lset(k, null);
@@ -858,7 +867,146 @@ function engineFactory() {
   // ==========================================
   const SETS = ['마상상마', '상마상마', '마상마상', '상마마상'];
   const CFG = { mode: 'AI', mySide: 0, set0: '마상상마', set1: '마상상마' };
-  const G = { b: null, turn: 0, hist: [], sel: -1, moves: [], last: null, over: true, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, posCounts: {}, repeatMoves: new Set() };
+  const BYO_SEC = 30, BYO_COUNT = 3, DISCONNECT_WAIT_MS = 60000;
+  const G = { b: null, turn: 0, hist: [], sel: -1, moves: [], last: null, over: true, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, posCounts: {}, repeatMoves: new Set(), byoLeft: [BYO_COUNT, BYO_COUNT], turnDeadline: 0, lastTickSec: -1, pausedRemainMs: 0, disconnectWait: null };
+  let timerId = null;
+
+  function fmtTimer(sec, left) {
+    if (left <= 0) return '시간패';
+    return `${Math.max(0, Math.ceil(sec))}초 · ${left}회`;
+  }
+  function stopClock() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+  }
+  function resetTurnClock(now = Date.now()) {
+    G.turnDeadline = now + BYO_SEC * 1000;
+    G.lastTickSec = BYO_SEC;
+    G.pausedRemainMs = 0;
+  }
+  function startClock() {
+    stopClock();
+    if (G.over || !G.b) return;
+    if (!G.turnDeadline && !G.disconnectWait) resetTurnClock();
+    timerId = setInterval(tickClock, 100);
+    renderTimers();
+  }
+  function renderTimers() {
+    if (!G.b) return;
+    const top = flip() ? 0 : 1, bot = 1 - top;
+    const now = Date.now();
+    for (const [pre, s] of [['top', top], ['bot', bot]]) {
+      const el = $(pre + 'Tmr');
+      if (!el) continue;
+      const left = G.byoLeft[s];
+      el.className = 'tmr';
+      if (G.over) {
+        el.textContent = left <= 0 ? '시간패' : `${left}회 남음`;
+        if (left <= 0) el.classList.add('danger');
+      } else if (G.disconnectWait) {
+        const remain = G.turn === s ? (G.pausedRemainMs || BYO_SEC * 1000) / 1000 : BYO_SEC;
+        el.textContent = fmtTimer(remain, left);
+        el.classList.add('wait');
+      } else if (G.turn === s) {
+        const sec = Math.max(0, (G.turnDeadline - now) / 1000);
+        el.textContent = fmtTimer(sec, left);
+        if (sec <= 5) el.classList.add('danger');
+        else if (sec <= 10) el.classList.add('warn');
+        else el.classList.add('active');
+      } else {
+        el.textContent = `대기 · ${left}회`;
+      }
+    }
+    const dc = $('dcBanner');
+    if (dc) {
+      if (G.disconnectWait && !G.over) {
+        const sec = Math.max(0, Math.ceil((G.disconnectWait.endAt - now) / 1000));
+        const label = G.disconnectWait.who === 'opp'
+          ? '상대 접속이 끊겼습니다.<br>재접속 대기 중: <b>' + sec + '초</b> 후 미복귀 시 승리 처리돼요.'
+          : '서버 연결이 끊겼습니다.<br><b>' + sec + '초</b> 안에 재접속하지 않으면 패배 처리돼요.';
+        dc.innerHTML = label;
+        dc.classList.add('show');
+      } else {
+        dc.classList.remove('show');
+      }
+    }
+  }
+  function startDisconnectWait(who = 'opp') {
+    if (G.over || !G.b || !isNet()) return;
+    if (G.disconnectWait) return;
+    const now = Date.now();
+    G.pausedRemainMs = Math.max(1000, G.turnDeadline - now);
+    G.disconnectWait = { who, endAt: now + DISCONNECT_WAIT_MS };
+    setMsg(who === 'opp' ? '상대 접속이 끊겼어요 · 60초 대기 중…' : '연결이 끊겼어요 · 재접속 시도 중…');
+    toast(who === 'opp' ? '상대 접속 끊김! 60초 동안 기다립니다' : '연결 끊김! 60초 안에 복귀해야 해요');
+    renderTimers();
+  }
+  function cancelDisconnectWait(msg) {
+    if (!G.disconnectWait) return;
+    G.disconnectWait = null;
+    if (G.pausedRemainMs > 0) {
+      G.turnDeadline = Date.now() + G.pausedRemainMs;
+      G.pausedRemainMs = 0;
+    } else {
+      resetTurnClock();
+    }
+    G.lastTickSec = Math.ceil((G.turnDeadline - Date.now()) / 1000);
+    if (msg) toast(msg);
+    setMsg(isOppNetTurn() ? `${who(G.turn)}(${sideName(G.turn)})이(가) 생각 중…` : `${who(G.turn)}(${sideName(G.turn)}) 차례`);
+    renderTimers();
+  }
+  function tickClock() {
+    if (G.over || !G.b) { stopClock(); return; }
+    const now = Date.now();
+    // 1. 접속 끊김 60초 대기 처리
+    if (G.disconnectWait) {
+      if (now >= G.disconnectWait.endAt) {
+        const lostByOpp = G.disconnectWait.who === 'opp';
+        G.disconnectWait = null;
+        if (lostByOpp) {
+          banner('상대 접속 끊김', '#157048');
+          finish(CFG.mySide, '상대 접속 끊김 (60초 초과)');
+        } else {
+          banner('접속 끊김 패배', '#b3261e');
+          finish(1 - CFG.mySide, '접속 끊김 (60초 초과)');
+        }
+        return;
+      }
+      renderTimers();
+      return;
+    }
+    // 2. 초읽기 30초 3회 처리
+    const s = G.turn;
+    const remainMs = G.turnDeadline - now;
+    const secCeil = Math.max(0, Math.ceil(remainMs / 1000));
+    if (secCeil !== G.lastTickSec) {
+      G.lastTickSec = secCeil;
+      if (secCeil > 0 && secCeil <= 5 && !isAITurn() && !isOppNetTurn()) {
+        knock(G.byoLeft[s] === 1 ? 1900 : 1500, G.byoLeft[s] === 1 ? .42 : .24, .05);
+      }
+    }
+    if (remainMs <= 0) {
+      // 온라인에서 상대 차례는 로컬 시계가 만료돼도 상대 timeout 패킷을 우선 기다리되, 1.5초 이상 초과 시 시간패 처리
+      if (isOppNetTurn() && remainMs > -1500) {
+        renderTimers();
+        return;
+      }
+      if (G.byoLeft[s] > 1) {
+        G.byoLeft[s]--;
+        resetTurnClock(now);
+        const msg = G.byoLeft[s] === 1 ? `${who(s)}: 마지막 초읽기! (30초)` : `${who(s)}: 초읽기 ${G.byoLeft[s]}회 남음 (30초)`;
+        toast(msg);
+        if (!isAITurn() && !isOppNetTurn()) knock(720, .7, .14);
+        renderTimers();
+        return;
+      }
+      G.byoLeft[s] = 0;
+      if (isNet() && s === CFG.mySide) netSend({ k: 'timeout', side: CFG.mySide, ply: G.plies });
+      banner('시간패!', '#b3261e');
+      finish(1 - s, '시간패');
+      return;
+    }
+    renderTimers();
+  }
   const isAITurn = () => CFG.mode === 'AI' && G.turn !== CFG.mySide && !G.over;
   const isNet = () => CFG.mode === 'NET';
   const isOppNetTurn = () => isNet() && G.turn !== CFG.mySide && !G.over;
@@ -876,14 +1024,14 @@ function engineFactory() {
     const s0 = isNet() ? CFG.net0 : CFG.mode === 'AI' ? (CFG.mySide === 0 ? CFG.set0 : aiSet) : CFG.set0;
     const s1 = isNet() ? CFG.net1 : CFG.mode === 'AI' ? (CFG.mySide === 1 ? CFG.set0 : aiSet) : CFG.set1;
     const initB = E.setup(s0, s1);
-    Object.assign(G, { b: initB, turn: 0, hist: [], sel: -1, moves: [], last: null, over: false, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, winner: null, posCounts: { [E.posKey(initB, 0)]: 1 }, repeatMoves: new Set() });
+    Object.assign(G, { b: initB, turn: 0, hist: [], sel: -1, moves: [], last: null, over: false, plies: 0, passes: 0, bigjangBy: -1, caps: [[], []], anim: null, banner: null, fx: [], thinking: false, winner: null, posCounts: { [E.posKey(initB, 0)]: 1 }, repeatMoves: new Set(), byoLeft: [BYO_COUNT, BYO_COUNT], turnDeadline: 0, lastTickSec: BYO_SEC, pausedRemainMs: 0, disconnectWait: null });
     aiReq++;
     if (ranked()) lset(PEND_KEY, String(Date.now()));
     G.baseTag = CFG.mode === 'AI' ? `🏆 랭크 대국 · ${lvName(lvOf(REC.rp))} vs AI 고수` : isNet() ? `👥 친구 대국 · ${lvName(lvOf(REC.rp))} vs ${NET.oppName || '상대'} · 랭크 기록` : '👥 친구 대국 (급수 변동 없음)';
     $('gameTag').textContent = `${G.baseTag} · 0/200수`;
     showView('game');
     setMsg(isNet() ? (CFG.mySide === 0 ? '나는 초(楚) · 먼저 두세요' : `나는 한(漢) · ${who(0)}(초)이(가) 먼저 둬요`) : `${who(0)}(초) 먼저 두세요`);
-    syncUI(); setTimeout(kickAI, 400);
+    resetTurnClock(); startClock(); syncUI(); setTimeout(kickAI, 400);
   }
 
   function snapshot() { return { b: Int8Array.from(G.b), turn: G.turn, last: G.last, plies: G.plies, passes: G.passes, bigjangBy: G.bigjangBy, caps: [G.caps[0].slice(), G.caps[1].slice()], posCounts: Object.assign({}, G.posCounts) }; }
@@ -899,7 +1047,8 @@ function engineFactory() {
     return rep.size < legalMoves.length ? rep : new Set();
   }
   function play(m, fromNet = false) {
-    if (isNet() && !fromNet && G.turn === CFG.mySide) netSend({ k: 'move', m, ply: G.plies });
+    if (isNet() && !fromNet && G.disconnectWait) { toast('접속 복구를 기다리는 중이에요'); return; }
+    if (isNet() && !fromNet && G.turn === CFG.mySide) netSend({ k: 'move', m, ply: G.plies, byoLeft: G.byoLeft[CFG.mySide] });
     const f = (m / 100) | 0, t = m % 100, piece = G.b[f], cap = G.b[t];
     G.hist.push(snapshot());
     G.b[t] = piece; G.b[f] = 0;
@@ -913,13 +1062,15 @@ function engineFactory() {
     if (G.over || isAITurn() || (G.anim && !fromNet)) return;
     if (isNet() && !fromNet && G.turn !== CFG.mySide) return;
     if (E.inCheck(G.b, G.turn)) { if (!fromNet) toast('장군 상태에서는 쉴 수 없어요!'); return; }
-    if (isNet() && !fromNet) netSend({ k: 'pass', ply: G.plies });
+    if (isNet() && !fromNet && G.disconnectWait) { toast('접속 복구를 기다리는 중이에요'); return; }
+    if (isNet() && !fromNet) netSend({ k: 'pass', ply: G.plies, byoLeft: G.byoLeft[CFG.mySide] });
     G.hist.push(snapshot()); G.passes++; G.plies++; G.last = null; G.sel = -1; G.moves = [];
     toast(`${who(G.turn)}: 한수쉼`);
     afterMove(true);
   }
   function afterMove(wasPass = false) {
     const mover = G.turn; G.turn = 1 - G.turn;
+    resetTurnClock();
     const curKey = E.posKey(G.b, G.turn);
     G.posCounts[curKey] = (G.posCounts[curKey] || 0) + 1;
     const legal = E.legal(G.b, G.turn), chk = E.inCheck(G.b, G.turn);
@@ -943,7 +1094,7 @@ function engineFactory() {
   }
   function finish(w, why, detail, quiet = false) {
     if (askDone) askDone(false);
-    G.over = true; G.winner = w; G.thinking = false; aiReq++;
+    G.over = true; G.winner = w; G.thinking = false; G.disconnectWait = null; stopClock(); aiReq++;
     lset(PEND_KEY, null);
     let rc = null;
     if (ranked()) rc = applyRankResult(w === CFG.mySide);
@@ -991,7 +1142,7 @@ function engineFactory() {
       if (G.b !== gid) return;
       if (!G.over && ranked()) { if (isNet()) netSend({ k: 'resign' }); finish(1 - CFG.mySide, '대국 이탈', null, true); toast('패배로 기록됐어요 (−10점)'); }
     }
-    G.over = true; aiReq++; G.thinking = false;
+    G.over = true; aiReq++; G.thinking = false; G.disconnectWait = null; stopClock();
     showView('lobby'); syncLobby();
     if (isNet()) { netLeave(); CFG.mode = 'AI'; }
   }
@@ -1123,6 +1274,7 @@ function engineFactory() {
   cv.addEventListener('pointerdown', (e) => {
     ac();
     if (sessionLocked || G.over || isAITurn() || G.anim || !G.b) return;
+    if (G.disconnectWait) { toast('접속 복구를 기다리는 중이에요'); return; }
     if (isOppNetTurn()) { toast('상대 차례예요'); return; }
     const i = cellAt(e); if (i < 0) { G.sel = -1; G.moves = []; return; }
     const v = G.b[i];
@@ -1154,6 +1306,7 @@ function engineFactory() {
     $('passBtn').disabled = G.over || isAITurn() || isOppNetTurn();
     $('undoBtn').disabled = ranked() || !G.hist.length || G.over;
     $('resignBtn').disabled = G.over;
+    renderTimers();
     syncAuthBtn();
   }
   function syncAuthBtn() { const { t, n } = auth(); $('authBtn').textContent = t ? `👤 ${n || '내 계정'}` : '로그인'; }
@@ -1329,7 +1482,16 @@ function engineFactory() {
     $('roomModal').classList.remove('show');
   }
   function bindSocket(sk) {
-    sk.on('connect', () => { const { t } = auth(); if (t) sk.emit('auth_session', { token: t }); sk.emit('janggi_lobby'); });
+    sk.on('connect', () => {
+      const { t } = auth();
+      if (t) sk.emit('auth_session', { token: t });
+      sk.emit('janggi_lobby');
+      if (isNet() && NET.code && G.b && !G.over) {
+        sk.emit('janggi_rejoin', { code: NET.code });
+        netSend({ k: 'rejoin', ply: G.plies });
+        if (G.disconnectWait && G.disconnectWait.who === 'me') cancelDisconnectWait('다시 연결되었어요! 대국을 이어가요');
+      }
+    });
     sk.on('force_logout', (d) => kickSession(d?.message || '다른 기기 또는 창에서 로그인하여 현재 접속이 종료되었어요.', true));
     sk.on('connect_error', () => { if (!NET.code) $('olRooms').innerHTML = '<div class="olnone">서버에 연결하지 못했어요. 잠시 후 새로고침해 주세요.</div>'; });
     sk.on('janggi_rooms', (list) => renderRooms(list || []));
@@ -1343,8 +1505,22 @@ function engineFactory() {
     });
     sk.on('janggi_play', (d) => {
       if (!isNet() || !G.b || G.over || !d) return;
+      if (G.disconnectWait && G.disconnectWait.who === 'opp') {
+        cancelDisconnectWait('상대가 다시 접속했어요! 대국을 이어가요');
+      }
+      if (d.k === 'rejoin') return;
       if (d.k === 'resign') { banner('기권', '#5a3416'); finish(CFG.mySide, '상대 기권'); return; }
+      if (d.k === 'timeout') {
+        const loser = Number(d.side);
+        if (loser === 1 - CFG.mySide) {
+          G.byoLeft[loser] = 0;
+          banner('시간패!', '#157048');
+          finish(CFG.mySide, '상대 시간패');
+        }
+        return;
+      }
       if (G.turn === CFG.mySide || d.ply !== G.plies) return;
+      if (typeof d.byoLeft === 'number') G.byoLeft[1 - CFG.mySide] = Math.max(0, Math.min(BYO_COUNT, d.byoLeft));
       if (d.k === 'pass') { pass(true); return; }
       if (d.k === 'move') {
         const m = Number(d.m);
@@ -1352,15 +1528,23 @@ function engineFactory() {
         G.sel = -1; G.moves = []; play(m, true);
       }
     });
+    sk.on('janggi_opponent_rejoined', () => {
+      if (isNet() && G.b && !G.over && G.disconnectWait && G.disconnectWait.who === 'opp') {
+        cancelDisconnectWait('상대가 다시 접속했어요! 대국을 이어가요');
+      }
+    });
     sk.on('janggi_opponent_left', () => {
-      if (isNet() && G.b && !G.over) { banner('상대 이탈', '#157048'); finish(CFG.mySide, '상대가 대국을 떠났어요'); }
+      if (isNet() && G.b && !G.over) { startDisconnectWait('opp'); }
       else toast('상대가 방을 나갔어요');
     });
     sk.on('janggi_closed', () => {
       toast('방장이 방을 닫았어요');
       NET.code = ''; NET.role = null; NET.room = null; $('roomModal').classList.remove('show');
     });
-    sk.on('disconnect', () => { if (NET.code) toast('서버 연결이 끊겼어요'); });
+    sk.on('disconnect', () => {
+      if (isNet() && NET.code && G.b && !G.over) startDisconnectWait('me');
+      else if (NET.code) toast('서버 연결이 끊겼어요');
+    });
   }
   function renderRooms(list) {
     $('olRooms').innerHTML = list.length
