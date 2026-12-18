@@ -2920,6 +2920,12 @@ const GAME_DATA = {
                drops:[["wolfPelt",.85],["steelBlade",.1],["greatSword",.05],["towerShield",.05],["plateArmor",.04],["redPotion",.35]]},
   },
   npcs: [
+    /* [12-19] 장로: 마을을 천천히 돌아다니는 NPC (줄리엣의 아버지) — 모델 models/rpg3-heroes/npcs/npc_elder.glb */
+    {id:"elder", name:"장로", x:1270, y:1000, hair:"#e8e8e8", dress:"#2c4a8c", kind:"elder", wander:true,
+     lines:["오오, 자네가 새로 온 모험가로군… 부탁이 있네.",
+            "그림자 보스가 악마들을 이끌고 마을을 불태우고, 내 딸 줄리엣을 심연의탑으로 데려갔다네.",
+            "그 탑은 하늘 끝까지 이어져 있다고들 하지… 꼭대기가 보이지 않을 만큼.",
+            "자네가 강해지면 꼭 탑에 올라가 줄리엣을 구해 주게. 이 늙은이는 매일 이 마을을 돌며 기다리겠네."]},
     {id:"guide", name:"안내원 미아", x:1120, y:980, hair:"#5a3a22", dress:"#4a5a6e", kind:"guide",
      lines:["어서 와, 모험가. 여기는 초원마을이야. 울타리 안은 안전하니 걱정 마.",
             "문 밖은 Lv.1–10 사냥터야. 이끼슬라임부터 회색늑대까지 섞여 나오니 조심해.",
@@ -5304,9 +5310,16 @@ function initAudio(){
     if(!bgmTimer){ playBgmChord(); bgmTimer=setInterval(playBgmChord,4200); }
   }catch(e){}
 }
+/* [12-19] 오프닝 영상이 나오는 동안 게임 배경음·효과음 끄기 */
+var VIDEO_MUTE=false;
+function setVideoMute(on){
+  VIDEO_MUTE=!!on;
+  updateAudioSettings();
+  try{ for(const el of Object.values(BGM.els)){ if(on){ el.volume=0; el.pause(); } } }catch(e){}
+}
 function updateAudioSettings(){
-  if(sfxGain)sfxGain.gain.value=SETTINGS.sfxMute?0:clamp(SETTINGS.sfx,0,1);
-  if(bgmGain)bgmGain.gain.value=SETTINGS.bgmMute?0:clamp(SETTINGS.bgm,0,1)*.5;
+  if(sfxGain)sfxGain.gain.value=(VIDEO_MUTE||SETTINGS.sfxMute)?0:clamp(SETTINGS.sfx,0,1);
+  if(bgmGain)bgmGain.gain.value=(VIDEO_MUTE||SETTINGS.bgmMute)?0:clamp(SETTINGS.bgm,0,1)*.5;
 }
 /* 잔잔한 배경음: Am–F–C–G 코드 패드를 절차 생성해 루프 */
 /* ===== [RPG3] 힉스필드 배경음 파일 (맵 분위기별 4곡, 루프 + 1.5초 크로스페이드) =====
@@ -5322,7 +5335,7 @@ function bgmTrackFor(){
   try{ if(th==="meadow"&&typeof inVillage==="function"&&inVillage(player.x,player.y))return "village"; }catch(e){}
   return "field";
 }
-function bgmTargetVol(){ return SETTINGS.bgmMute?0:clamp(SETTINGS.bgm,0,1)*BGM_BASE_VOL; }
+function bgmTargetVol(){ return (VIDEO_MUTE||SETTINGS.bgmMute)?0:clamp(SETTINGS.bgm,0,1)*BGM_BASE_VOL; }
 function bgmEl(name){
   if(BGM.els[name]||BGM.failed[name])return BGM.els[name]||null;
   const a=new Audio(); a.loop=true; a.preload="auto"; a.volume=0;
@@ -5350,6 +5363,7 @@ function bgmTick(){   /* 0.1초마다: 곡 선택 + 볼륨 페이드 */
 setInterval(bgmTick,100);
 function bgmFileActive(){ return BGM.ok&&BGM.cur&&BGM.els[BGM.cur]&&!BGM.els[BGM.cur].paused; }
 function playBgmChord(){
+  if(VIDEO_MUTE)return;   // [12-19] 영상 재생 중엔 코드 화음도 끔
   if(bgmFileActive())return;   // [RPG3] 배경음 파일이 나오는 동안은 코드 화음 끔
   if(!AC||!bgmGain||SETTINGS.bgmMute||SETTINGS.bgm<=0)return;
   const chords=[[220,261.63,329.63],[174.61,220,261.63],
@@ -15032,8 +15046,32 @@ function frame(now){
     if(window.console)console.warn("draw 오류(무시하고 계속)",e); }
   requestAnimationFrame(frame);
 }
+/* [12-19] 장로 배회: 집(_hx,_hy) 주변을 천천히 걷다 쉬다 반복.
+   플레이어가 가까이 오거나 대화 중이면 멈춰서 바라봄. 건물·울타리 충돌은 collide()로 처리 */
+function updateWanderNpcs(dt){
+  if(curMap!==0)return;
+  GAME_DATA.npcs.forEach(n=>{
+    if(!n.wander)return;
+    if(n._hx==null){ n._hx=n.x; n._hy=n.y; n._wait=1.5; n._tx=null; }
+    n.moving=false;
+    if((typeof dlg!=="undefined"&&dlg&&dlg.npc===n)||Math.hypot(player.x-n.x,player.y-n.y)<140){ n._tx=null; n._wait=Math.max(n._wait||0,1.2); return; }
+    if(n._tx==null){
+      n._wait-=dt; if(n._wait>0)return;
+      const a=Math.random()*Math.PI*2, r=70+Math.random()*200;
+      n._tx=n._hx+Math.cos(a)*r; n._ty=n._hy+Math.sin(a)*r*0.8; n._stuck=0; return;
+    }
+    const dx=n._tx-n.x, dy=n._ty-n.y, d=Math.hypot(dx,dy);
+    if(d<6){ n._tx=null; n._wait=2.5+Math.random()*3.5; return; }
+    const sp=55, ox=n.x, oy=n.y;
+    n.x+=dx/d*sp*dt; n.y+=dy/d*sp*dt; collide(n);
+    if(Math.hypot(n.x-n._hx,n.y-n._hy)>300){ n.x=ox; n.y=oy; n._tx=null; n._wait=1; return; }
+    if(Math.hypot(n.x-ox,n.y-oy)<sp*dt*0.35){ n._stuck=(n._stuck||0)+dt; if(n._stuck>0.7){ n._tx=null; n._wait=1; return; } }
+    n.moving=true;
+  });
+}
 function update(dt){
   mpTick(dt);
+  try{ updateWanderNpcs(dt); }catch(e){}
   /* [Claude 12-14] 스킬 쿨타임은 시각 기준(skillReadyAt) — dt 차감 없음 */
   updateSkillSystems(dt);
   if(portalCd>0)portalCd-=dt;
@@ -19908,7 +19946,9 @@ $("createStart").onclick=()=>{
       if(!applyCharacterData(c)){ log("캐릭터를 불러오지 못했어요.","warn"); return; }
       loadedSlot=selSlot;
     }
-  }else{
+  }
+  const _isNewChar=!c;   // [12-19] 새 캐릭터인지 기억 (오프닝 1회용)
+  if(!c){
     startNewCharacter(createSel,selSlot);          // 빈 슬롯에 새 캐릭터 생성
   }
   activeSlot=selSlot;
@@ -19920,7 +19960,72 @@ $("createStart").onclick=()=>{
   if(MP.connected)mpSyncNow(); else mpConnect();
   log(`${selSlot+1}번 슬롯 ${player.name} (${player.job} Lv.${player.lv}) 게임에 접속했어요.`,"sys");
   beep(880,.12,"triangle",.05);
+  if(_isNewChar)setTimeout(playOpeningOnce,50);   /* [12-19] 새 캐릭터 생성 후 시작할 때 오프닝 */
 };
+/* ===== [12-19] 오프닝 영상 (assets/intro.mp4) =====
+   새 캐릭터를 만들고 '게임 접속'을 누를 때마다 나온다 (기존 캐릭터 접속 시엔 안 나옴).
+   재생 중엔 게임 소리 끔, 아래 자막은 끝까지 표시, 건너뛰기 가능 */
+let _openingPlaying=false;
+function openingSeenKey(){ return "rpg3_opening_seen_"+((typeof AUTH!=="undefined"&&(AUTH.username||AUTH.nickname))||"local"); }
+function playOpeningOnce(){
+  /* [12-19 수정] 계정당 1번 → 새 캐릭터를 만들고 시작할 때마다 1번 (기존 캐릭터로 접속할 땐 안 나옴) */
+  if(_openingPlaying)return;
+  _openingPlaying=true;
+  const wrap=document.createElement("div");
+  wrap.style.cssText="position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center";
+  const v=document.createElement("video");
+  v.src="assets/intro.mp4?v="+(typeof ASSET_VER!=="undefined"?ASSET_VER:"1");
+  v.autoplay=true; v.playsInline=true; v.preload="auto";
+  v.style.cssText="width:100%;height:100%;object-fit:contain;background:#000";
+  const cap=document.createElement("div");
+  cap.textContent="악마들이 그림자 보스와 함께 마을을 쳐들어와, 장로의 딸 줄리엣을 심연의탑으로 잡아갔다…";
+  cap.style.cssText="position:absolute;left:0;right:0;bottom:7%;text-align:center;color:#f3e3b3;font:700 clamp(15px,2.4vw,24px) sans-serif;text-shadow:0 2px 8px #000,0 0 4px #000;padding:0 16px;pointer-events:none;transition:bottom .3s";
+  cap.style.display="none";   /* [12-19] 새 오프닝(20초)은 영상 안에 대사 자막이 들어 있어서 HTML 자막은 숨김 */
+  const skip=document.createElement("button");
+  skip.textContent="건너뛰기 ▸";
+  skip.style.cssText="position:absolute;right:18px;bottom:18px;padding:10px 18px;border:1px solid #c9a44a;border-radius:8px;background:rgba(20,14,8,.75);color:#f3e3b3;font:700 15px sans-serif;cursor:pointer";
+  const hint=document.createElement("div");
+  hint.textContent="클릭하여 시작";
+  hint.style.cssText="position:absolute;left:0;right:0;bottom:5%;text-align:center;color:#f3e3b3;font:700 clamp(16px,2.6vw,26px) sans-serif;text-shadow:0 2px 8px #000;pointer-events:none;display:none;animation:openingHint 1.4s ease-in-out infinite";
+  if(!document.getElementById("openingHintStyle")){
+    const st=document.createElement("style"); st.id="openingHintStyle";
+    st.textContent="@keyframes openingHint{0%,100%{opacity:.35}50%{opacity:1}}";
+    document.head.appendChild(st);
+  }
+  let done=false, ended=false;
+  const close=()=>{ if(done)return; done=true; _openingPlaying=false;
+    try{v.pause();}catch(e){} wrap.remove(); document.removeEventListener("keydown",onKey,true); setVideoMute(false); };
+  const onKey=e=>{ if(e.code==="Escape"){ e.preventDefault(); e.stopPropagation(); close(); }
+    else if(ended&&(e.code==="Space"||e.code==="Enter")){ e.preventDefault(); e.stopPropagation(); close(); }
+    else e.stopPropagation(); };
+  skip.onclick=e=>{ e.stopPropagation(); close(); };
+  v.onerror=close;
+  /* 영상 끝나면 마지막 장면(장로)에서 멈추고, 클릭해야 게임으로 */
+  /* [12-19] 영상이 끝나면 마지막 장로 장면에서 멈추고, 아래 대화창에 장로 대사 → 클릭하면 게임 시작 */
+  const endBox=document.createElement("div");
+  endBox.style.cssText="position:absolute;left:50%;bottom:11%;transform:translate(-50%,40px);opacity:0;width:min(880px,92vw);box-sizing:border-box;"
+    +"background:linear-gradient(180deg,rgba(26,18,10,.9),rgba(8,5,3,.94));border:1px solid #c9a44a;border-radius:12px;"
+    +"box-shadow:0 0 0 3px rgba(0,0,0,.5),0 18px 50px rgba(0,0,0,.85),inset 0 0 30px rgba(201,164,74,.12);padding:16px 24px 18px;"
+    +"transition:transform .6s cubic-bezier(.2,.9,.25,1),opacity .5s;pointer-events:none;display:none";
+  endBox.innerHTML="<div style='color:#f3e3b3;font:800 clamp(17px,2.6vw,24px) sans-serif;text-shadow:0 2px 8px #000;margin-bottom:6px'>장로</div>"
+    +"<div class='endLine' style='color:#f5ead2;font:600 clamp(18px,2.8vw,27px)/1.5 sans-serif;text-shadow:0 2px 6px #000;min-height:1.5em'></div>";
+  const endShade=document.createElement("div");   /* 아래쪽만 살짝 어둡게 해서 글씨가 잘 보이게 */
+  endShade.style.cssText="position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.7));opacity:0;transition:opacity .6s;pointer-events:none";
+  v.onended=()=>{ try{v.pause();}catch(e){}
+    skip.style.display="none";
+    endShade.style.opacity="1"; endBox.style.display="block";
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ endBox.style.opacity="1"; endBox.style.transform="translate(-50%,0)"; }));
+    const full="제발… 내 딸을 구해주게…", el=endBox.querySelector(".endLine"); let k=0;
+    const tw=setInterval(()=>{ k++; el.textContent=full.slice(0,k); if(k>=full.length){ clearInterval(tw);
+      setTimeout(()=>{ ended=true; hint.style.display="block"; hint.style.bottom="4%"; wrap.style.cursor="pointer"; },500); } },70);
+  };
+  wrap.onclick=()=>{ if(ended)close(); };
+  wrap.append(v,cap,endShade,endBox,skip,hint); document.body.appendChild(wrap);
+  document.addEventListener("keydown",onKey,true);
+  setVideoMute(true);
+  const pr=v.play(); if(pr&&pr.catch)pr.catch(()=>{ v.muted=true; v.play().catch(close); });
+  setTimeout(()=>{ if(!ended&&v.readyState<2)close(); },30000);   /* 영상을 못 불러오면 게임 진행 보장 */
+}
 
 
 /* ============================================================
@@ -19973,6 +20078,7 @@ const MODEL_MAP = {
     enhanceMaster:{pack:HERO_PACK+"/npcs", file:"npc_enhance.glb", h:2.27, raw:true},
     gemShop:    {pack:HERO_PACK+"/npcs", file:"npc_gem.glb", h:2.10, raw:true},
     petShop:    {pack:HERO_PACK+"/npcs", file:"npc_pet.glb", h:2.12, raw:true},
+    elder:      {pack:HERO_PACK+"/npcs", file:"npc_elder.glb", h:2.15, raw:true},   // [12-19] 장로 (Quaternius Wizard CC0)
   },
   monsters: { /* 몬스터 kind -> 모델 (tint로 구간별 색 변형) */
     slime:        {pack:HERO_PACK+"/mobs", file:"slime.glb", h:1.00, raw:true, sd:true},   // [RPG3] SD
@@ -22818,6 +22924,7 @@ function glBuildStatic(){
     /* 금고 앞마당 + 시설·집 앞 닳은 땅 (오브젝트가 땅에 붙어 보이게) */
     g.add(glFeatherPatch(430,300,VAULT_OBJ.x,VAULT_OBJ.y+150,roadColor,0.036,0.75,true));
     GAME_DATA.npcs.forEach(n=>{
+      if(n.wander)return;   /* [12-19] 돌아다니는 장로는 발밑 흙자국 없음 */
       g.add(glFeatherPatch(215,150,n.x,n.y+26,
         new THREE.Color(th.dirt).getHex(),0.024,0.42,false));
     });
@@ -24034,14 +24141,15 @@ function draw3D(t){
   if(curMap===0) GAME_DATA.npcs.forEach(n=>{
     if(!near(n.x,n.y,1250))return;
     const spec={...(MODEL_MAP.npcs[n.id]||{}),
-      shape:["guide","healer","skill"].includes(n.kind)?"caster":"humanoid",
-      robe:["guide","healer","skill"].includes(n.kind),
+      shape:["guide","healer","skill","elder"].includes(n.kind)?"caster":"humanoid",
+      robe:["guide","healer","skill","elder"].includes(n.kind),
       dress:n.dress,hair:n.hair,weapon:(n.kind==="skill"||n.kind==="pet")?"staff":"sword",
       color:n.dress,faceYaw:Math.PI};
     const actor=ensure("npc:"+n.id,spec);
     glApplyAppearance(actor,spec);
-    glUpdateActor(actor,{x:n.x,y:n.y,moving:false,
-      faceX:near(n.x,n.y,320)?player.x:n.x,faceY:near(n.x,n.y,320)?player.y:n.y+10},dt,t);
+    glUpdateActor(actor,{x:n.x,y:n.y,moving:!!n.moving,   /* [12-19] 장로는 걸어다님 */
+      faceX:n.moving?n._tx:(near(n.x,n.y,320)?player.x:n.x),
+      faceY:n.moving?n._ty:(near(n.x,n.y,320)?player.y:n.y+10)},dt,t);
     if(near(n.x,n.y,1150)){
       labels.push({x:n.x,y:n.y,h:actor.height+0.42,text:n.name,color:"#e8d9a8"});
       if(!npcTalked(n.id))labels.push({x:n.x,y:n.y,h:actor.height+0.95,
