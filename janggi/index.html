@@ -200,7 +200,7 @@
   </div>
   <details class="tiers"><summary style="cursor:pointer;font-weight:900;color:#ffd77a">ⓘ 급수·단수 규칙 보기</summary>
     <b>급수·단수</b> 18급에서 시작 → 1급 → 1단 → 9단 · 승강급 포인트 <b>100점</b>마다 한 단계 승급, 0점 아래로 내려가면 강급<br>
-    <b>대국 규칙</b> 초읽기 <b>30초 3회</b> (초과 시 시간패) · 접속 끊김 시 <b>60초 대기</b> 후 미복귀 패배 · 200수 제한 · 동일 국면 3회 이상 반복수 금지 · 빅장/양쪽 한수쉼 시 기물 점수 판정 (한 덤 1.5점)<br>
+    <b>대국 규칙</b> 초읽기 <b>30초 3회</b> (초과 시 시간패) · 접속 끊김 시 <b>60초 대기</b> 후 미복귀 패배 · 200수 제한 · 동일 국면 3회 이상 반복수 금지 (궁 이동은 무한 허용) · 빅장/양쪽 한수쉼 시 기물 점수 판정 (한 덤 1.5점)<br>
     랭크 대국에서 <b>이기면 +10점, 지면 −10점</b> · 기권하거나 대국 중에 나가면 패배로 기록돼요
   </details>
 </section>
@@ -1039,6 +1039,8 @@ function engineFactory() {
     const rep = new Set();
     for (const m of legalMoves) {
       const f = (m / 100) | 0, t = m % 100, cap = b[t];
+      // 궁(왕) 이동은 반복수 제한에서 제외 (무한 허용)
+      if ((b[f] & 7) === E.K) continue;
       b[t] = b[f]; b[f] = 0;
       const key = E.posKey(b, 1 - s);
       b[f] = b[t]; b[t] = cap;
