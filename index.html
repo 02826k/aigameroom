@@ -64,7 +64,7 @@
     <!-- 상단 좌우 액션 버튼 -->
     <div class="flex items-center justify-between mb-2">
       <div class="flex items-center gap-2">
-        <a id="youtubeChannelBtn" href="https://www.youtube.com/@02826k" target="_blank" rel="noopener noreferrer" aria-label="AI게임장 유튜브 채널" title="AI게임장 유튜브 채널"
+        <a href="https://www.youtube.com/@02826k" target="_blank" rel="noopener noreferrer" aria-label="AI게임장 유튜브 채널" title="AI게임장 유튜브 채널"
           class="w-10 h-10 rounded-full bg-[#ff0000] hover:bg-[#e00000] active:scale-95 text-white flex items-center justify-center transition cursor-pointer shadow-sm">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
@@ -714,30 +714,6 @@
       searchInput.addEventListener('input', (e) => renderList(e.target.value));
       clearSearchBtn.addEventListener('click', () => { searchInput.value = ''; renderList(''); searchInput.focus(); });
       resetSearchBtn.addEventListener('click', () => { searchInput.value = ''; renderList(''); searchInput.focus(); });
-
-      const youtubeChannelBtn = document.getElementById('youtubeChannelBtn');
-      if (youtubeChannelBtn) {
-        youtubeChannelBtn.addEventListener('click', (e) => {
-          const webUrl = 'https://www.youtube.com/@02826k';
-          const ua = navigator.userAgent || '';
-          const isAndroid = /android/i.test(ua);
-          const isIOS = /iphone|ipad|ipod/i.test(ua);
-
-          if (isAndroid) {
-            e.preventDefault();
-            window.location.href = `intent://www.youtube.com/@02826k#Intent;package=com.google.android.youtube;scheme=https;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
-          } else if (isIOS) {
-            e.preventDefault();
-            const startedAt = Date.now();
-            window.location.href = 'youtube://www.youtube.com/@02826k';
-            setTimeout(() => {
-              if (!document.hidden && Date.now() - startedAt < 1800) {
-                window.open(webUrl, '_blank', 'noopener,noreferrer');
-              }
-            }, 900);
-          }
-        });
-      }
 
       const noticeModal = document.getElementById('noticeModal');
       document.getElementById('noticeBtn').addEventListener('click', () => noticeModal.classList.remove('hidden'));
