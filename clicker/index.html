@@ -810,17 +810,25 @@ const clock=new THREE.Clock();let flashT=0;
 })();
 
 /* ---------- 사운드 ---------- */
-let actx=null,bgmNodes=null;
+let actx=null;
+const bgmAudio=new Audio('./bgm.mp3');
+bgmAudio.loop=true;
+bgmAudio.volume=0.35;
+function unlockAudio(){
+ try{if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});}catch(e){}
+ if(bgmOn&&sel&&bgmAudio.paused){bgmAudio.play().catch(()=>{});}
+}
+addEventListener('pointerdown',unlockAudio,{passive:true});
+addEventListener('keydown',unlockAudio,{passive:true});
 function beep(f,d){if(!sfxOn)return;try{actx=actx||new(window.AudioContext||webkitAudioContext)();
+ if(actx.state==='suspended')actx.resume().catch(()=>{});
  const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='triangle';
  g.gain.setValueAtTime(.1,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
 function bgm(on){try{
- if(bgmNodes){bgmNodes.forEach(n=>{try{n.stop()}catch(e){}});bgmNodes=null;}
- if(!on)return;actx=actx||new(window.AudioContext||webkitAudioContext)();
- const g=actx.createGain();g.gain.value=.022;g.connect(actx.destination);
- bgmNodes=[196,247,294].map(f=>{const o=actx.createOscillator();o.type='sine';
-  o.frequency.value=f;o.connect(g);o.start();return o;});}catch(e){}}
+ if(!on){bgmAudio.pause();return;}
+ bgmAudio.play().catch(()=>{});
+}catch(e){}}
 
 /* ---------- 개별 저장 / 연동 (RPG3 의존 제거) ---------- */
 // 대기실(aigameroom/index.html)이 해시(#token=...&username=...&nickname=...)로 넘긴 로그인 재사용
