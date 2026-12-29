@@ -524,6 +524,20 @@ function setMapSize(size){
  if(typeof layoutCoins==='function')layoutCoins();
 }
 function resetSpawn(){P.pos.set(CX+.5,8.2,CZ+.5);P.vel.set(0,0,0);viewCenter.x=CX;viewCenter.z=CZ;}
+// 낙하 방지: 발밑 지형(공통서버는 청크)이 아직 안 왔으면 중력을 적용하지 않음.
+// 청크가 늦거나 서버 파일이 옛 버전이라 청크가 안 오면, 빈 공간으로 계속 떨어지는 대신 스폰에 멈춰 서 있음
+let groundWaitSince=0,groundWaitStage=0;
+function surfaceYAt(x,z){const bx=Math.floor(x),bz=Math.floor(z);for(let y=H-1;y>=0;y--)if(get(bx,y,bz))return y+1;return null;}
+function groundReady(){
+ if(chunkMode)return commonChunks.has(chunkKeyC(Math.floor(P.pos.x/COMMON_CHUNK),Math.floor(P.pos.z/COMMON_CHUNK)));
+ return surfaceYAt(P.pos.x,P.pos.z)!==null;
+}
+function liftIfEmbedded(){ // 청크가 늦게 도착해 지형 속에 묻힌 경우 표면 위로 꺼냄 (동굴 속 빈 공간은 건드리지 않음)
+ const bx=Math.floor(P.pos.x),bz=Math.floor(P.pos.z);
+ if(!get(bx,Math.floor(P.pos.y),bz)&&!get(bx,Math.floor(P.pos.y+1.7),bz))return;
+ const sy=surfaceYAt(P.pos.x,P.pos.z);
+ if(sy!==null&&P.pos.y<sy){P.pos.y=sy+.05;P.vel.y=0;}
+}
 genWorld();
 
 let worldDirty = false;
@@ -590,6 +604,7 @@ async function enterMyWorld() {
   worldMode = 'myworld';
   chunkMode = false; clearCommonChunks(false);
   setMapSize(MYWORLD_SIZE);resetSpawn();
+  genWorld();rebuild(); // 서버 불러오기 실패 시에도 빈 맵에서 떨어지지 않게 기본 지형 먼저 깔아둠
   currentRoomHostId = null;
   updateModeUI();
   try {
@@ -1163,6 +1178,7 @@ if(socket){
       if(commonChunks.has(chunkKeyC(c.cx,c.cz-1)))rebuildCommonChunk(c.cx,c.cz-1);
       if(commonChunks.has(chunkKeyC(c.cx,c.cz+1)))rebuildCommonChunk(c.cx,c.cz+1);
     }
+    liftIfEmbedded();
   });
   socket.on('rocraft_common_reset',()=>{
     if(worldMode!=='common')return;
@@ -1369,17 +1385,27 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.
   let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joyVec.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joyVec.x;
   const m=Math.hypot(f,s);if(m>1){f/=m;s/=m;}
   const sin=Math.sin(P.yaw),cos=Math.cos(P.yaw);
-  P.vel.x=(-sin*f+cos*s)*speed;P.vel.z=(-cos*f-sin*s)*speed;
-  if(P.fly)P.vel.y=((keys.Space?1:0)-(keys.KeyC?1:0))*9;
-  else{P.vel.y-=26*dt;if(keys.Space&&P.onGround){P.vel.y=8.8;P.onGround=false;}}
-  P.onGround=false;
-  P.pos.x+=P.vel.x*dt;collide('x');P.pos.z+=P.vel.z*dt;collide('z');P.pos.y+=P.vel.y*dt;collide('y');
-  if(chunkMode){P.pos.x=Math.max(-100000,Math.min(100000,P.pos.x));P.pos.z=Math.max(-100000,Math.min(100000,P.pos.z));}
-  else{P.pos.x=Math.max(.4,Math.min(W-.4,P.pos.x));P.pos.z=Math.max(.4,Math.min(D-.4,P.pos.z));}
-  P.pos.y=Math.min(P.pos.y,H+24);
+  const gReady=P.fly||groundReady();
+  if(!gReady){ // 지형 로딩 전: 떨어뜨리지 않고 제자리에 멈춤 (청크 요청은 아래에서 계속 나감)
+   P.vel.set(0,0,0);P.onGround=true;
+   if(!groundWaitSince){groundWaitSince=performance.now();groundWaitStage=0;}
+   const waited=performance.now()-groundWaitSince;
+   if(waited>6000&&groundWaitStage<2){groundWaitStage=2;toast('⏳ 맵이 안 와요. 서버 routes/rocraft.js 교체+재시작을 확인해 주세요');}
+   else if(waited>800&&groundWaitStage<1){groundWaitStage=1;toast('⏳ 맵 불러오는 중...');}
+  }else{
+   groundWaitSince=0;groundWaitStage=0;
+   P.vel.x=(-sin*f+cos*s)*speed;P.vel.z=(-cos*f-sin*s)*speed;
+   if(P.fly)P.vel.y=((keys.Space?1:0)-(keys.KeyC?1:0))*9;
+   else{P.vel.y=Math.max(-18,P.vel.y-26*dt);if(keys.Space&&P.onGround){P.vel.y=8.8;P.onGround=false;}} // 낙하 속도 상한: 얇은 바닥 뚫고 지나감 방지
+   P.onGround=false;
+   P.pos.x+=P.vel.x*dt;collide('x');P.pos.z+=P.vel.z*dt;collide('z');P.pos.y+=P.vel.y*dt;collide('y');
+   if(chunkMode){P.pos.x=Math.max(-100000,Math.min(100000,P.pos.x));P.pos.z=Math.max(-100000,Math.min(100000,P.pos.z));}
+   else{P.pos.x=Math.max(.4,Math.min(W-.4,P.pos.x));P.pos.z=Math.max(.4,Math.min(D-.4,P.pos.z));}
+   P.pos.y=Math.min(P.pos.y,H+24);
+  }
   viewCenter.x=P.pos.x;viewCenter.z=P.pos.z;updateChunkVisibility(false);
   if(chunkMode){updateCommonChunks(false);water.position.set(P.pos.x,4.55,P.pos.z);}
-  if(P.pos.y<1){P.pos.y=(chunkMode?commonHeightAt(P.pos.x,P.pos.z):heightAt(P.pos.x|0,P.pos.z|0))+2;P.vel.y=0;}
+  if(P.pos.y<1){resetSpawn();if(chunkMode)updateCommonChunks(true);toast('스폰으로 돌아왔어요');} // 맵 아래로 떨어지면 스폰 복귀
   walkT+=Math.hypot(P.vel.x,P.vel.z)*dt*1.6;
   const sw=Math.sin(walkT)*.65,dancing=performance.now()<danceUntil;
   if(dancing){const bt=performance.now()*.012;
