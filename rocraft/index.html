@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>블록 아바타 월드 기본틀</title>
+<title>ROCRAFT</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:system-ui,sans-serif}
 #game{position:fixed;inset:0}canvas{display:block}
@@ -16,59 +16,116 @@
 #start{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(20,50,20,.25),rgba(0,0,0,.45))}
 #card{background:rgba(24,28,24,.92);color:#fff;border:3px solid #5a8f3e;border-radius:16px;padding:26px 34px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);max-width:92vw}
 #card h1{margin:0 0 6px;font-size:34px;letter-spacing:1px}#card p{margin:5px 0;color:#d8e8d0;font-size:14px;line-height:1.6}
-#play{margin-top:16px;background:#5da23c;color:#fff;border:0;border-bottom:5px solid #38651f;border-radius:10px;padding:14px 42px;font-size:19px;font-weight:800;cursor:pointer}
-#play:active{transform:translateY(2px);border-bottom-width:3px}
-#reset{position:fixed;right:10px;top:10px;z-index:7;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:9px;padding:8px 12px;cursor:pointer}
+.startBtns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+#play,#openMyWorldBtn,#joinOpenBtn{border:0;border-radius:10px;padding:13px 28px;font-size:17px;font-weight:800;cursor:pointer;color:#fff}
+#play{background:#5da23c;border-bottom:4px solid #38651f}
+#openMyWorldBtn{background:#0284c7;border-bottom:4px solid #0369a1}
+#joinOpenBtn{background:#7c3aed;border-bottom:4px solid #5b21b6}
+#topBtns{position:fixed;right:10px;top:10px;z-index:8;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#topBtns button{border:0;border-radius:10px;padding:9px 14px;color:#fff;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:13px}
+#saveBtn{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+#openListBtn{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+#reset{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.45)!important}
+#shopBtn{background:linear-gradient(135deg,#ff5f9e,#ffb02e);font-size:15px!important}
+#emoteBtn{background:linear-gradient(135deg,#6c5cff,#00b7ff)}
 .touch{display:none}
 @media(pointer:coarse){.touch{display:flex}#hud{font-size:11px;padding:6px 8px}.slot{width:40px;height:40px}}
 #joy{position:fixed;left:22px;bottom:86px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);z-index:7;align-items:center;justify-content:center}
 #stick{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
 .btns{position:fixed;right:18px;bottom:86px;z-index:7;gap:10px;flex-direction:column}
 .btns button{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.4);color:#fff;font-size:13px;font-weight:700}
-
-#shopBtn,#emoteBtn{position:fixed;right:10px;z-index:8;border:0;border-radius:12px;padding:11px 16px;color:#fff;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.35)}
-#shopBtn{top:54px;background:linear-gradient(135deg,#ff5f9e,#ffb02e);font-size:16px}
-#emoteBtn{top:104px;background:linear-gradient(135deg,#6c5cff,#00b7ff);font-size:14px}
 #toast{position:fixed;left:50%;top:72px;transform:translateX(-50%) translateY(-12px);z-index:30;background:rgba(20,20,32,.92);color:#fff;border:2px solid #ffd83d;border-radius:999px;padding:10px 18px;font-weight:800;opacity:0;pointer-events:none;transition:.22s;white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#shop{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,10,24,.55);padding:14px}
-#shop.open{display:flex}
-#shopCard{width:min(760px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#20243d,#121527);color:#fff;border:3px solid #ffd83d;border-radius:22px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
-#shopHead{display:flex;align-items:center;gap:12px}#shopHead h2{margin:0;font-size:28px;flex:1}
-#coinBox{background:#3a2d08;border:2px solid #ffd83d;color:#ffe98a;border-radius:999px;padding:8px 14px;font-weight:900}
-#shopClose{background:#ff4757;color:#fff;border:0;width:40px;height:40px;border-radius:12px;font-size:20px;font-weight:900;cursor:pointer}
-#shopTabs{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
-.tab{background:#2c3152;color:#dfe5ff;border:2px solid #454b78;border-radius:999px;padding:9px 16px;font-weight:900;cursor:pointer}
+.modal{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(8,10,24,.6);padding:14px}
+.modal.open{display:flex}
+.modalCard{width:min(760px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#20243d,#121527);color:#fff;border:3px solid #ffd83d;border-radius:22px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.modalHead{display:flex;align-items:center;gap:12px;margin-bottom:12px}.modalHead h2{margin:0;font-size:24px;flex:1}
+.closeBtn{background:#ff4757;color:#fff;border:0;width:38px;height:38px;border-radius:12px;font-size:20px;font-weight:900;cursor:pointer}
+#coinBox{background:#3a2d08;border:2px solid #ffd83d;color:#ffe98a;border-radius:999px;padding:6px 12px;font-weight:900}
+#shopTabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.tab{background:#2c3152;color:#dfe5ff;border:2px solid #454b78;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
 .tab.sel{background:#ffd83d;color:#2a2100;border-color:#fff}
 #shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .item{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);border-radius:17px;padding:14px;text-align:center}
 .item.equipped{border-color:#57e389;background:rgba(87,227,137,.13)}
-.item .icon{font-size:44px;line-height:1.15}.item h3{margin:7px 0 3px;font-size:16px}.item p{margin:0 0 11px;color:#b9c2e8;font-size:12px;min-height:16px}
-.buy{width:100%;border:0;border-radius:11px;padding:10px 8px;background:linear-gradient(135deg,#ffb02e,#ff7a45);color:#fff;font-weight:900;cursor:pointer}
+.item .icon{font-size:42px;line-height:1.15}.item h3{margin:7px 0 3px;font-size:15px}.item p{margin:0 0 10px;color:#b9c2e8;font-size:12px;min-height:16px}
+.buy{width:100%;border:0;border-radius:11px;padding:9px 8px;background:linear-gradient(135deg,#ffb02e,#ff7a45);color:#fff;font-weight:900;cursor:pointer}
 .buy.owned{background:#3d6df2}.buy.equipped{background:#25b866}.buy:disabled{filter:grayscale(.7);opacity:.55;cursor:not-allowed}
-#shopNote{color:#aeb8df;font-size:12px;margin:14px 2px 0;line-height:1.55}
-@media(max-width:560px){#hud{max-width:58vw}#shopGrid{grid-template-columns:repeat(2,1fr)}#shopHead h2{font-size:22px}.item .icon{font-size:36px}}
+#shopNote{color:#aeb8df;font-size:12px;margin:12px 2px 0;line-height:1.5}
+.roomItem{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.08);padding:12px 14px;border-radius:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.15)}
+.roomItem button{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer}
+.openOpt{display:flex;flex-direction:column;gap:10px}
+.openOpt input{padding:11px;border-radius:10px;border:1px solid #454b78;background:#0f1221;color:#fff;font-size:14px}
+.openOpt button{padding:12px;border:0;border-radius:10px;font-weight:900;font-size:15px;color:#fff;cursor:pointer}
 </style></head><body>
 <div id="game"></div><div id="cross">+</div>
-<div id="hud"><b>🧱 블록 아바타 월드</b> · 🪙 <span id="coins">500</span><br>WASD 이동 · Space 점프 · Shift 달리기<br>좌클릭 파괴 · 우클릭 설치 · 1~9 블록 선택<br><b>B 상점</b> · <b>Z 춤추기</b> · V 시점 · F 비행</div>
-<button id="reset">월드 초기화</button>
-<button id="shopBtn">🛍️ 상점</button>
-<button id="emoteBtn">💃 춤추기</button>
+<div id="hud"><b>🧱 ROCRAFT</b> · 🪙 <span id="coins">500</span> <span id="vipBadge"></span><br>WASD 이동 · Space 점프 · Shift 달리기<br>좌클릭 파괴 · 우클릭 설치 · 1~9 블록<br><b>B 상점</b> · <b>Z 춤추기</b> · V 시점 · F 비행</div>
+<div id="topBtns">
+ <button id="saveBtn">💾 서버저장</button>
+ <button id="openListBtn">🌐 오픈방</button>
+ <button id="shopBtn">🛍️ 상점</button>
+ <button id="emoteBtn">💃 춤추기</button>
+ <button id="reset">새 게임</button>
+</div>
 <div id="toast"></div>
-<div id="shop"><div id="shopCard">
- <div id="shopHead"><h2>🛍️ 아바타 상점</h2><div id="coinBox">🪙 <span id="shopCoins">500</span></div><button id="shopClose">×</button></div>
+
+<!-- 상점 모달 -->
+<div id="shop" class="modal"><div class="modalCard">
+ <div class="modalHead"><h2>🛍️ ROCRAFT 상점</h2><div id="coinBox">🪙 <span id="shopCoins">500</span></div><button class="closeBtn" id="shopClose">×</button></div>
  <div id="shopTabs"></div><div id="shopGrid"></div>
- <p id="shopNote">월드 곳곳의 황금 코인을 모으면 코인이 늘어요. 구매한 옷·모자·액세서리·펫은 이 기기에 저장되고, 장착한 펫은 캐릭터를 따라다녀요.</p>
+ <p id="shopNote">※ 아이템 구매는 <b>VIP 회원 전용</b>입니다. 구경은 누구나 자유롭게 가능합니다.</p>
 </div></div>
+
+<!-- 내 세상 오픈 설정 모달 -->
+<div id="openModal" class="modal"><div class="modalCard" style="max-width:400px">
+ <div class="modalHead"><h2>🌍 내 세상 오픈</h2><button class="closeBtn" id="openClose">×</button></div>
+ <div class="openOpt">
+  <input id="roomTitle" type="text" placeholder="방 제목 (예: 내 크리에이티브 세상)" maxlength="20">
+  <input id="roomPw" type="password" placeholder="비밀번호 (비워두면 공개방)" maxlength="12">
+  <button id="doOpenPublic" style="background:#0284c7">🌐 공개방으로 오픈</button>
+  <button id="doOpenPrivate" style="background:#f59e0b">🔒 비밀번호 방으로 오픈</button>
+ </div>
+</div></div>
+
+<!-- 오픈방 리스트 모달 -->
+<div id="roomsModal" class="modal"><div class="modalCard" style="max-width:480px">
+ <div class="modalHead"><h2>🌐 열려있는 오픈방</h2><button class="closeBtn" id="roomsClose">×</button></div>
+ <div id="roomsList"><p style="color:#aeb8df;text-align:center">불러오는 중...</p></div>
+</div></div>
+
 <div id="hotbar"></div>
 <div id="joy" class="touch"><div id="stick"></div></div>
 <div class="btns touch"><button id="tJump">점프</button><button id="tBreak">파괴</button><button id="tPlace">설치</button></div>
-<div id="start"><div id="card"><h1>🧱 블록 아바타 월드</h1><p>로블록스 방식 캐릭터 + 블록 월드 기본틀</p><p>코인을 모아 상점에서 옷·모자·액세서리·펫을 사서 꾸며 보세요.<br>블록을 부수고 쌓는 기능도 그대로 들어 있어요.</p><button id="play">플레이</button></div></div>
+
+<div id="start"><div id="card">
+ <h1>🧱 ROCRAFT</h1>
+ <p>개인 크리에이티브 세상이 서버에 안전하게 저장됩니다.</p>
+ <div class="startBtns">
+  <button id="play">내 세상 시작 (크리에이티브)</button>
+  <button id="openMyWorldBtn">🌍 내세상오픈 (공개/비밀번호)</button>
+  <button id="joinOpenBtn">🌐 오픈방 구경하기</button>
+ </div>
+</div></div>
+
+<script src="/socket.io/socket.io.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+
+// ==========================================
+// 🔒 서버 API / 인증 / VIP / 소켓 연동
+// ==========================================
+const API_BASE = ''; // 같은 도메인 사용 시 빈 문자열, 분리 시 'https://서버주소'
+const getToken = () => localStorage.getItem('token') || localStorage.getItem('aigame_token') || '';
+const authHeaders = () => ({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() });
+
+let isVip = false;
+let myNickname = '플레이어';
+let currentRoomHostId = null; // null이면 내 세상
+let socket = null;
+try { socket = io(); } catch (e) {}
+
 const W=56,D=56,H=28;
-// 블록 종류: 1잔디 2흙 3돌 4나무 5잎 6모래 7판자 8유리 9벽돌
 const NAMES=['','잔디','흙','돌','나무','잎','모래','판자','유리','벽돌'];
 function tex(draw){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');draw(x);
  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;}
@@ -94,7 +151,7 @@ const mat=t=>new THREE.MeshLambertMaterial({map:t});
 const MATS={1:[mat(T.grassSide),mat(T.grassSide),mat(T.grassTop),mat(T.dirt),mat(T.grassSide),mat(T.grassSide)],
  2:mat(T.dirt),3:mat(T.stone),4:[mat(T.log),mat(T.log),mat(T.logTop),mat(T.logTop),mat(T.log),mat(T.log)],
  5:mat(T.leaf),6:mat(T.sand),7:mat(T.plank),8:new THREE.MeshLambertMaterial({map:T.glass,transparent:true}),9:mat(T.brick)};
-// 월드 데이터
+
 const idx=(x,y,z)=>x+W*(z+D*y);
 let world=new Uint8Array(W*D*H);
 const get=(x,y,z)=>(x<0||z<0||x>=W||z>=D||y<0||y>=H)?0:world[idx(x,y,z)];
@@ -110,9 +167,7 @@ function genWorld(){world.fill(0);seed=12345;
    if(Math.abs(dx)===2&&Math.abs(dz)===2&&(dy!==th||rnd()<.6))continue;
    if(dx||dz||dy>th)set(x+dx,h+dy,z+dz,5);}
   set(x,h+th+2,z,5);set(x+1,h+th+2,z,5);set(x-1,h+th+2,z,5);set(x,h+th+2,z+1,5);set(x,h+th+2,z-1,5);}
- // 스폰 광장 (평평하게)
  for(let x=22;x<=34;x++)for(let z=22;z<=34;z++){for(let y=0;y<=7;y++)set(x,y,z,y===7?1:(y>4?2:3));for(let y=8;y<14;y++)set(x,y,z,0);}
- // 작은 오두막
  const hx=W/2+9,hz=D/2-10,hy=heightAt(hx,hz);
  for(let dx=0;dx<5;dx++)for(let dz=0;dz<5;dz++){set(hx+dx,hy+1,hz+dz,7);
   if(dx===0||dx===4||dz===0||dz===4){for(let y=2;y<=4;y++)set(hx+dx,hy+y,hz+dz,(dx===0||dx===4)&&(dz===0||dz===4)?4:7);}}
@@ -121,8 +176,74 @@ function genWorld(){world.fill(0);seed=12345;
  for(let dx=0;dx<5;dx++)for(let dz=0;dz<5;dz++)set(hx+dx,hy+6,hz+dz,7);
 }
 genWorld();
-try{const saved=localStorage.getItem('blockAvatarWorld1');if(saved){const a=JSON.parse(saved);if(a.length===world.length)world=Uint8Array.from(a);}}catch(e){}
-let saveT=null;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('blockAvatarWorld1',JSON.stringify([...world]));}catch(e){}},400);};
+
+// ==========================================
+// 💾 로컬 + 서버 DB 저장 / 불러오기
+// ==========================================
+let worldDirty = false;
+async function saveToServer(showMsg = false) {
+  try { localStorage.setItem('rocraftWorld1', JSON.stringify([...world])); } catch (e) {}
+  if (!getToken()) { if (showMsg) toast('로컬 저장 완료 (로그인 시 서버 DB 저장)'); return; }
+  if (currentRoomHostId !== null) { if (showMsg) toast('오픈방 방문 중에는 내 세상에 저장되지 않아요'); return; }
+  try {
+    const res = await fetch(`${API_BASE}/api/rocraft/world/save`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        worldData: [...world],
+        shopData: { coins, owned: [...owned], equip }
+      })
+    });
+    if (res.ok) {
+      worldDirty = false;
+      if (showMsg) toast('✅ 서버 DB 저장 완료!');
+    } else if (showMsg) {
+      toast('서버 저장 실패 (로그인 상태를 확인하세요)');
+    }
+  } catch (e) {
+    if (showMsg) toast('서버 연결 실패');
+  }
+}
+
+async function loadFromServer() {
+  try {
+    const saved = localStorage.getItem('rocraftWorld1');
+    if (saved) { const a = JSON.parse(saved); if (a.length === world.length) world = Uint8Array.from(a); }
+  } catch (e) {}
+
+  if (!getToken()) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/rocraft/world`, { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    isVip = Boolean(data.isVip);
+    myNickname = data.nickname || '플레이어';
+    document.getElementById('vipBadge').textContent = isVip ? '👑 VIP' : '';
+    if (data.worldData && data.worldData.length === world.length) {
+      world = Uint8Array.from(data.worldData);
+      rebuild();
+    } else {
+      // 최초 접속: 기본 크리에이티브 월드 서버 DB에 기록
+      saveToServer(false);
+    }
+    if (data.shopData) {
+      coins = data.shopData.coins | 0;
+      if (Array.isArray(data.shopData.owned)) { owned.clear(); data.shopData.owned.forEach(x => owned.add(x)); }
+      if (data.shopData.equip) Object.assign(equip, data.shopData.equip);
+      applyAvatar();
+    }
+  } catch (e) {}
+}
+
+let saveT = null;
+const save = () => {
+  worldDirty = true;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => saveToServer(false), 1200);
+};
+// 15초마다 자동 서버 저장
+setInterval(() => { if (worldDirty && getToken()) saveToServer(false); }, 15000);
+
 // 렌더러/씬
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
@@ -131,7 +252,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.f
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,300);
 scene.add(new THREE.HemisphereLight(0xcfe8ff,0x6a8f4f,1.05));
 const sun=new THREE.DirectionalLight(0xfff2d8,1.5);sun.position.set(40,70,25);scene.add(sun);
-// 블록 메시 (인스턴싱, 보이는 블록만)
+
 const geo=new THREE.BoxGeometry(1,1,1);
 let meshes=[];
 function rebuild(){meshes.forEach(m=>{scene.remove(m);m.dispose();});meshes=[];
@@ -144,7 +265,7 @@ function rebuild(){meshes.forEach(m=>{scene.remove(m);m.dispose();});meshes=[];
   list.forEach((p,i)=>{m4.makeTranslation(p[0]+.5,p[1]+.5,p[2]+.5);im.setMatrixAt(i,m4);});
   im.instanceMatrix.needsUpdate=true;scene.add(im);meshes.push(im);}}
 rebuild();
-// 물·구름
+
 const water=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshLambertMaterial({color:0x2f7fd0,transparent:true,opacity:.62}));
 water.rotation.x=-Math.PI/2;water.position.set(W/2,4.55,D/2);scene.add(water);
 const cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.85});
@@ -154,7 +275,7 @@ for(let i=0;i<16;i++){const g=new THREE.Group(),n=3+(rnd()*4|0);
   b.position.set(j*3.4-rnd()*2,rnd()*.5,rnd()*3-1.5);g.add(b);}
  g.position.set(rnd()*W,26+rnd()*4,rnd()*D);clouds.add(g);}
 scene.add(clouds);
-// 스폰 광장 바닥 + 상점 가판대
+
 (function plaza(){
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
  for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#f4e3bd':'#e8cf9e';x.fillRect(i*32,j*32,32,32);}
@@ -181,10 +302,10 @@ scene.add(clouds);
  stall(23.5,33.5,0x6c5cff,'✨ 액세서리',Math.PI*3/4);
  stall(33.5,33.5,0x00b7a8,'🐾 펫 상점',-Math.PI*3/4);
 })();
-// 선택 하이라이트
+
 const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002,1.002,1.002)),
  new THREE.LineBasicMaterial({color:0x111111}));hl.visible=false;scene.add(hl);
-// 3인칭 캐릭터 (로블록스 방식 블록 아바타)
+
 const SHOP={
  outfit:{label:'👕 옷',items:[
   {id:'basic',name:'기본 옷',icon:'👕',price:0,desc:'파란 티셔츠와 초록 바지',shirt:0x2f7fe0,pants:0x58b84a,sleeve:0xf2c230,stripe:0xffffff},
@@ -219,14 +340,19 @@ const SHOP={
   {id:'robot',name:'로봇 펫',icon:'🤖',price:750,desc:'둥둥 떠다니는 로봇',body:0xb9c6d8,ear:0x5b6b82}]}
 };
 let saveData={coins:500,owned:['outfit:basic','hat:none','acc:none','pet:none'],equip:{outfit:'basic',hat:'none',acc:'none',pet:'none'}};
-try{const old=JSON.parse(localStorage.getItem('blockAvatarShop1'));if(old&&old.equip)saveData={...saveData,...old};}catch(e){}
+try{const old=JSON.parse(localStorage.getItem('rocraftShop1'));if(old&&old.equip)saveData={...saveData,...old};}catch(e){}
 let coins=saveData.coins|0;
 const owned=new Set(saveData.owned),equip={...saveData.equip};
 let shopCat='outfit',shopOpen=false,danceUntil=0;
-function persistShop(){try{localStorage.setItem('blockAvatarShop1',JSON.stringify({coins,owned:[...owned],equip}));}catch(e){}}
+function persistShop(isPurchase=false){
+  try{localStorage.setItem('rocraftShop1',JSON.stringify({coins,owned:[...owned],equip}));}catch(e){}
+  if(getToken()){
+    fetch(`${API_BASE}/api/rocraft/shop/save`,{method:'POST',headers:authHeaders(),body:JSON.stringify({shopData:{coins,owned:[...owned],equip},isPurchase})}).catch(()=>{});
+  }
+}
 let toastT=null;
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
- clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2200);}
+ clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2400);}
 function updateCoins(){document.getElementById('coins').textContent=coins;document.getElementById('shopCoins').textContent=coins;}
 function part(w,h,d,color,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
  m.position.set(x,y,z);if(parent)parent.add(m);return m;}
@@ -251,13 +377,7 @@ const armL=limb(.22,.7,.26,sleeveMat,-.44,1.3),armR=limb(.22,.7,.26,sleeveMat,.4
 const legL=limb(.26,.68,.28,pantsMat,-.16,.66),legR=limb(.26,.68,.28,pantsMat,.16,.66);
 let hatGroup=new THREE.Group(),accGroup=new THREE.Group();
 hero.add(head,body,stripe,armL,armR,legL,legR,hatGroup,accGroup);scene.add(hero);
-// 이름표
-(function nameTag(){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
- x.fillStyle='rgba(15,18,35,.72)';x.beginPath();x.roundRect(28,8,200,48,24);x.fill();
- x.fillStyle='#fff';x.font='900 30px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('플레이어',128,34);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
- sp.scale.set(1.55,.39,1);sp.position.y=2.28;hero.add(sp);})();
+
 function clearGroup(g){while(g.children.length){const m=g.children.pop();g.remove(m);}}
 function rebuildHat(){clearGroup(hatGroup);const it=SHOP.hat.items.find(i=>i.id===equip.hat);if(!it||it.id==='none')return;
  const col=it.color||0x333333;
@@ -286,21 +406,16 @@ function rebuildAcc(){clearGroup(accGroup);const id=equip.acc;if(id==='none')ret
   [-1,1].forEach(side=>{for(let i=0;i<3;i++){const w=part(.72-i*.13,.2,.06,col,side*(.48+i*.1),1.28-i*.2,-.25,accGroup);
    w.rotation.z=side*(.55-i*.28);w.rotation.y=side*-.25;}});}
 }
-// 펫
 let petGroup=new THREE.Group();petGroup.visible=false;scene.add(petGroup);
 function rebuildPet(){clearGroup(petGroup);const it=SHOP.pet.items.find(i=>i.id===equip.pet);
  petGroup.visible=!!it&&it.id!=='none';if(!petGroup.visible)return;
  const bodyC=it.body,earC=it.ear;
- part(.52,.38,.68,bodyC,0,.42,0,petGroup); // 몸
- part(.44,.42,.42,bodyC,0,.72,.42,petGroup); // 머리
+ part(.52,.38,.68,bodyC,0,.42,0,petGroup);part(.44,.42,.42,bodyC,0,.72,.42,petGroup);
  part(.09,.09,.04,0x20242e,-.12,.78,.65,petGroup);part(.09,.09,.04,0x20242e,.12,.78,.65,petGroup);
- if(it.id==='dog'||it.id==='cat'){part(.15,.3,.08,earC,-.25,.78,.4,petGroup);part(.15,.3,.08,earC,.25,.78,.4,petGroup);
-  part(.2,.14,.16,0xffffff,0,.6,.64,petGroup);}
- if(it.id==='bunny'){part(.13,.52,.07,bodyC,-.14,1.18,.4,petGroup);part(.13,.52,.07,bodyC,.14,1.18,.4,petGroup);
-  part(.07,.36,.03,earC,-.14,1.18,.45,petGroup);part(.07,.36,.03,earC,.14,1.18,.45,petGroup);}
+ if(it.id==='dog'||it.id==='cat'){part(.15,.3,.08,earC,-.25,.78,.4,petGroup);part(.15,.3,.08,earC,.25,.78,.4,petGroup);part(.2,.14,.16,0xffffff,0,.6,.64,petGroup);}
+ if(it.id==='bunny'){part(.13,.52,.07,bodyC,-.14,1.18,.4,petGroup);part(.13,.52,.07,bodyC,.14,1.18,.4,petGroup);part(.07,.36,.03,earC,-.14,1.18,.45,petGroup);part(.07,.36,.03,earC,.14,1.18,.45,petGroup);}
  if(it.id==='dragon'){[-1,1].forEach(side=>{const w=part(.58,.3,.05,0x9be15d,side*.48,.72,-.08,petGroup);w.rotation.z=side*.55;
-   const horn=new THREE.Mesh(new THREE.CylinderGeometry(.01,.07,.3,6),new THREE.MeshLambertMaterial({color:0xfff3b0}));
-   horn.position.set(side*.18,1.05,.36);petGroup.add(horn);});
+   const horn=new THREE.Mesh(new THREE.CylinderGeometry(.01,.07,.3,6),new THREE.MeshLambertMaterial({color:0xfff3b0}));horn.position.set(side*.18,1.05,.36);petGroup.add(horn);});
   part(.3,.12,.12,0xfff3b0,0,.58,.62,petGroup);}
  if(it.id==='robot'){part(.34,.24,.05,0x22304a,0,.74,.65,petGroup);part(.08,.08,.03,0x00e5ff,-.09,.76,.69,petGroup);part(.08,.08,.03,0x00e5ff,.09,.76,.69,petGroup);
   part(.05,.34,.05,earC,0,1.08,.42,petGroup);part(.13,.13,.13,0xff4757,0,1.3,.42,petGroup);}
@@ -311,8 +426,11 @@ function rebuildPet(){clearGroup(petGroup);const it=SHOP.pet.items.find(i=>i.id=
 function applyAvatar(){const outfit=SHOP.outfit.items.find(i=>i.id===equip.outfit)||SHOP.outfit.items[0];
  shirtMat.color.setHex(outfit.shirt);pantsMat.color.setHex(outfit.pants);
  sleeveMat.color.setHex(outfit.sleeve);stripeMat.color.setHex(outfit.stripe);
- rebuildHat();rebuildAcc();rebuildPet();updateCoins();persistShop();}
-// 상점 UI
+ rebuildHat();rebuildAcc();rebuildPet();updateCoins();}
+
+// ==========================================
+// 🛍️ 상점 UI (구매는 VIP 전용)
+// ==========================================
 const shopEl=document.getElementById('shop'),tabsEl=document.getElementById('shopTabs'),gridEl=document.getElementById('shopGrid');
 function renderShop(){updateCoins();tabsEl.innerHTML='';gridEl.innerHTML='';
  Object.entries(SHOP).forEach(([key,cat])=>{const b=document.createElement('button');
@@ -322,12 +440,19 @@ function renderShop(){updateCoins();tabsEl.innerHTML='';gridEl.innerHTML='';
   const card=document.createElement('div');card.className='item'+(isEq?' equipped':'');
   card.innerHTML=`<div class="icon">${it.icon}</div><h3>${it.name}</h3><p>${it.desc||''}</p>`;
   const b=document.createElement('button');b.className='buy'+(isEq?' equipped':isOwned?' owned':'');
-  b.textContent=isEq?(it.id==='none'?'사용 중':'장착 중 · 눌러서 벗기'):isOwned?'장착하기':`🪙 ${it.price} 구매`;
-  b.disabled=!isOwned&&coins<it.price;
-  b.onclick=()=>{if(isEq){if(it.id!=='none'){equip[shopCat]='none';owned.add(shopCat+':none');applyAvatar();renderShop();toast(it.name+'을(를) 벗었어요');}return;}
-   if(!isOwned){if(coins<it.price){toast('코인이 부족해요');return;}coins-=it.price;owned.add(key);toast(it.name+' 구매 완료!');}
-   else toast(it.name+' 장착 완료!');
-   equip[shopCat]=it.id;applyAvatar();renderShop();};
+  if(isEq) b.textContent=it.id==='none'?'사용 중':'장착 중 · 눌러서 벗기';
+  else if(isOwned) b.textContent='장착하기';
+  else b.textContent=isVip?`🪙 ${it.price} 구매`:`👑 VIP 전용 (🪙${it.price})`;
+  b.onclick=()=>{
+   if(isEq){if(it.id!=='none'){equip[shopCat]='none';owned.add(shopCat+':none');applyAvatar();persistShop(false);renderShop();toast(it.name+'을(를) 벗었어요');}return;}
+   if(!isOwned){
+     if(!isVip){toast('👑 상점 구매는 VIP 회원 전용입니다!');return;}
+     if(coins<it.price){toast('코인이 부족해요');return;}
+     coins-=it.price;owned.add(key);toast(it.name+' 구매 완료!');
+     equip[shopCat]=it.id;applyAvatar();persistShop(true);renderShop();return;
+   }
+   toast(it.name+' 장착 완료!');
+   equip[shopCat]=it.id;applyAvatar();persistShop(false);renderShop();};
   card.appendChild(b);gridEl.appendChild(card);});}
 function setShop(open){shopOpen=open;shopEl.classList.toggle('open',open);
  if(open){renderShop();if(document.pointerLockElement)document.exitPointerLock();}}
@@ -337,6 +462,85 @@ shopEl.addEventListener('mousedown',e=>{if(e.target===shopEl)setShop(false);});
 function dance(){danceUntil=performance.now()+3200;toast('💃 춤추기!');}
 document.getElementById('emoteBtn').onclick=dance;
 applyAvatar();
+
+// ==========================================
+// 🌐 내세상오픈 / 오픈방 리스트 UI
+// ==========================================
+const openModal=document.getElementById('openModal');
+const roomsModal=document.getElementById('roomsModal');
+document.getElementById('openMyWorldBtn').onclick=()=>openModal.classList.add('open');
+document.getElementById('openClose').onclick=()=>openModal.classList.remove('open');
+document.getElementById('openListBtn').onclick=()=>{roomsModal.classList.add('open');loadRoomsList();};
+document.getElementById('joinOpenBtn').onclick=()=>{roomsModal.classList.add('open');loadRoomsList();};
+document.getElementById('roomsClose').onclick=()=>roomsModal.classList.remove('open');
+
+function openMyWorld(usePw){
+  if(!getToken()){toast('로그인 후 내 세상을 오픈할 수 있어요!');return;}
+  if(!socket){toast('서버 소켓 연결이 없어요');return;}
+  const title=document.getElementById('roomTitle').value.trim()||'내 크리에이티브 세상';
+  const pw=usePw?document.getElementById('roomPw').value.trim():'';
+  if(usePw&&!pw){toast('비밀번호를 입력해 주세요');return;}
+  socket.emit('rocraft_open_room',{token:getToken(),title,password:pw});
+  openModal.classList.remove('open');
+  document.getElementById('start').style.display='none';
+  playing=true;
+  if(matchMedia('(pointer:fine)').matches)lock();
+  toast(pw?'🔒 비밀번호 오픈방이 열렸어요!':'🌐 공개방이 열렸어요!');
+}
+document.getElementById('doOpenPublic').onclick=()=>openMyWorld(false);
+document.getElementById('doOpenPrivate').onclick=()=>openMyWorld(true);
+
+async function loadRoomsList(){
+  const box=document.getElementById('roomsList');
+  box.innerHTML='<p style="color:#aeb8df;text-align:center">불러오는 중...</p>';
+  try{
+    const res=await fetch(`${API_BASE}/api/rocraft/rooms`);
+    const data=await res.json();
+    const list=data.rooms||[];
+    if(!list.length){box.innerHTML='<p style="color:#aeb8df;text-align:center">현재 열려있는 오픈방이 없어요.</p>';return;}
+    box.innerHTML='';
+    list.forEach(r=>{
+      const div=document.createElement('div');div.className='roomItem';
+      div.innerHTML=`<div><b>${r.isPrivate?'🔒':'🌐'} ${r.title}</b><br><small style="color:#b9c2e8">방장: ${r.hostName} · ${r.players}명 접속중</small></div>`;
+      const btn=document.createElement('button');btn.textContent='입장';
+      btn.onclick=()=>joinOpenRoom(r);
+      div.appendChild(btn);box.appendChild(div);
+    });
+  }catch(e){box.innerHTML='<p style="color:#ff6b6b;text-align:center">방 목록을 불러오지 못했어요.</p>';}
+}
+
+async function joinOpenRoom(r){
+  if(!getToken()){toast('로그인 후 오픈방에 입장할 수 있어요!');return;}
+  let pw='';
+  if(r.isPrivate){pw=prompt('비밀번호를 입력하세요');if(pw===null)return;}
+  try{
+    const res=await fetch(`${API_BASE}/api/rocraft/rooms/join`,{
+      method:'POST',headers:authHeaders(),body:JSON.stringify({hostId:r.hostId,password:pw})
+    });
+    const data=await res.json();
+    if(!res.ok){toast(data.error||'입장 실패');return;}
+    if(data.worldData&&data.worldData.length===world.length){world=Uint8Array.from(data.worldData);rebuild();}
+    currentRoomHostId=data.hostId;
+    if(socket)socket.emit('rocraft_join_socket',{hostId:data.hostId,name:myNickname});
+    roomsModal.classList.remove('open');
+    document.getElementById('start').style.display='none';
+    playing=true;
+    if(matchMedia('(pointer:fine)').matches)lock();
+    toast(`✅ ${data.hostName}님의 세상에 입장했어요!`);
+  }catch(e){toast('입장 중 오류가 발생했어요');}
+}
+
+if(socket){
+  socket.on('rocraft_block',d=>{
+    if(typeof d.x==='number'){set(d.x,d.y,d.z,d.v);rebuild();}
+  });
+  socket.on('rocraft_room_closed',()=>{
+    toast('방장이 오픈방을 닫았습니다.');
+    currentRoomHostId=null;
+    loadFromServer();
+  });
+}
+
 // 황금 코인 픽업
 const coinPickups=[];
 (function makeCoins(){const mat=new THREE.MeshLambertMaterial({color:0xffd83d,emissive:0x8a6400});
@@ -348,7 +552,7 @@ const coinPickups=[];
   const ground=(p[0]>=22&&p[0]<=35&&p[1]>=22&&p[1]<=35)?8:heightAt(Math.floor(p[0]),Math.floor(p[1]))+1;
   m.position.set(p[0],ground+1.05,p[1]);m.userData={baseY:ground+1.05,taken:false,phase:i*.7};
   scene.add(m);coinPickups.push(m);});})();
-// 플레이어
+
 const P={pos:new THREE.Vector3(W/2+.5,8.2,D/2+.5),vel:new THREE.Vector3(),
  yaw:Math.PI*.75,pitch:-.12,onGround:false,fly:false,third:true,sel:1};
 const keys={};let playing=false,walkT=0;
@@ -370,15 +574,20 @@ renderer.domElement.addEventListener('mousedown',e=>{if(!playing||shopOpen)retur
 function lock(){renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();}
 document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';playing=true;
  if(matchMedia('(pointer:fine)').matches)lock();};
-document.getElementById('reset').onclick=()=>{localStorage.removeItem('blockAvatarWorld1');genWorld();rebuild();
- P.pos.set(W/2+.5,8.2,D/2+.5);P.vel.set(0,0,0);};
-// 핫바
+document.getElementById('saveBtn').onclick=()=>saveToServer(true);
+document.getElementById('reset').onclick=()=>{
+ if(!confirm('새 게임으로 초기화하고 서버에 저장할까요?'))return;
+ currentRoomHostId=null;genWorld();rebuild();
+ P.pos.set(W/2+.5,8.2,D/2+.5);P.vel.set(0,0,0);
+ saveToServer(true);
+};
+
 const hot=document.getElementById('hotbar'),iconTex={1:T.grassSide,2:T.dirt,3:T.stone,4:T.log,5:T.leaf,6:T.sand,7:T.plank,8:T.glass,9:T.brick};
 for(let i=1;i<=9;i++){const d=document.createElement('div');d.className='slot'+(i===1?' sel':'');
  d.style.backgroundImage=`url(${iconTex[i].image.toDataURL()})`;
  d.innerHTML=`<span>${i}</span><em>${NAMES[i]}</em>`;d.onclick=()=>select(i);hot.appendChild(d);}
 function select(n){P.sel=n;[...hot.children].forEach((el,i)=>el.classList.toggle('sel',i===n-1));}
-// 레이캐스트 (복셀 DDA)
+
 function raycast(){const dir=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));
  let x=Math.floor(P.pos.x),y=Math.floor(P.pos.y+1.62),z=Math.floor(P.pos.z);
  const sx=dir.x>0?1:-1,sy=dir.y>0?1:-1,sz=dir.z>0?1:-1;
@@ -391,13 +600,14 @@ function raycast(){const dir=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch
   else{z+=sz;t=tmz;tmz+=tdz;face=[0,0,-sz];}
   if(t>7)return null;}
  return null;}
-function breakBlock(){const h=raycast();if(!h||h.y===0)return;set(h.x,h.y,h.z,0);rebuild();save();}
+function breakBlock(){const h=raycast();if(!h||h.y===0)return;set(h.x,h.y,h.z,0);rebuild();save();
+ if(socket)socket.emit('rocraft_block',{x:h.x,y:h.y,z:h.z,v:0});}
 function placeBlock(){const h=raycast();if(!h)return;const x=h.x+h.face[0],y=h.y+h.face[1],z=h.z+h.face[2];
  if(get(x,y,z))return;
- // 플레이어 몸과 겹치면 설치 금지
  if(x+1>P.pos.x-.3&&x<P.pos.x+.3&&z+1>P.pos.z-.3&&z<P.pos.z+.3&&y+1>P.pos.y&&y<P.pos.y+1.8)return;
- set(x,y,z,P.sel);rebuild();save();}
-// 충돌
+ set(x,y,z,P.sel);rebuild();save();
+ if(socket)socket.emit('rocraft_block',{x,y,z,v:P.sel});}
+
 function collide(axis){const r=.3,hgt=1.8;
  const x0=Math.floor(P.pos.x-r),x1=Math.floor(P.pos.x+r),y0=Math.floor(P.pos.y),y1=Math.floor(P.pos.y+hgt-.001),
        z0=Math.floor(P.pos.z-r),z1=Math.floor(P.pos.z+r);
@@ -406,7 +616,7 @@ function collide(axis){const r=.3,hgt=1.8;
   if(axis==='z')P.pos.z=P.vel.z>0?z-r-.001:z+1+r+.001;
   if(axis==='y'){if(P.vel.y<=0){P.pos.y=y+1;P.onGround=true;}else P.pos.y=y-hgt-.001;P.vel.y=0;}
   return;}}
-// 터치
+
 let joyVec={x:0,y:0},lookId=null,lastLook=null;
 const joy=document.getElementById('joy'),stick=document.getElementById('stick');
 joy.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
@@ -425,7 +635,7 @@ const hold=(id,code)=>{const el=document.getElementById(id);
 hold('tJump','Space');
 document.getElementById('tBreak').addEventListener('touchstart',e=>{e.preventDefault();breakBlock();},{passive:false});
 document.getElementById('tPlace').addEventListener('touchstart',e=>{e.preventDefault();placeBlock();},{passive:false});
-// 루프
+
 const clock=new THREE.Clock();
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);
  if(playing&&!shopOpen){const run=keys.ShiftLeft||keys.ShiftRight,speed=P.fly?13:(run?8.4:5.2);
@@ -446,20 +656,18 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.
    legL.rotation.x=Math.sin(bt)*.55;legR.rotation.x=-Math.sin(bt)*.55;}
   else{armL.rotation.set(sw,0,.06);armR.rotation.set(-sw,0,-.06);legL.rotation.x=-sw;legR.rotation.x=sw;}
   hero.position.copy(P.pos);if(dancing)hero.position.y+=Math.abs(Math.sin(performance.now()*.012))*.28;
-  hero.rotation.y=P.yaw+Math.PI+(dancing?performance.now()*.004% (Math.PI*2):0);
-  // 펫 따라다니기
+  hero.rotation.y=P.yaw+Math.PI+(dancing?performance.now()*.004%(Math.PI*2):0);
   if(petGroup.visible){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
    const target=new THREE.Vector3(P.pos.x-fx*.95+rx*1.05,P.pos.y+(equip.pet==='dragon'||equip.pet==='robot'?.55:0),P.pos.z-fz*.95+rz*1.05);
    if(petGroup.position.lengthSq()===0)petGroup.position.copy(target);
    petGroup.position.lerp(target,Math.min(1,dt*4.5));
    petGroup.position.y+=Math.sin(performance.now()*.008)*.05;
    petGroup.rotation.y=P.yaw+Math.PI;}
-  // 코인 수집
   coinPickups.forEach(m=>{if(m.userData.taken)return;
    m.rotation.z+=dt*3.2;m.position.y=m.userData.baseY+Math.sin(performance.now()*.004+m.userData.phase)*.14;
    const dx=m.position.x-P.pos.x,dz=m.position.z-P.pos.z;
    if(dx*dx+dz*dz<1.45&&Math.abs(m.position.y-(P.pos.y+1))<1.8){m.userData.taken=true;m.visible=false;
-    coins+=10;updateCoins();persistShop();toast('🪙 코인 +10 (보유 '+coins+')');}});
+    coins+=10;updateCoins();persistShop(false);toast('🪙 코인 +10 (보유 '+coins+')');}});
   const eye=new THREE.Vector3(P.pos.x,P.pos.y+1.62,P.pos.z);
   if(P.third){const back=new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch),-Math.sin(P.pitch)+.35,Math.cos(P.yaw)*Math.cos(P.pitch));
    camera.position.copy(eye).addScaledVector(back,5.2);}
@@ -472,4 +680,7 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.
 tick();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
+
+// 시작 시 서버에서 내 세상 + VIP 정보 불러오기
+loadFromServer();
 </script></body></html>
