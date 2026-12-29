@@ -174,7 +174,7 @@ import * as THREE from 'three';
 // ================= 기본 설정 =================
 const CS=16, CH=128, SEA=48, CSH=4; // 청크 가로 16, 높이 128, 해수면 48
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches;
-const SERVER_URL='https://goodam.duckdns.org'; // 로크래프트 서버 주소 (routes/rocraft.js)
+const SERVER_URL='https://02826k.duckdns.org'; // 로크래프트 서버 주소 = AI게임장 서버 (routes/rocraft.js)
 const PUB_SEED=20261229;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -3140,8 +3140,8 @@ function bgmTick(a){if(!bgmGain){bgmGain=a.createGain();bgmGain.gain.value=1;bgm
 const NET={sock:null,mode:'',name:'',token:'',vip:false,save:null,players:new Map(),count:0,pending:new Set(),profileT:null,shopT:null,moveT:0,timeT:0,room:null,nosave:false};
 const MPR=()=>!!NET.sock&&NET.mode!=='own';
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-async function api(path,body,token){const r=await fetch(SERVER_URL+'/api/rocraft'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('서버 오류 '+r.status));return j;}
+async function api(path,body,token){let r;try{r=await fetch(SERVER_URL+'/api/rocraft'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});}catch(e){throw new Error('게임 서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.');}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||(r.status===404?'게임 서버에 로크래프트(rocraft.js)가 연결되지 않았어요 (404)':'서버 오류 '+r.status));return j;}
 // AI게임장(로비)에서 넘어온 로그인: 주소의 #token=...&nickname=... 또는 같은 사이트의 로비 저장값
 const LOBBY=(()=>{let t='',n='',u='';try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('token')){t=h.get('token');n=h.get('nickname')||'';u=h.get('username')||'';history.replaceState(null,'',location.pathname+location.search);sessionStorage.setItem('ac_lobby',JSON.stringify({t,n,u}));}}catch(e){}
  if(!t){try{const s=JSON.parse(sessionStorage.getItem('ac_lobby')||'null');if(s&&s.t){t=s.t;n=s.n;u=s.u;}}catch(e){}}
