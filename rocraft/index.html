@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ROCRAFT</title>
+<title>로크래프트</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;touch-action:none}
@@ -129,7 +129,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 </div></div>
 
 <div id="shop" class="modal"><div class="modalCard">
-  <div class="modalHead"><h2>🛍️ ROCRAFT 상점</h2><div id="coinBox">🪙 <span id="shopCoins">500</span></div><button class="closeBtn" id="shopClose">×</button></div>
+  <div class="modalHead"><h2>🛍️ 로크래프트 상점</h2><div id="coinBox">🪙 <span id="shopCoins">500</span></div><button class="closeBtn" id="shopClose">×</button></div>
   <div id="shopTabs"></div><div id="shopGrid"></div>
 </div></div>
 
@@ -154,8 +154,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 <div class="btns touch"><button id="tJump">점프</button><button id="tBreak">파괴</button><button id="tPlace">설치</button></div>
 
 <div id="start"><div id="card">
-  <h1>🧱 ROCRAFT</h1>
-  <p>공통 서버: 넓은 청크 맵(델타 저장)<br>내 세상: 기존 56×56 개인 월드</p>
+  <h1>🧱 로크래프트</h1>
+  
   <div class="startBtns">
     <button id="play">게임시작 (공통 서버)</button>
     <button id="myWorldBtn">🌍 내 세상</button>
@@ -358,7 +358,7 @@ function rebuild(){
   const m4=new THREE.Matrix4();
   for(const v in byType){const list=byType[v],im=new THREE.InstancedMesh(geo,MATS[v],list.length);list.forEach((p,i)=>{m4.makeTranslation(p[0]+.5,p[1]+.5,p[2]+.5);im.setMatrixAt(i,m4);});im.instanceMatrix.needsUpdate=true;scene.add(im);fixedMeshes.push(im);}
 }
-updateCommonChunks(W/2+.5,D/2+.5);
+try{updateCommonChunks(W/2+.5,D/2+.5);}catch(e){}
 
 const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.003,1.003,1.003)),new THREE.LineBasicMaterial({color:0xffffff}));hl.visible=false;scene.add(hl);
 
@@ -457,20 +457,24 @@ async function saveToServer(showMsg=false){
 }
 
 async function enterCommonServer(){
-  worldMode='common';currentRoomHostId=null;clearFixedMeshes();clearRemotePlayers();
-  updateCommonChunks(P.pos.x,P.pos.z);updateModeUI();registerSocketRoom();
+  worldMode='common';currentRoomHostId=null;
   document.getElementById('start').style.display='none';playing=true;
-  if(matchMedia('(pointer:fine)').matches)lock();
+  try{clearFixedMeshes();clearRemotePlayers();}catch(e){}
+  try{updateCommonChunks(P.pos.x,P.pos.z);}catch(e){}
+  try{updateModeUI();registerSocketRoom();}catch(e){}
+  try{if(matchMedia('(pointer:fine)').matches)lock();}catch(e){}
   toast('🌐 공통 서버에 접속했습니다!');
 }
 
 async function enterMyWorld(){
   if(!getToken()){toast('로그인 후 내 세상을 이용할 수 있어요!');return;}
-  worldMode='myworld';currentRoomHostId=null;clearChunkMeshes();clearRemotePlayers();
-  try{const res=await fetch(`${API_BASE}/api/rocraft/world`,{headers:authHeaders()});if(res.ok){const data=await res.json();isVip=Boolean(data.isVip);myNickname=data.nickname||'플레이어';myRoomOpened=Boolean(data.isOpened);myRoomHasPassword=Boolean(data.roomInfo&&data.roomInfo.isPrivate);document.getElementById('vipBadge').textContent=isVip?'👑 VIP':'';if(data.worldData&&data.worldData.length===world.length)world=Uint8Array.from(data.worldData);}}catch(e){}
-  P.pos.set(W/2+.5,8.2,D/2+.5);P.vel.set(0,0,0);rebuild();updateModeUI();registerSocketRoom();
+  worldMode='myworld';currentRoomHostId=null;
   document.getElementById('start').style.display='none';playing=true;
-  if(matchMedia('(pointer:fine)').matches)lock();
+  try{clearChunkMeshes();clearRemotePlayers();}catch(e){}
+  try{const res=await fetch(`${API_BASE}/api/rocraft/world`,{headers:authHeaders()});if(res.ok){const data=await res.json();isVip=Boolean(data.isVip);myNickname=data.nickname||'플레이어';myRoomOpened=Boolean(data.isOpened);myRoomHasPassword=Boolean(data.roomInfo&&data.roomInfo.isPrivate);document.getElementById('vipBadge').textContent=isVip?'👑 VIP':'';if(data.worldData&&data.worldData.length===world.length)world=Uint8Array.from(data.worldData);}}catch(e){}
+  P.pos.set(W/2+.5,8.2,D/2+.5);P.vel.set(0,0,0);
+  try{rebuild();updateModeUI();registerSocketRoom();}catch(e){}
+  try{if(matchMedia('(pointer:fine)').matches)lock();}catch(e){}
   toast('🌍 내 세상(56×56)에 입장했어요!');
 }
 
@@ -538,7 +542,7 @@ addEventListener('wheel',e=>{if(!zoomLocked){camDist=Math.max(0.4,Math.min(14,ca
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-e.movementY*.0024));});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('mousedown',e=>{if(!playing)return;if(document.pointerLockElement!==renderer.domElement&&matchMedia('(pointer:fine)').matches){lock();return;}if(e.button===0)breakBlock();if(e.button===2)placeBlock();});
-function lock(){renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();}
+function lock(){try{const p=renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 
 document.getElementById('play').onclick=enterCommonServer;
 document.getElementById('myWorldBtn').onclick=enterMyWorld;
