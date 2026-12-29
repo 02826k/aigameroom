@@ -21,26 +21,46 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
   display:none;flex-direction:column;gap:7px;padding:10px;border-radius:16px;
   background:rgba(18,22,38,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1.5px solid rgba(255,255,255,.22);box-shadow:0 14px 36px rgba(0,0,0,.45);
-  min-width:152px;animation:popMenu .16s ease
+  min-width:162px;animation:popMenu .16s ease
 }
 #menuPanel.open{display:flex}
 @keyframes popMenu{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.mRow{display:flex;gap:5px;align-items:center}
 .mBtn{
-  width:100%;border:0;border-radius:11px;padding:10px 12px;color:#fff;font-weight:800;font-size:13px;
-  display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;
-  box-shadow:0 3px 10px rgba(0,0,0,.22);transition:.12s
+  flex:1;border:0;border-radius:11px;padding:10px 11px;color:#fff;font-weight:800;font-size:13px;
+  display:flex;align-items:center;gap:9px;cursor:pointer;text-align:left;
+  box-shadow:0 3px 10px rgba(0,0,0,.22);transition:.12s;white-space:nowrap
 }
 .mBtn:active{transform:scale(.97)}
-.mIcon{width:22px;height:22px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-#saveBtn{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
-#openListBtn{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
-#shopBtn{background:linear-gradient(135deg,#ff5f9e,#ffb02e)}
-#emoteBtn{background:linear-gradient(135deg,#6366f1,#06b6d4)}
-#settingsBtn{background:linear-gradient(135deg,#475569,#334155)}
-#resetBtn{background:linear-gradient(135deg,#f59e0b,#d97706)}
-#exitBtn{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.mIcon{width:22px;height:22px;font-size:17px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.pinBtn{
+  width:34px;height:38px;border-radius:10px;border:1.5px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.1);color:#cbd5e1;font-size:15px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;transition:.15s
+}
+.pinBtn.pinned{background:#ffd83d;color:#221c00;border-color:#fff}
 
-/* 좌상단 미니 코인/VIP 배지 (설명 삭제 후 깔끔하게) */
+/* 상시 표시(고정) 바 */
+#pinnedBar{
+  position:fixed;right:66px;top:12px;z-index:11;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 170px)
+}
+.pChip{
+  height:42px;padding:0 11px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);
+  color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;gap:6px;
+  cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;backdrop-filter:blur(8px)
+}
+.pChip:active{transform:scale(.94)}
+.pChip .mIcon{width:20px;height:20px;font-size:16px}
+
+#saveBtn,.bg-save{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+#openListBtn,.bg-open{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+#shopBtn,.bg-shop{background:linear-gradient(135deg,#ff5f9e,#ffb02e)}
+#emoteBtn,.bg-emote{background:linear-gradient(135deg,#6366f1,#06b6d4)}
+#settingsBtn,.bg-set{background:linear-gradient(135deg,#475569,#334155)}
+#resetBtn,.bg-reset{background:linear-gradient(135deg,#f59e0b,#d97706)}
+#exitBtn,.bg-exit{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+
+/* 좌상단 미니 코인/VIP 배지 */
 #miniStat{
   position:fixed;left:12px;top:12px;z-index:8;display:flex;align-items:center;gap:6px;
   background:rgba(18,22,38,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -97,7 +117,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 .openOpt input{padding:11px;border-radius:10px;border:1px solid #454b78;background:#0f1221;color:#fff;font-size:14px}
 .openOpt button{padding:12px;border:0;border-radius:10px;font-weight:900;font-size:14px;color:#fff;cursor:pointer}
 
-/* 설정 모달 내부 줌 고정 토글 & 슬라이더 */
 .setRow{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;margin-bottom:10px;gap:12px}
 .setRow label{font-size:14px;font-weight:800;color:#f1f5f9}
 .setRow small{display:block;font-size:11px;color:#94a3b8;font-weight:500;margin-top:2px}
@@ -114,26 +133,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 <div id="game"></div>
 <div id="cross">+</div>
 
-<!-- 좌상단 심플 코인/VIP 배지 -->
 <div id="miniStat">🪙 <span id="coins">500</span> <span id="vipBadge"></span></div>
 
-<!-- 우측 상단 햄버거 메뉴 -->
+<!-- 상시표시(고정)된 버튼들이 뜨는 영역 -->
+<div id="pinnedBar"></div>
+
+<!-- 우측 상단 햄버거 메뉴 (오른쪽 📌 버튼으로 상시표시 토글) -->
 <div id="menuWrap">
   <button id="menuToggle" title="메뉴">☰</button>
   <div id="menuPanel">
-    <button class="mBtn" id="saveBtn"><span class="mIcon">💾</span><span>서버저장</span></button>
-    <button class="mBtn" id="openListBtn"><span class="mIcon">🌐</span><span>오픈방</span></button>
-    <button class="mBtn" id="shopBtn"><span class="mIcon">🛍️</span><span>상점</span></button>
-    <button class="mBtn" id="emoteBtn"><span class="mIcon">💃</span><span>춤추기</span></button>
-    <button class="mBtn" id="settingsBtn"><span class="mIcon">⚙️</span><span>설정</span></button>
-    <button class="mBtn" id="resetBtn"><span class="mIcon">🔄</span><span>새 게임</span></button>
-    <button class="mBtn" id="exitBtn"><span class="mIcon">🚪</span><span>나가기</span></button>
+    <div class="mRow"><button class="mBtn" id="saveBtn"><span class="mIcon">💾</span><span>서버저장</span></button><button class="pinBtn" data-pin="saveBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow"><button class="mBtn" id="openListBtn"><span class="mIcon">🌐</span><span>오픈방</span></button><button class="pinBtn" data-pin="openListBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow"><button class="mBtn" id="shopBtn"><span class="mIcon">🛍️</span><span>상점</span></button><button class="pinBtn" data-pin="shopBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow"><button class="mBtn" id="emoteBtn"><span class="mIcon">💃</span><span>춤추기</span></button><button class="pinBtn" data-pin="emoteBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow"><button class="mBtn" id="settingsBtn"><span class="mIcon">⚙️</span><span>설정</span></button><button class="pinBtn" data-pin="settingsBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow"><button class="mBtn" id="resetBtn"><span class="mIcon">🔄</span><span>새 게임</span></button><button class="pinBtn" data-pin="resetBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow"><button class="mBtn" id="exitBtn"><span class="mIcon">🚪</span><span>나가기</span></button><button class="pinBtn" data-pin="exitBtn" title="상시표시 토글">📌</button></div>
   </div>
 </div>
 
 <div id="toast"></div>
 
-<!-- 설정 모달 (줌인/아웃 고정 메뉴 포함) -->
 <div id="settingsModal" class="modal"><div class="modalCard" style="max-width:380px">
   <div class="modalHead"><h2>⚙️ 설정</h2><button class="closeBtn" id="settingsClose">×</button></div>
   <div class="setRow">
@@ -154,14 +174,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
   </div>
 </div></div>
 
-<!-- 상점 모달 -->
 <div id="shop" class="modal"><div class="modalCard">
   <div class="modalHead"><h2>🛍️ ROCRAFT 상점</h2><div id="coinBox">🪙 <span id="shopCoins">500</span></div><button class="closeBtn" id="shopClose">×</button></div>
   <div id="shopTabs"></div><div id="shopGrid"></div>
   <p id="shopNote">※ 아이템 구매는 <b>VIP 회원 전용</b>입니다. 구경은 누구나 자유롭게 가능합니다.</p>
 </div></div>
 
-<!-- 내 세상 오픈 설정 모달 -->
 <div id="openModal" class="modal"><div class="modalCard" style="max-width:380px">
   <div class="modalHead"><h2>🌍 내 세상 오픈</h2><button class="closeBtn" id="openClose">×</button></div>
   <div class="openOpt">
@@ -172,7 +190,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
   </div>
 </div></div>
 
-<!-- 오픈방 리스트 모달 -->
 <div id="roomsModal" class="modal"><div class="modalCard" style="max-width:460px">
   <div class="modalHead"><h2>🌐 열려있는 오픈방</h2><button class="closeBtn" id="roomsClose">×</button></div>
   <div id="roomsList"><p style="color:#aeb8df;text-align:center">불러오는 중...</p></div>
@@ -216,7 +233,59 @@ let currentRoomHostId = null;
 let socket = null;
 try { socket = io(API_BASE); } catch (e) {}
 
-// 카메라 줌 상태 및 고정 설정 (로컬 저장)
+// 메뉴 상시 표시(핀 고정) 기능
+const PIN_META = {
+  saveBtn:     { icon: '💾', label: '저장',   cls: 'bg-save' },
+  openListBtn: { icon: '🌐', label: '오픈방', cls: 'bg-open' },
+  shopBtn:     { icon: '🛍️', label: '상점',   cls: 'bg-shop' },
+  emoteBtn:    { icon: '💃', label: '춤추기', cls: 'bg-emote' },
+  settingsBtn: { icon: '⚙️', label: '설정',   cls: 'bg-set' },
+  resetBtn:    { icon: '🔄', label: '새게임', cls: 'bg-reset' },
+  exitBtn:     { icon: '🚪', label: '나가기', cls: 'bg-exit' }
+};
+let pinnedIds = new Set();
+try {
+  const savedPins = JSON.parse(localStorage.getItem('rocraftPinnedBtns') || '[]');
+  if (Array.isArray(savedPins)) pinnedIds = new Set(savedPins.filter(id => PIN_META[id]));
+} catch (e) {}
+
+function savePinned() {
+  try { localStorage.setItem('rocraftPinnedBtns', JSON.stringify([...pinnedIds])); } catch (e) {}
+}
+function renderPinnedBar() {
+  const bar = document.getElementById('pinnedBar');
+  bar.innerHTML = '';
+  pinnedIds.forEach(id => {
+    const meta = PIN_META[id];
+    const chip = document.createElement('button');
+    chip.className = `pChip ${meta.cls}`;
+    chip.innerHTML = `<span class="mIcon">${meta.icon}</span><span>${meta.label}</span>`;
+    chip.onclick = () => document.getElementById(id)?.click();
+    bar.appendChild(chip);
+  });
+  document.querySelectorAll('.pinBtn').forEach(btn => {
+    const active = pinnedIds.has(btn.dataset.pin);
+    btn.classList.toggle('pinned', active);
+  });
+}
+document.querySelectorAll('.pinBtn').forEach(btn => {
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    const id = btn.dataset.pin;
+    if (pinnedIds.has(id)) {
+      pinnedIds.delete(id);
+      toast(`${PIN_META[id].label} 상시표시 해제`);
+    } else {
+      pinnedIds.add(id);
+      toast(`${PIN_META[id].label} 상시표시 고정됨`);
+    }
+    savePinned();
+    renderPinnedBar();
+  };
+});
+renderPinnedBar();
+
+// 카메라 줌 상태 및 고정 설정
 let camDist = 5.2;
 let zoomLocked = false;
 try {
@@ -245,7 +314,6 @@ document.getElementById('zoomInBtn').onclick = () => { if (zoomLocked) { toast('
 document.getElementById('zoomOutBtn').onclick = () => { if (zoomLocked) { toast('줌 고정을 해제해 주세요'); return; } camDist = Math.min(14, camDist + 1.0); syncZoomUI(); saveZoomSettings(); };
 document.getElementById('zoomDefaultBtn').onclick = () => { if (zoomLocked) { toast('줌 고정을 해제해 주세요'); return; } camDist = 5.2; syncZoomUI(); saveZoomSettings(); };
 
-// 우측 상단 햄버거 메뉴 토글
 const menuToggle = document.getElementById('menuToggle');
 const menuPanel = document.getElementById('menuPanel');
 const closeMenu = () => menuPanel.classList.remove('open');
@@ -405,8 +473,8 @@ scene.add(clouds);
  stall(33.5,33.5,0x00b7a8,'🐾 펫 상점',-Math.PI*3/4);
 })();
 
-const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002,1.002,1.002)),
- new THREE.LineBasicMaterial({color:0x111111}));hl.visible=false;scene.add(hl);
+const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004)),
+ new THREE.LineBasicMaterial({color:0xffffff}));hl.visible=false;scene.add(hl);
 
 const SHOP={
  outfit:{label:'👕 옷',items:[
@@ -530,7 +598,6 @@ function applyAvatar(){const outfit=SHOP.outfit.items.find(i=>i.id===equip.outfi
  sleeveMat.color.setHex(outfit.sleeve);stripeMat.color.setHex(outfit.stripe);
  rebuildHat();rebuildAcc();rebuildPet();updateCoins();}
 
-// 상점 UI
 const shopEl=document.getElementById('shop'),tabsEl=document.getElementById('shopTabs'),gridEl=document.getElementById('shopGrid');
 function renderShop(){updateCoins();tabsEl.innerHTML='';gridEl.innerHTML='';
  Object.entries(SHOP).forEach(([key,cat])=>{const b=document.createElement('button');
@@ -560,7 +627,6 @@ document.getElementById('shopBtn').onclick=()=>setShop(true);
 document.getElementById('shopClose').onclick=()=>setShop(false);
 shopEl.addEventListener('mousedown',e=>{if(e.target===shopEl)setShop(false);});
 
-// 설정 모달 열기/닫기
 const settingsModal=document.getElementById('settingsModal');
 document.getElementById('settingsBtn').onclick=()=>{closeMenu();syncZoomUI();settingsModal.classList.add('open');if(document.pointerLockElement)document.exitPointerLock();};
 document.getElementById('settingsClose').onclick=()=>settingsModal.classList.remove('open');
@@ -570,7 +636,6 @@ function dance(){closeMenu();danceUntil=performance.now()+3200;toast('💃 춤�
 document.getElementById('emoteBtn').onclick=dance;
 applyAvatar();
 
-// 오픈방 UI
 const openModal=document.getElementById('openModal');
 const roomsModal=document.getElementById('roomsModal');
 document.getElementById('openMyWorldBtn').onclick=()=>openModal.classList.add('open');
@@ -640,7 +705,6 @@ if(socket){
   socket.on('rocraft_room_closed',()=>{toast('방장이 오픈방을 닫았습니다.');currentRoomHostId=null;loadFromServer();});
 }
 
-// 황금 코인 픽업
 const coinPickups=[];
 (function makeCoins(){const mat=new THREE.MeshLambertMaterial({color:0xffd83d,emissive:0x8a6400});
  const geoC=new THREE.CylinderGeometry(.34,.34,.09,24);
@@ -697,18 +761,47 @@ for(let i=1;i<=9;i++){const d=document.createElement('div');d.className='slot'+(
  d.innerHTML=`<span>${i}</span><em>${NAMES[i]}</em>`;d.onclick=()=>select(i);hot.appendChild(d);}
 function select(n){P.sel=n;[...hot.children].forEach((el,i)=>el.classList.toggle('sel',i===n-1));}
 
-function raycast(){const dir=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));
- let x=Math.floor(P.pos.x),y=Math.floor(P.pos.y+1.62),z=Math.floor(P.pos.z);
- const sx=dir.x>0?1:-1,sy=dir.y>0?1:-1,sz=dir.z>0?1:-1;
- const tdx=Math.abs(1/(dir.x||1e-9)),tdy=Math.abs(1/(dir.y||1e-9)),tdz=Math.abs(1/(dir.z||1e-9));
- let tmx=((dir.x>0?x+1-P.pos.x:P.pos.x-x))*tdx,tmy=((dir.y>0?y+1-(P.pos.y+1.62):(P.pos.y+1.62)-y))*tdy,
-     tmz=((dir.z>0?z+1-P.pos.z:P.pos.z-z))*tdz,face=[0,0,0],t=0;
- for(let i=0;i<64;i++){if(get(x,y,z)&&t>0)return{x,y,z,face};
-  if(tmx<tmy&&tmx<tmz){x+=sx;t=tmx;tmx+=tdx;face=[-sx,0,0];}
-  else if(tmy<tmz){y+=sy;t=tmy;tmy+=tdy;face=[0,-sy,0];}
-  else{z+=sz;t=tmz;tmz+=tdz;face=[0,0,-sz];}
-  if(t>7)return null;}
- return null;}
+// ✅ 정확한 카메라 기준 레이캐스트 (1인칭/3인칭 모두 십자선(+)과 정확히 일치)
+const _rayOrigin = new THREE.Vector3();
+const _rayDir = new THREE.Vector3();
+function raycast(){
+  _rayOrigin.copy(camera.position);
+  camera.getWorldDirection(_rayDir);
+
+  let x = Math.floor(_rayOrigin.x);
+  let y = Math.floor(_rayOrigin.y);
+  let z = Math.floor(_rayOrigin.z);
+
+  const sx = _rayDir.x > 0 ? 1 : -1;
+  const sy = _rayDir.y > 0 ? 1 : -1;
+  const sz = _rayDir.z > 0 ? 1 : -1;
+
+  const tdx = _rayDir.x === 0 ? 1e9 : Math.abs(1 / _rayDir.x);
+  const tdy = _rayDir.y === 0 ? 1e9 : Math.abs(1 / _rayDir.y);
+  const tdz = _rayDir.z === 0 ? 1e9 : Math.abs(1 / _rayDir.z);
+
+  let tmx = (_rayDir.x > 0 ? (x + 1 - _rayOrigin.x) : (_rayOrigin.x - x)) * tdx;
+  let tmy = (_rayDir.y > 0 ? (y + 1 - _rayOrigin.y) : (_rayOrigin.y - y)) * tdy;
+  let tmz = (_rayDir.z > 0 ? (z + 1 - _rayOrigin.z) : (_rayOrigin.z - z)) * tdz;
+
+  let face = [0, 0, 0];
+  let t = 0;
+  const maxDist = P.third ? (camDist + 7.5) : 7.5;
+
+  for (let i = 0; i < 96; i++) {
+    if (get(x, y, z) && t > 0) return { x, y, z, face };
+    if (tmx < tmy && tmx < tmz) {
+      x += sx; t = tmx; tmx += tdx; face = [-sx, 0, 0];
+    } else if (tmy < tmz) {
+      y += sy; t = tmy; tmy += tdy; face = [0, -sy, 0];
+    } else {
+      z += sz; t = tmz; tmz += tdz; face = [0, 0, -sz];
+    }
+    if (t > maxDist) return null;
+  }
+  return null;
+}
+
 function breakBlock(){const h=raycast();if(!h||h.y===0)return;set(h.x,h.y,h.z,0);rebuild();save();
  if(socket)socket.emit('rocraft_block',{x:h.x,y:h.y,z:h.z,v:0});}
 function placeBlock(){const h=raycast();if(!h)return;const x=h.x+h.face[0],y=h.y+h.face[1],z=h.z+h.face[2];
@@ -726,7 +819,6 @@ function collide(axis){const r=.3,hgt=1.8;
   if(axis==='y'){if(P.vel.y<=0){P.pos.y=y+1;P.onGround=true;}else P.pos.y=y-hgt-.001;P.vel.y=0;}
   return;}}
 
-// 모바일 터치 (시점 회전 + 두 손가락 핀치 줌 인/아웃)
 let joyVec={x:0,y:0},lookId=null,lastLook=null,pinchDist=null;
 const joy=document.getElementById('joy'),stick=document.getElementById('stick');
 joy.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
@@ -811,6 +903,7 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.
    camera.position.copy(eye).addScaledVector(back,camDist);}
   else camera.position.copy(eye);
   camera.rotation.order='YXZ';camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;
+  camera.updateMatrixWorld();
   const h=raycast();hl.visible=!!h;if(h)hl.position.set(h.x+.5,h.y+.5,h.z+.5);
  }
  clouds.children.forEach(c=>{c.position.x+=dt*.55;if(c.position.x>W+14)c.position.x=-14;});
