@@ -142,7 +142,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 <div id="menuWrap">
   <button id="menuToggle" title="메뉴">☰</button>
   <div id="menuPanel">
-    <div class="mRow"><button class="mBtn" id="saveBtn"><span class="mIcon">💾</span><span>서버저장</span></button><button class="pinBtn" data-pin="saveBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow" id="saveRow"><button class="mBtn" id="saveBtn"><span class="mIcon">💾</span><span>서버저장</span></button><button class="pinBtn" data-pin="saveBtn" title="상시표시 토글">📌</button></div>
     <div class="mRow" id="myOpenRow" style="display:none"><button class="mBtn" id="myOpenBtn"><span class="mIcon">🌍</span><span>내세상 오픈</span></button><button class="pinBtn" data-pin="myOpenBtn" title="상시표시 토글">📌</button></div>
     <div class="mRow"><button class="mBtn" id="openListBtn"><span class="mIcon">🌐</span><span>오픈방</span></button><button class="pinBtn" data-pin="openListBtn" title="상시표시 토글">📌</button></div>
     <div class="mRow"><button class="mBtn" id="shopBtn"><span class="mIcon">🛍️</span><span>상점</span></button><button class="pinBtn" data-pin="shopBtn" title="상시표시 토글">📌</button></div>
@@ -237,6 +237,7 @@ let myNickname = '플레이어';
 let worldMode = 'common'; // 'common' | 'myworld' | 'visit'
 let currentRoomHostId = null;
 let myRoomOpened = false;
+let myRoomHasPassword = false;
 let socket = null;
 try { socket = io(API_BASE); } catch (e) {}
 
@@ -247,14 +248,17 @@ function updateModeUI() {
     badge.textContent = '공통 서버';
     badge.style.background = '#5da23c';
     myOpenRow.style.display = 'none';
+    document.getElementById('saveRow').style.display = 'flex';
   } else if (worldMode === 'myworld') {
-    badge.textContent = myRoomOpened ? '내 세상 (오픈중)' : '내 세상';
-    badge.style.background = myRoomOpened ? '#10b981' : '#0284c7';
+    badge.textContent = myRoomOpened ? (myRoomHasPassword ? '내 세상 (비번방)' : '내 세상 (공개방)') : '내 세상';
+    badge.style.background = myRoomOpened ? (myRoomHasPassword ? '#f59e0b' : '#10b981') : '#0284c7';
     myOpenRow.style.display = 'flex';
+    document.getElementById('saveRow').style.display = 'flex';
   } else {
     badge.textContent = '오픈방 방문';
     badge.style.background = '#7c3aed';
     myOpenRow.style.display = 'none';
+    document.getElementById('saveRow').style.display = 'none';
   }
   document.getElementById('doCloseRoom').style.display = myRoomOpened ? 'block' : 'none';
   document.getElementById('openStatusTxt').textContent = myRoomOpened
@@ -288,6 +292,7 @@ function renderPinnedBar() {
   bar.innerHTML = '';
   pinnedIds.forEach(id => {
     if (id === 'myOpenBtn' && worldMode !== 'myworld') return;
+    if (id === 'saveBtn' && worldMode === 'visit') return;
     const meta = PIN_META[id];
     const chip = document.createElement('button');
     chip.className = `pChip ${meta.cls}`;
@@ -419,17 +424,24 @@ async function saveToServer(showMsg = false) {
     if (showMsg) toast('방문 중인 오픈방에서는 내 세상에 저장되지 않아요');
     return;
   }
+  let forceSaveFromOpen = false;
   if (worldMode === 'myworld' && myRoomOpened) {
-    worldDirty = false;
-    if (showMsg) toast('🔒 오픈방이 열려 있어 맵이 저장되지 않습니다 (오픈 전 원본 보호 중)');
-    return;
+    if (!showMsg) return; // 오픈 중 자동저장은 항상 차단
+    if (!myRoomHasPassword) {
+      toast('🔒 공개방에서는 저장할 수 없습니다 (비밀번호 방에서만 방장 확정 저장 가능)');
+      return;
+    }
+    if (!confirm('현재 맵이 내세상 서버에 저장됩니다 정말 진행하시겠습니까?')) {
+      return;
+    }
+    forceSaveFromOpen = true;
   }
   try { localStorage.setItem('rocraftWorld1', JSON.stringify([...world])); } catch (e) {}
   if (!getToken()) { if (showMsg) toast('로컬 저장 완료 (로그인 시 서버 DB 저장)'); return; }
   try {
     const res = await fetch(`${API_BASE}/api/rocraft/world/save`, {
       method: 'POST', headers: authHeaders(),
-      body: JSON.stringify({ worldData: [...world], shopData: { coins, owned: [...owned], equip } })
+      body: JSON.stringify({ worldData: [...world], shopData: { coins, owned: [...owned], equip }, forceSaveFromOpen })
     });
     if (res.ok) { worldDirty = false; if (showMsg) toast('✅ 내 세상 DB 저장 완료!'); }
     else if (showMsg) toast('서버 저장 실패');
@@ -473,6 +485,7 @@ async function enterMyWorld() {
       isVip = Boolean(data.isVip);
       myNickname = data.nickname || '플레이어';
       myRoomOpened = Boolean(data.isOpened);
+      myRoomHasPassword = Boolean(data.roomInfo && data.roomInfo.isPrivate);
       document.getElementById('vipBadge').textContent = isVip ? '👑 VIP' : '';
       if (data.worldData && data.worldData.length === world.length) {
         world = Uint8Array.from(data.worldData);
@@ -769,6 +782,7 @@ function openMyWorld(usePw){
       worldData: isFirstOpen ? [...world] : undefined
     });
     myRoomOpened=true;
+    myRoomHasPassword=Boolean(pw);
     worldDirty=false;
     updateModeUI();
     openModal.classList.remove('open');
@@ -781,6 +795,7 @@ document.getElementById('doOpenPrivate').onclick=()=>openMyWorld(true);
 document.getElementById('doCloseRoom').onclick=async()=>{
   if(socket) socket.emit('rocraft_close_room',{token:getToken()});
   myRoomOpened=false;
+  myRoomHasPassword=false;
   worldDirty=false;
   updateModeUI();
   openModal.classList.remove('open');
@@ -842,7 +857,7 @@ async function joinOpenRoom(r){
 
 if(socket){
   socket.on('rocraft_block',d=>{if(typeof d.x==='number'){set(d.x,d.y,d.z,d.v);rebuild();}});
-  socket.on('rocraft_room_opened',()=>{myRoomOpened=true;updateModeUI();});
+  socket.on('rocraft_room_opened',(d={})=>{myRoomOpened=true;myRoomHasPassword=Boolean(d.isPrivate);updateModeUI();});
   socket.on('rocraft_room_closed',()=>{
     if(worldMode==='visit'){toast('방장이 오픈방을 닫았습니다. 공통 서버로 이동합니다.');enterCommonServer();}
   });
