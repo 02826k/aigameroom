@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
   display:none;flex-direction:column;gap:7px;padding:10px;border-radius:16px;
   background:rgba(18,22,38,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1.5px solid rgba(255,255,255,.22);box-shadow:0 14px 36px rgba(0,0,0,.45);
-  min-width:162px;animation:popMenu .16s ease
+  min-width:176px;animation:popMenu .16s ease
 }
 #menuPanel.open{display:flex}
 @keyframes popMenu{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -53,6 +53,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 .pChip .mIcon{width:20px;height:20px;font-size:16px}
 
 #saveBtn,.bg-save{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+#myOpenBtn,.bg-myopen{background:linear-gradient(135deg,#10b981,#059669)}
 #openListBtn,.bg-open{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
 #shopBtn,.bg-shop{background:linear-gradient(135deg,#ff5f9e,#ffb02e)}
 #emoteBtn,.bg-emote{background:linear-gradient(135deg,#6366f1,#06b6d4)}
@@ -60,13 +61,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 #resetBtn,.bg-reset{background:linear-gradient(135deg,#f59e0b,#d97706)}
 #exitBtn,.bg-exit{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 
-/* 좌상단 미니 코인/VIP 배지 */
+/* 좌상단 미니 상태 배지 */
 #miniStat{
-  position:fixed;left:12px;top:12px;z-index:8;display:flex;align-items:center;gap:6px;
+  position:fixed;left:12px;top:12px;z-index:8;display:flex;align-items:center;gap:7px;
   background:rgba(18,22,38,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   border:1.5px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 13px;
   color:#fff;font-size:13px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.28);pointer-events:none
 }
+#worldBadge{background:#0284c7;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900}
 #vipBadge{color:#ffd83d;font-size:12px}
 
 #hotbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;z-index:6;padding:4px;background:rgba(0,0,0,.48);border-radius:11px;backdrop-filter:blur(6px)}
@@ -78,11 +80,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 #start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(15,35,20,.3),rgba(0,0,0,.55))}
 #card{background:rgba(20,24,38,.94);color:#fff;border:2.5px solid #ffd83d;border-radius:22px;padding:28px 30px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.55);max-width:92vw;width:360px}
 #card h1{margin:0 0 6px;font-size:32px;letter-spacing:1px;color:#ffd83d}
-#card p{margin:4px 0 14px;color:#cbd5e1;font-size:13px;line-height:1.5}
+#card p{margin:4px 0 16px;color:#cbd5e1;font-size:13px;line-height:1.5}
 .startBtns{display:flex;flex-direction:column;gap:10px}
-.startBtns button{border:0;border-radius:12px;padding:13px 20px;font-size:15px;font-weight:800;cursor:pointer;color:#fff}
-#play{background:#5da23c;border-bottom:4px solid #38651f}
-#openMyWorldBtn{background:#0284c7;border-bottom:4px solid #0369a1}
+.startBtns button{border:0;border-radius:12px;padding:14px 20px;font-size:15px;font-weight:800;cursor:pointer;color:#fff}
+#playCommon{background:#5da23c;border-bottom:4px solid #38651f}
+#playMyWorld{background:#0284c7;border-bottom:4px solid #0369a1}
 #joinOpenBtn{background:#7c3aed;border-bottom:4px solid #5b21b6}
 
 .touch{display:none}
@@ -133,16 +135,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 <div id="game"></div>
 <div id="cross">+</div>
 
-<div id="miniStat">🪙 <span id="coins">500</span> <span id="vipBadge"></span></div>
+<div id="miniStat"><span id="worldBadge">공통 서버</span> 🪙 <span id="coins">500</span> <span id="vipBadge"></span></div>
 
-<!-- 상시표시(고정)된 버튼들이 뜨는 영역 -->
 <div id="pinnedBar"></div>
 
-<!-- 우측 상단 햄버거 메뉴 (오른쪽 📌 버튼으로 상시표시 토글) -->
 <div id="menuWrap">
   <button id="menuToggle" title="메뉴">☰</button>
   <div id="menuPanel">
     <div class="mRow"><button class="mBtn" id="saveBtn"><span class="mIcon">💾</span><span>서버저장</span></button><button class="pinBtn" data-pin="saveBtn" title="상시표시 토글">📌</button></div>
+    <div class="mRow" id="myOpenRow" style="display:none"><button class="mBtn" id="myOpenBtn"><span class="mIcon">🌍</span><span>내세상 오픈</span></button><button class="pinBtn" data-pin="myOpenBtn" title="상시표시 토글">📌</button></div>
     <div class="mRow"><button class="mBtn" id="openListBtn"><span class="mIcon">🌐</span><span>오픈방</span></button><button class="pinBtn" data-pin="openListBtn" title="상시표시 토글">📌</button></div>
     <div class="mRow"><button class="mBtn" id="shopBtn"><span class="mIcon">🛍️</span><span>상점</span></button><button class="pinBtn" data-pin="shopBtn" title="상시표시 토글">📌</button></div>
     <div class="mRow"><button class="mBtn" id="emoteBtn"><span class="mIcon">💃</span><span>춤추기</span></button><button class="pinBtn" data-pin="emoteBtn" title="상시표시 토글">📌</button></div>
@@ -180,13 +181,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
   <p id="shopNote">※ 아이템 구매는 <b>VIP 회원 전용</b>입니다. 구경은 누구나 자유롭게 가능합니다.</p>
 </div></div>
 
+<!-- 내 세상 오픈 설정 모달 (내 세상 안에서만 메뉴로 열림) -->
 <div id="openModal" class="modal"><div class="modalCard" style="max-width:380px">
-  <div class="modalHead"><h2>🌍 내 세상 오픈</h2><button class="closeBtn" id="openClose">×</button></div>
+  <div class="modalHead"><h2>🌍 내 세상 오픈 설정</h2><button class="closeBtn" id="openClose">×</button></div>
   <div class="openOpt">
+    <p id="openStatusTxt" style="margin:0;font-size:12px;color:#cbd5e1">현재 상태: 닫힘 (나만 접속 가능)</p>
     <input id="roomTitle" type="text" placeholder="방 제목 (예: 내 크리에이티브 세상)" maxlength="20">
     <input id="roomPw" type="password" placeholder="비밀번호 (비워두면 공개방)" maxlength="12">
-    <button id="doOpenPublic" style="background:#0284c7">🌐 공개방으로 오픈</button>
-    <button id="doOpenPrivate" style="background:#f59e0b">🔒 비밀번호 방으로 오픈</button>
+    <button id="doOpenPublic" style="background:#0284c7">🌐 공개방으로 오픈 (비밀번호 해제)</button>
+    <button id="doOpenPrivate" style="background:#f59e0b">🔒 비밀번호 방으로 오픈 / 변경</button>
+    <button id="doCloseRoom" style="background:#ef4444;display:none">🚫 오픈방 닫기 (비공개 전환)</button>
   </div>
 </div></div>
 
@@ -199,12 +203,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
 <div id="joy" class="touch"><div id="stick"></div></div>
 <div class="btns touch"><button id="tJump">점프</button><button id="tBreak">파괴</button><button id="tPlace">설치</button></div>
 
+<!-- 처음 화면: 게임시작(공통 서버) / 내 세상(개인 월드) / 오픈방 -->
 <div id="start"><div id="card">
   <h1>🧱 ROCRAFT</h1>
-  <p>개인 크리에이티브 세상이 서버에 안전하게 저장됩니다.</p>
+  <p>모두가 함께하는 공통 서버와 나만의 개인 세상!</p>
   <div class="startBtns">
-    <button id="play">내 세상 시작</button>
-    <button id="openMyWorldBtn">🌍 내세상오픈 (공개/비밀번호)</button>
+    <button id="playCommon">게임시작 (공통 서버)</button>
+    <button id="playMyWorld">🏠 내 세상</button>
     <button id="joinOpenBtn">🌐 오픈방 구경하기</button>
   </div>
 </div></div>
@@ -229,13 +234,39 @@ const authHeaders = () => ({ 'Content-Type': 'application/json', 'Authorization'
 
 let isVip = false;
 let myNickname = '플레이어';
+let worldMode = 'common'; // 'common' | 'myworld' | 'visit'
 let currentRoomHostId = null;
+let myRoomOpened = false;
 let socket = null;
 try { socket = io(API_BASE); } catch (e) {}
+
+function updateModeUI() {
+  const badge = document.getElementById('worldBadge');
+  const myOpenRow = document.getElementById('myOpenRow');
+  if (worldMode === 'common') {
+    badge.textContent = '공통 서버';
+    badge.style.background = '#5da23c';
+    myOpenRow.style.display = 'none';
+  } else if (worldMode === 'myworld') {
+    badge.textContent = myRoomOpened ? '내 세상 (오픈중)' : '내 세상';
+    badge.style.background = myRoomOpened ? '#10b981' : '#0284c7';
+    myOpenRow.style.display = 'flex';
+  } else {
+    badge.textContent = '오픈방 방문';
+    badge.style.background = '#7c3aed';
+    myOpenRow.style.display = 'none';
+  }
+  document.getElementById('doCloseRoom').style.display = myRoomOpened ? 'block' : 'none';
+  document.getElementById('openStatusTxt').textContent = myRoomOpened
+    ? '현재 상태: 🟢 오픈방 목록에 공개 중'
+    : '현재 상태: 🔒 닫힘 (나만 접속 가능)';
+  renderPinnedBar();
+}
 
 // 메뉴 상시 표시(핀 고정) 기능
 const PIN_META = {
   saveBtn:     { icon: '💾', label: '저장',   cls: 'bg-save' },
+  myOpenBtn:   { icon: '🌍', label: '오픈설정', cls: 'bg-myopen' },
   openListBtn: { icon: '🌐', label: '오픈방', cls: 'bg-open' },
   shopBtn:     { icon: '🛍️', label: '상점',   cls: 'bg-shop' },
   emoteBtn:    { icon: '💃', label: '춤추기', cls: 'bg-emote' },
@@ -256,6 +287,7 @@ function renderPinnedBar() {
   const bar = document.getElementById('pinnedBar');
   bar.innerHTML = '';
   pinnedIds.forEach(id => {
+    if (id === 'myOpenBtn' && worldMode !== 'myworld') return;
     const meta = PIN_META[id];
     const chip = document.createElement('button');
     chip.className = `pChip ${meta.cls}`;
@@ -264,8 +296,7 @@ function renderPinnedBar() {
     bar.appendChild(chip);
   });
   document.querySelectorAll('.pinBtn').forEach(btn => {
-    const active = pinnedIds.has(btn.dataset.pin);
-    btn.classList.toggle('pinned', active);
+    btn.classList.toggle('pinned', pinnedIds.has(btn.dataset.pin));
   });
 }
 document.querySelectorAll('.pinBtn').forEach(btn => {
@@ -283,7 +314,6 @@ document.querySelectorAll('.pinBtn').forEach(btn => {
     renderPinnedBar();
   };
 });
-renderPinnedBar();
 
 // 카메라 줌 상태 및 고정 설정
 let camDist = 5.2;
@@ -374,24 +404,99 @@ genWorld();
 
 let worldDirty = false;
 async function saveToServer(showMsg = false) {
+  if (worldMode === 'common') {
+    try {
+      const res = await fetch(`${API_BASE}/api/rocraft/common/save`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ worldData: [...world] })
+      });
+      if (res.ok) { worldDirty = false; if (showMsg) toast('✅ 공통 서버 저장 완료!'); }
+      else if (showMsg) toast('공통 서버 저장 실패');
+    } catch (e) { if (showMsg) toast('서버 연결 실패'); }
+    return;
+  }
+  if (worldMode === 'visit') {
+    if (showMsg) toast('방문 중인 오픈방에서는 내 세상에 저장되지 않아요');
+    return;
+  }
+  if (worldMode === 'myworld' && myRoomOpened) {
+    worldDirty = false;
+    if (showMsg) toast('🔒 오픈방이 열려 있어 맵이 저장되지 않습니다 (오픈 전 원본 보호 중)');
+    return;
+  }
   try { localStorage.setItem('rocraftWorld1', JSON.stringify([...world])); } catch (e) {}
   if (!getToken()) { if (showMsg) toast('로컬 저장 완료 (로그인 시 서버 DB 저장)'); return; }
-  if (currentRoomHostId !== null) { if (showMsg) toast('오픈방 방문 중에는 내 세상에 저장되지 않아요'); return; }
   try {
     const res = await fetch(`${API_BASE}/api/rocraft/world/save`, {
       method: 'POST', headers: authHeaders(),
       body: JSON.stringify({ worldData: [...world], shopData: { coins, owned: [...owned], equip } })
     });
-    if (res.ok) { worldDirty = false; if (showMsg) toast('✅ 서버 DB 저장 완료!'); }
+    if (res.ok) { worldDirty = false; if (showMsg) toast('✅ 내 세상 DB 저장 완료!'); }
     else if (showMsg) toast('서버 저장 실패');
   } catch (e) { if (showMsg) toast('서버 연결 실패'); }
 }
 
-async function loadFromServer() {
+async function enterCommonServer() {
+  worldMode = 'common';
+  currentRoomHostId = 0;
+  myRoomOpened = false;
+  updateModeUI();
   try {
-    const saved = localStorage.getItem('rocraftWorld1');
-    if (saved) { const a = JSON.parse(saved); if (a.length === world.length) world = Uint8Array.from(a); }
+    const res = await fetch(`${API_BASE}/api/rocraft/common`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.worldData && data.worldData.length === world.length) {
+        world = Uint8Array.from(data.worldData);
+      } else {
+        genWorld();
+        saveToServer(false);
+      }
+      rebuild();
+    }
   } catch (e) {}
+  if (socket) socket.emit('rocraft_join_common', { name: myNickname });
+  document.getElementById('start').style.display = 'none';
+  playing = true;
+  if (matchMedia('(pointer:fine)').matches) lock();
+  toast('🌐 공통 서버에 접속했습니다!');
+}
+
+async function enterMyWorld() {
+  if (!getToken()) { toast('로그인 후 내 세상을 이용할 수 있어요!'); return; }
+  worldMode = 'myworld';
+  currentRoomHostId = null;
+  updateModeUI();
+  try {
+    const res = await fetch(`${API_BASE}/api/rocraft/world`, { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      isVip = Boolean(data.isVip);
+      myNickname = data.nickname || '플레이어';
+      myRoomOpened = Boolean(data.isOpened);
+      document.getElementById('vipBadge').textContent = isVip ? '👑 VIP' : '';
+      if (data.worldData && data.worldData.length === world.length) {
+        world = Uint8Array.from(data.worldData);
+      } else {
+        genWorld();
+        saveToServer(false);
+      }
+      rebuild();
+      if (data.shopData) {
+        coins = data.shopData.coins | 0;
+        if (Array.isArray(data.shopData.owned)) { owned.clear(); data.shopData.owned.forEach(x => owned.add(x)); }
+        if (data.shopData.equip) Object.assign(equip, data.shopData.equip);
+        applyAvatar();
+      }
+      updateModeUI();
+    }
+  } catch (e) {}
+  document.getElementById('start').style.display = 'none';
+  playing = true;
+  if (matchMedia('(pointer:fine)').matches) lock();
+  toast('🏠 내 세상에 들어왔어요! (메뉴에서 오픈 설정 가능)');
+}
+
+async function preloadProfile() {
   if (!getToken()) return;
   try {
     const res = await fetch(`${API_BASE}/api/rocraft/world`, { headers: authHeaders() });
@@ -400,8 +505,6 @@ async function loadFromServer() {
     isVip = Boolean(data.isVip);
     myNickname = data.nickname || '플레이어';
     document.getElementById('vipBadge').textContent = isVip ? '👑 VIP' : '';
-    if (data.worldData && data.worldData.length === world.length) { world = Uint8Array.from(data.worldData); rebuild(); }
-    else saveToServer(false);
     if (data.shopData) {
       coins = data.shopData.coins | 0;
       if (Array.isArray(data.shopData.owned)) { owned.clear(); data.shopData.owned.forEach(x => owned.add(x)); }
@@ -412,8 +515,11 @@ async function loadFromServer() {
 }
 
 let saveT = null;
-const save = () => { worldDirty = true; clearTimeout(saveT); saveT = setTimeout(() => saveToServer(false), 1200); };
-setInterval(() => { if (worldDirty && getToken()) saveToServer(false); }, 15000);
+const save = () => {
+  if (worldMode === 'visit' || (worldMode === 'myworld' && myRoomOpened)) return;
+  worldDirty = true; clearTimeout(saveT); saveT = setTimeout(() => saveToServer(false), 1200);
+};
+setInterval(() => { if (worldDirty && (worldMode === 'common' || getToken())) saveToServer(false); }, 15000);
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
@@ -636,9 +742,10 @@ function dance(){closeMenu();danceUntil=performance.now()+3200;toast('💃 춤�
 document.getElementById('emoteBtn').onclick=dance;
 applyAvatar();
 
+// 내 세상 오픈 설정 / 오픈방 리스트 UI
 const openModal=document.getElementById('openModal');
 const roomsModal=document.getElementById('roomsModal');
-document.getElementById('openMyWorldBtn').onclick=()=>openModal.classList.add('open');
+document.getElementById('myOpenBtn').onclick=()=>{closeMenu();updateModeUI();openModal.classList.add('open');if(document.pointerLockElement)document.exitPointerLock();};
 document.getElementById('openClose').onclick=()=>openModal.classList.remove('open');
 document.getElementById('openListBtn').onclick=()=>{closeMenu();roomsModal.classList.add('open');loadRoomsList();};
 document.getElementById('joinOpenBtn').onclick=()=>{roomsModal.classList.add('open');loadRoomsList();};
@@ -650,15 +757,45 @@ function openMyWorld(usePw){
   const title=document.getElementById('roomTitle').value.trim()||'내 크리에이티브 세상';
   const pw=usePw?document.getElementById('roomPw').value.trim():'';
   if(usePw&&!pw){toast('비밀번호를 입력해 주세요');return;}
-  socket.emit('rocraft_open_room',{token:getToken(),title,password:pw});
-  openModal.classList.remove('open');
-  document.getElementById('start').style.display='none';
-  playing=true;
-  if(matchMedia('(pointer:fine)').matches)lock();
-  toast(pw?'🔒 비밀번호 오픈방이 열렸어요!':'🌐 공개방이 열렸어요!');
+  const isFirstOpen = !myRoomOpened;
+  const openNow = async () => {
+    if (isFirstOpen && worldMode === 'myworld') {
+      await saveToServer(false);
+    }
+    socket.emit('rocraft_open_room',{
+      token:getToken(),
+      title,
+      password:pw,
+      worldData: isFirstOpen ? [...world] : undefined
+    });
+    myRoomOpened=true;
+    worldDirty=false;
+    updateModeUI();
+    openModal.classList.remove('open');
+    toast(pw?'🔒 비밀번호 오픈방 열림! (오픈 중 변경사항은 저장되지 않아요)':'🌐 공개방 열림! (오픈 중 변경사항은 저장되지 않아요)');
+  };
+  openNow();
 }
 document.getElementById('doOpenPublic').onclick=()=>openMyWorld(false);
 document.getElementById('doOpenPrivate').onclick=()=>openMyWorld(true);
+document.getElementById('doCloseRoom').onclick=async()=>{
+  if(socket) socket.emit('rocraft_close_room',{token:getToken()});
+  myRoomOpened=false;
+  worldDirty=false;
+  updateModeUI();
+  openModal.classList.remove('open');
+  try {
+    const res = await fetch(`${API_BASE}/api/rocraft/world`, { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.worldData && data.worldData.length === world.length) {
+        world = Uint8Array.from(data.worldData);
+        rebuild();
+      }
+    }
+  } catch (e) {}
+  toast('🔒 오픈방이 닫혔습니다. 오픈 전 원본 맵으로 복원되었습니다.');
+};
 
 async function loadRoomsList(){
   const box=document.getElementById('roomsList');
@@ -690,7 +827,10 @@ async function joinOpenRoom(r){
     const data=await res.json();
     if(!res.ok){toast(data.error||'입장 실패');return;}
     if(data.worldData&&data.worldData.length===world.length){world=Uint8Array.from(data.worldData);rebuild();}
+    worldMode='visit';
     currentRoomHostId=data.hostId;
+    myRoomOpened=false;
+    updateModeUI();
     if(socket)socket.emit('rocraft_join_socket',{hostId:data.hostId,name:myNickname});
     roomsModal.classList.remove('open');
     document.getElementById('start').style.display='none';
@@ -702,7 +842,10 @@ async function joinOpenRoom(r){
 
 if(socket){
   socket.on('rocraft_block',d=>{if(typeof d.x==='number'){set(d.x,d.y,d.z,d.v);rebuild();}});
-  socket.on('rocraft_room_closed',()=>{toast('방장이 오픈방을 닫았습니다.');currentRoomHostId=null;loadFromServer();});
+  socket.on('rocraft_room_opened',()=>{myRoomOpened=true;updateModeUI();});
+  socket.on('rocraft_room_closed',()=>{
+    if(worldMode==='visit'){toast('방장이 오픈방을 닫았습니다. 공통 서버로 이동합니다.');enterCommonServer();}
+  });
 }
 
 const coinPickups=[];
@@ -739,19 +882,20 @@ renderer.domElement.addEventListener('mousedown',e=>{if(!playing||shopOpen||sett
  if(e.button===0)breakBlock();if(e.button===2)placeBlock();});
 function lock(){renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();}
 
-document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';playing=true;
- if(matchMedia('(pointer:fine)').matches)lock();};
+document.getElementById('playCommon').onclick=enterCommonServer;
+document.getElementById('playMyWorld').onclick=enterMyWorld;
 document.getElementById('saveBtn').onclick=()=>{closeMenu();saveToServer(true);};
 document.getElementById('resetBtn').onclick=()=>{
  closeMenu();
- if(!confirm('새 게임으로 초기화하고 서버에 저장할까요?'))return;
- currentRoomHostId=null;genWorld();rebuild();
+ if(worldMode==='visit'){toast('방문 중인 방은 초기화할 수 없어요');return;}
+ if(!confirm(worldMode==='common'?'공통 서버 월드를 초기화할까요?':'내 세상을 새 게임으로 초기화하고 저장할까요?'))return;
+ genWorld();rebuild();
  P.pos.set(W/2+.5,8.2,D/2+.5);P.vel.set(0,0,0);
  saveToServer(true);
 };
 document.getElementById('exitBtn').onclick=async()=>{
  closeMenu();
- if(currentRoomHostId===null) await saveToServer(false);
+ if(worldMode==='myworld'||worldMode==='common') await saveToServer(false);
  location.href='https://02826k.github.io/aigameroom/';
 };
 
@@ -761,7 +905,7 @@ for(let i=1;i<=9;i++){const d=document.createElement('div');d.className='slot'+(
  d.innerHTML=`<span>${i}</span><em>${NAMES[i]}</em>`;d.onclick=()=>select(i);hot.appendChild(d);}
 function select(n){P.sel=n;[...hot.children].forEach((el,i)=>el.classList.toggle('sel',i===n-1));}
 
-// ✅ 정확한 카메라 기준 레이캐스트 (1인칭/3인칭 모두 십자선(+)과 정확히 일치)
+// 정확한 카메라 기준 레이캐스트 (1인칭/3인칭 모두 십자선(+)과 정확히 일치)
 const _rayOrigin = new THREE.Vector3();
 const _rayDir = new THREE.Vector3();
 function raycast(){
@@ -912,5 +1056,6 @@ tick();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
 
-loadFromServer();
+updateModeUI();
+preloadProfile();
 </script></body></html>
