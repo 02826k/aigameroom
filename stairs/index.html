@@ -98,14 +98,22 @@ function gameOver(){
 }
 // 랭킹 (기기 저장, 서버 연동 자리)
 function getRank(){try{return JSON.parse(localStorage.getItem('aistairs_rank')||'[]')}catch(e){return[]}}
+const SERVER='https://02826k.duckdns.org';
 function saveRank(nick){
   const r=getRank();r.push({nick:nick||'익명',score,date:Date.now()});
   r.sort((a,b)=>b.score-a.score);localStorage.setItem('aistairs_rank',JSON.stringify(r.slice(0,50)));
+  fetch(SERVER+'/api/stair/rank',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({nick:nick||'익명',score})}).catch(()=>{});
+}
+function renderRank(r){
+  const el=document.getElementById('rankList');
+  el.innerHTML=r.length?r.slice(0,20).map((v,i)=>'<div><span>'+(i+1)+'. '+escapeHtml(v.nick)+'</span><b>'+v.score+'칸</b></div>').join(''):'<div>아직 기록이 없어요</div>';
 }
 function showRank(){
-  const r=getRank(),el=document.getElementById('rankList');
-  el.innerHTML=r.length?r.slice(0,20).map((v,i)=>'<div><span>'+(i+1)+'. '+escapeHtml(v.nick)+'</span><b>'+v.score+'칸</b></div>').join(''):'<div>아직 기록이 없어요</div>';
-  show('rank');
+  renderRank(getRank());show('rank');
+  fetch(SERVER+'/api/stair/rank').then(r=>r.json()).then(d=>{
+    if(d&&d.ok&&d.rank&&d.rank.length)renderRank(d.rank);
+  }).catch(()=>{});
 }
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 // 그리기
