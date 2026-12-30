@@ -180,7 +180,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:sy
  <div class="mrow">평화 모드 (몬스터 없음) <span><b id="mPeace"></b> <button id="mPeaceB" class="gray">바꾸기</button></span></div>
  <div class="mrow">월드 시드 <b id="mSeed"></b></div>
  <div class="mrow"><button id="mView" class="gray">시점 바꾸기</button><button id="mSound" class="gray">소리: 켬</button><button id="mBgm" class="gray">음악: 켬</button><button id="mHelp" class="gray">조작법</button></div>
- <button id="mResume" class="wide">계속하기</button><button id="mSave" class="wide gray">저장하기</button><button id="mQuit" class="wide gray">저장하고 처음 화면으로</button></div></div>
+ <button id="mResume" class="wide">계속하기</button><button id="mSave" class="wide gray">저장하기</button><button id="mQuit" class="wide gray">저장하고 처음 화면으로</button><div id="mVer" data-notr style="text-align:center;color:#8f97b8;font-size:12px;margin-top:10px">로크래프트 v57</div></div></div>
 <div id="help" class="modal"><div class="mcard"><h2>🎮 조작법</h2>
  <kbd>WASD</kbd> 이동 · <kbd>Space</kbd> 점프/수영 · <kbd>Shift</kbd> 달리기 · <kbd>C</kbd> 웅크리기<br>
  <kbd>좌클릭</kbd> 길게 눌러 캐기·공격 · <kbd>우클릭</kbd> 설치·사용·먹기(길게) · <kbd>휠클릭</kbd> 블록 고르기<br>
@@ -230,6 +230,8 @@ import * as THREE from 'three';
 // ================= 기본 설정 =================
 const CS=16, CH=128, SEA=48, CSH=4; // 청크 가로 16, 높이 128, 해수면 48
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches;
+// 게임 버전: 업데이트할 때마다 올려요 (☰ 메뉴 > 설정 맨 아래에 보여요)
+const GAME_VERSION='v57';
 const SERVER_URL='https://02826k.duckdns.org'; // 로크래프트 서버 주소 = AI게임장 서버 (routes/rocraft.js)
 const PUB_SEED=20261229;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -1504,7 +1506,10 @@ let campT=0;function campTick(dt){campT+=dt;if(campT<.5)return;const d=campT;cam
  const bx=Math.floor(PL.pos.x),by=Math.floor(PL.pos.y),bz=Math.floor(PL.pos.z);if(getB(bx,by,bz)===206&&!(PL.fx&&PL.fx.fireres>0))hurt(1,'burn');}
 function isBlocking(){return typeof mouseR!=='undefined'&&mouseR&&inv[PL.sel]&&inv[PL.sel].id===386&&!PL.ride;}
 function rayDir(){return new THREE.Vector3(-Math.sin(PL.yaw)*Math.cos(PL.pitch),Math.sin(PL.pitch),-Math.cos(PL.yaw)*Math.cos(PL.pitch));}
-function raycast(maxD,liquid){const dir=rayDir(),o=new THREE.Vector3(PL.pos.x,PL.pos.y+(PL.sneak?1.32:1.62),PL.pos.z);
+// 조준 시작점: 1인칭은 눈. 3인칭(휠로 멀리)은 카메라에서 화면 가운데로 나가는 선 위, 캐릭터와 가장 가까운 점 → 조준점이 가리키는 블록이 그대로 골라져요
+function aimOrigin(){const eye=new THREE.Vector3(PL.pos.x,PL.pos.y+(PL.sneak?1.32:1.62),PL.pos.z);if(!PL.third||PL.spec||typeof camera==='undefined')return eye;
+ const dir=rayDir(),cp=camera.position;const t=(eye.x-cp.x)*dir.x+(eye.y-cp.y)*dir.y+(eye.z-cp.z)*dir.z;const o=new THREE.Vector3(cp.x+dir.x*t,cp.y+dir.y*t,cp.z+dir.z*t);if(o.distanceTo(eye)>4)return eye;return o;}
+function raycast(maxD,liquid){const dir=rayDir(),o=aimOrigin();
  let x=Math.floor(o.x),y=Math.floor(o.y),z=Math.floor(o.z);const sx=dir.x>0?1:-1,sy=dir.y>0?1:-1,sz=dir.z>0?1:-1;
  const tdx=Math.abs(1/(dir.x||1e-9)),tdy=Math.abs(1/(dir.y||1e-9)),tdz=Math.abs(1/(dir.z||1e-9));
  let tmx=(dir.x>0?x+1-o.x:o.x-x)*tdx,tmy=(dir.y>0?y+1-o.y:o.y-y)*tdy,tmz=(dir.z>0?z+1-o.z:o.z-z)*tdz,face=[0,0,0],t=0;
@@ -1617,7 +1622,7 @@ function checkGolem(x,y,z){const id=getB(x,y,z);if(id!==67&&id!==86)return;
  for(const [ax,az] of [[1,0],[0,1]]){if(getB(x+ax,y-1,z+az)===71&&getB(x-ax,y-1,z-az)===71){for(const [a,b,c] of [[x,y,z],[x,y-1,z],[x,y-2,z],[x+ax,y-1,z+az],[x-ax,y-1,z-az]]){setB(a,b,c,0);netEdit(a,b,c,0);}
    const g=spawnMob('golem',x+.5,y-2,z+.5);g.built=true;smoke(x+.5,y-1,z+.5,20,.6);playSound('equip');toast('🤖 철 골렘을 만들었어요! 몬스터로부터 지켜 줄 거예요');questEvent('golem');return;}}}
 function useAction(fresh){if(PL.dead||PL.spec)return;if(fresh&&stallClick())return;const st=curItem(),it=itemDef(st);const h=raycast(reach(),it&&(it.id===284||it.id===356||it.id===360));
- if(fresh){const dir=rayDir(),o=new THREE.Vector3(PL.pos.x,PL.pos.y+1.62,PL.pos.z);let best=null,bt=3.5;for(const mb of mobs){if(mb.hostile&&mb!==PL.ride)continue;const r=mb.w/2;const t=rayAABB(o,dir,[mb.pos.x-r,mb.pos.y,mb.pos.z-r],[mb.pos.x+r,mb.pos.y+mb.h,mb.pos.z+r]);if(t>=0&&t<bt&&(!h||t<h.t)){best=mb;bt=t;}}
+ if(fresh){const dir=rayDir(),o=aimOrigin();let best=null,bt=3.5;for(const mb of mobs){if(mb.hostile&&mb!==PL.ride)continue;const r=mb.w/2;const t=rayAABB(o,dir,[mb.pos.x-r,mb.pos.y,mb.pos.z-r],[mb.pos.x+r,mb.pos.y+mb.h,mb.pos.z+r]);if(t>=0&&t<bt&&(!h||t<h.t)){best=mb;bt=t;}}
   if(best&&mobInteract(best,st,it))return;}
  if(fresh&&h&&h.face&&h.face[1]===0){const fr=frameAt(h.x,h.y,h.z,h.face);if(fr&&frameUse(fr,st))return;}
  if(fresh&&it&&it.id===409){if(h&&placeFrame(h))consumeHeld();return;}
@@ -1941,7 +1946,7 @@ function setMode(m,spec){WORLD.mode=m;PL.fly=!!spec;PL.spec=!!spec;setTimeout(()
 // ================= 메뉴 =================
 function openMenu(){$('menu').style.display='flex';if(document.pointerLockElement)document.exitPointerLock();renderMenu();}
 function closeMenu(){$('menu').style.display='none';if(!IS_TOUCH&&playing)lockPointer();}
-function renderMenu(){{const rr=$('mRoomRow');if(rr){rr.style.display=NET.mode==='own'?'flex':'none';const op=!!NET.sock;$('mRoom').textContent=op?((NET.room&&NET.room.pw)?'🔒 열림 · 저장됨':'🔓 열림 · 저장 안 됨')+' ('+(NET.count||1)+'명)':'닫힘';$('mRoomB').textContent=op?'방 닫기':'방 오픈';$('mRoomPw').style.display=op?'none':'';}}$('mRd').textContent=renderDist;$('mMode').textContent=WORLD.mode==='creative'?'크리에이티브':'서바이벌';$('mBright').textContent=Math.round(U.gamma.value*100)+'%';
+function renderMenu(){{const v=$('mVer');if(v)v.textContent=T('로크래프트 ','Rocraft ')+GAME_VERSION;}{const rr=$('mRoomRow');if(rr){rr.style.display=NET.mode==='own'?'flex':'none';const op=!!NET.sock;$('mRoom').textContent=op?((NET.room&&NET.room.pw)?'🔒 열림 · 저장됨':'🔓 열림 · 저장 안 됨')+' ('+(NET.count||1)+'명)':'닫힘';$('mRoomB').textContent=op?'방 닫기':'방 오픈';$('mRoomPw').style.display=op?'none':'';}}$('mRd').textContent=renderDist;$('mMode').textContent=WORLD.mode==='creative'?'크리에이티브':'서바이벌';$('mBright').textContent=Math.round(U.gamma.value*100)+'%';
  $('mPeace').textContent=WORLD.peaceful?'켬':'끔';{const mb=$('mModeB');if(mb&&mb.style)mb.style.display=NET.admin?'':'none';}$('mNet').textContent=NET.mode==='pub'?('함께하기 · '+NET.name+' ('+(NET.count||1)+'명)'):NET.mode==='guest'?('오픈방 참여 중 · '+NET.name+' ('+(NET.count||1)+'명)'):NET.mode==='own'?(NET.sock?('내 월드 · 방 열림 ('+(NET.count||1)+'명)'):'내 월드 (혼자하기)'):'혼자 플레이';$('mSeed').textContent=WORLD.seed;{const a=$('mLangKo'),b=$('mLangEn');if(a&&a.classList){a.classList.toggle('on',LANG==='ko');b.classList.toggle('on',LANG==='en');}}}
 
 // --- 제작법 책 ---
@@ -2375,22 +2380,24 @@ const pl=PL.pos,day=!isNight()&&U.daylight.value>.6,cre=WORLD.mode==='creative'|
 function topAt(x,z){x=Math.floor(x);z=Math.floor(z);const c=getChunk(x>>4,z>>4);return c?c.hm[(x&15)|((z&15)<<4)]:0;}
 let spawnT=0;
 function spawnTick(dt){spawnT-=dt;if(spawnT>0||PL.dead)return;spawnT=1;
- const passive=mobs.filter(m=>!m.hostile).length,hostile=mobs.length-passive;const night=isNight();
+ const passive=mobs.filter(m=>!m.hostile&&!m.S.swim).length,hostile=mobs.filter(m=>m.hostile).length;const night=isNight();
  restorePets();
  if(WORLD.dim==='end'){endSpawnTick();ecSpawnTick();return;}
  monSpawnTick(1);outSpawnTick(1);raidTick(1);
  if(!night&&WORLD.dim==='over'&&Math.random()<.004&&!mobs.some(o=>o.prof==='wander')){const a=Math.random()*6.283,x=Math.floor(PL.pos.x+Math.cos(a)*14),z=Math.floor(PL.pos.z+Math.sin(a)*14);if(chunkLoadedAt(x,z)){const top=topAt(x,z);if(!getB(x,top,z)&&!getB(x,top+1,z)&&!isWater(getB(x,top-1,z))){const m=spawnMob('villager',x+.5,top+.1,z+.5,'wander');m.life=300;m.home={x,z};toast('🧳 떠돌이 상인이 찾아왔어요! (5분 뒤에 떠나요)');}}}
  if(night&&WORLD.dim==='over'&&!WORLD.peaceful&&WORLD.mode!=='creative'&&hostile<(IS_TOUCH?10:15)){
   if(dayTime-(WORLD.lastSleep||0)>3*24000&&PL.pos.y>=SEA-2&&Math.random()<.18&&mobs.filter(o=>o.type==='phantom').length<3){const a=Math.random()*6.283;spawnMob('phantom',PL.pos.x+Math.cos(a)*18,PL.pos.y+20,PL.pos.z+Math.sin(a)*18);}
-  if(Math.random()<.25&&mobs.filter(o=>o.type==='drowned').length<4){const a=Math.random()*6.283,r=16+Math.random()*20,x=Math.floor(PL.pos.x+Math.cos(a)*r),z=Math.floor(PL.pos.z+Math.sin(a)*r);if(chunkLoadedAt(x,z)){const top=topAt(x,z);if(isWater(getB(x,top-1,z))&&isWater(getB(x,top-3,z)))spawnMob('drowned',x+.5,top-3,z+.5);}}}
+  if(Math.random()<.25&&mobs.filter(o=>o.type==='drowned').length<4){const a=Math.random()*6.283,r=16+Math.random()*20,x=Math.floor(PL.pos.x+Math.cos(a)*r),z=Math.floor(PL.pos.z+Math.sin(a)*r);if(chunkLoadedAt(x,z)){const top=topAt(x,z);if(isWater(getB(x,top,z))&&isWater(getB(x,top+2,z)))spawnMob('drowned',x+.5,top+.1,z+.5);}}}
  if(WORLD.dim==='nether'){if(hostile>=(IS_TOUCH?8:12)||WORLD.peaceful)return;for(let k=0;k<2;k++){const a=Math.random()*6.283,r=16+Math.random()*26,x=Math.floor(PL.pos.x+Math.cos(a)*r),z=Math.floor(PL.pos.z+Math.sin(a)*r);
    if(!chunkLoadedAt(x,z))continue;for(let t=0;t<6;t++){const y=Math.floor(PL.pos.y)+(Math.random()*20|0)-10;if(y>20&&y<CH-4&&getB(x,y-1,z)===28&&!getB(x,y,z)&&!getB(x,y+1,z)&&Math.random()<.35&&mobs.filter(q=>q.S.strider).length<6){spawnMob('strider',x+.5,y-.3,z+.5);break;}if(y>32&&y<CH-4&&!getB(x,y,z)&&!getB(x,y+1,z)&&!getB(x,y+2,z)&&(getB(x,y-1,z)===140||getB(x,y-1,z)===141||getB(x,y-1,z)===254)){{const fo=inFortress(x,z);const rr=Math.random();const t=fo?(rr<.6?'blaze':rr<.9?'wskel':'pigman'):(rr<.28?'pigman':rr<.4?'hoglin':rr<.62?'piglin':rr<.75?'blaze':rr<.85&&!getB(x,y+6,z)&&!getB(x,y+4,z)?'ghast':rr<.93?'magma':'wskel');spawnMob(t,x+.5,t==='blaze'?y+1.5:t==='ghast'?y+5:y+.05,z+.5);}break;}}}return;}
  for(let k=0;k<3;k++){const a=Math.random()*6.283,r=20+Math.random()*28,x=Math.floor(PL.pos.x+Math.cos(a)*r),z=Math.floor(PL.pos.z+Math.sin(a)*r);
   if(!chunkLoadedAt(x,z))continue;const top=topAt(x,z);
   if(inPlaza(x,z,8))continue;
+  // 물은 하늘을 막지 않아서 top 은 바닥 바로 위예요. 그 위로 물이 몇 칸인지 세요
+  let wTop=top;while(wTop<CH-1&&isWater(getB(x,wTop,z)))wTop++;const wDepth=wTop-top;
   // 지상
   const ground=getB(x,top-1,z);
-  if(isWater(ground)&&passive<(IS_TOUCH?12:18)&&mobs.filter(o=>o.S.swim).length<(IS_TOUCH?12:18)&&Math.random()<.5){const ci=colInfo(x,z),rr=Math.random();const deep=ci.h<SEA-6;const t=(ci.bio==='swamp'||ci.bio==='jungle')&&rr<.5?'axolotl':rr<.3?(ci.temp>.15?'fish':'cod'):rr<.5?'cod':rr<.68&&deep?'dolphin':rr<.82&&mobs.filter(o=>o.type==='seaturtle').length<4?'seaturtle':'squid';const n=t==='fish'||t==='cod'?4+(Math.random()*4|0):t==='dolphin'?2+(Math.random()*2|0):t==='seaturtle'?1+(Math.random()*2|0):1+(Math.random()*2|0);const vc=Math.random()*5|0;for(let i=0;i<n;i++)spawnMob(t,x+.5+i*.5,top-2-Math.random()*2,z+.5,t==='axolotl'?vc:undefined);continue;}
+  if(wDepth>=2&&mobs.filter(o=>o.S.swim).length<(IS_TOUCH?12:18)&&Math.random()<.6){const ci=colInfo(x,z),rr=Math.random();const deep=wDepth>=5;const t=(ci.bio==='swamp'||ci.bio==='jungle')&&rr<.5?'axolotl':rr<.3?(ci.temp>.15?'fish':'cod'):rr<.5?'cod':rr<.68&&deep?'dolphin':rr<.82&&mobs.filter(o=>o.type==='seaturtle').length<4?'seaturtle':'squid';const n=t==='fish'||t==='cod'?4+(Math.random()*4|0):t==='dolphin'?2+(Math.random()*2|0):t==='seaturtle'?1+(Math.random()*2|0):1+(Math.random()*2|0);const vc=Math.random()*5|0;for(let i=0;i<n;i++)spawnMob(t,x+.5+i*.5,top+.2+Math.random()*Math.max(.1,wDepth-1.6),z+.5,t==='axolotl'?vc:undefined);continue;}
   if(!night&&passive<(IS_TOUCH?10:14)&&!getB(x,top,z)&&Math.random()<.2){const bb=colInfo(x,z).bio;
    if(bb==='desert'&&ground===6&&Math.random()<.12&&mobs.filter(o=>o.type==='camel').length<3){spawnMob('camel',x+.5,top+.1,z+.5);continue;}
    if(bb==='beach'&&ground===6&&Math.random()<.35){const n=1+(Math.random()*2|0);for(let i=0;i<n;i++)spawnMob('turtle',x+.5+i*1.1,top+.1,z+.5);continue;}
@@ -3254,7 +3261,7 @@ function avatarPreviewURL(eqIn,Wi,Hi){try{const eq=eqIn||equip;
  x.putImageData(img,0,0);const url=c.toDataURL('image/png');if(avPrevCache.size>120)avPrevCache.clear();avPrevCache.set(key,url);return url;}catch(e){return '';}}
 
 // 광장 상점·랭킹 게시판 누르기 (조준선이 가리키는 쪽)
-function stallClick(){if(WORLD.dim!=='over'||!STALLS.length||!plazaGroup.visible||uiMode||shopOpen)return false;const d=rayDir(),o=new THREE.Vector3(PL.pos.x,PL.pos.y+(PL.sneak?1.32:1.62),PL.pos.z);
+function stallClick(){if(WORLD.dim!=='over'||!STALLS.length||!plazaGroup.visible||uiMode||shopOpen)return false;const d=rayDir(),o=aimOrigin();
  let best=null,bt=5;for(const s of STALLS){const t=rayAABB(o,d,[s.x-1.7,s.y,s.z-1.7],[s.x+1.7,s.y+(s.cat==='rank'?4.5:3.4),s.z+1.7]);if(t>=0&&t<bt){bt=t;best=s;}}if(!best)return false;
  const h=raycast(reach(),false);if(h&&Math.hypot(h.x+.5-o.x,h.y+.5-o.y,h.z+.5-o.z)+.6<bt)return false;
  if(best.cat==='rank'){showRanks();return true;}if(best.cat==='heal'){nurseHeal();return true;}if(best.cat==='guard'){guardTalk();return true;}shopCat=best.cat;openShop('stall');return true;}
@@ -3923,7 +3930,7 @@ function playerTick(dt){if(PL.dead||dimBusy)return;const cre=WORLD.mode==='creat
  if(!cre){survivalTick(dt);}obbyTick();
  // 채굴 / 공격
  if(mouseL&&ctl&&!PL.spec){swingT=.25;
-  const dir=rayDir(),o=new THREE.Vector3(PL.pos.x,PL.pos.y+1.62,PL.pos.z);let hitMob=null,best=3.6;
+  const dir=rayDir(),o=aimOrigin();let hitMob=null,best=3.6;
   for(const mb of mobs){if(mb===PL.ride)continue;const r=mb.w/2;const t=rayAABB(o,dir,[mb.pos.x-r,mb.pos.y,mb.pos.z-r],[mb.pos.x+r,mb.pos.y+mb.h,mb.pos.z+r]);if(t>=0&&t<best){best=t;hitMob=mb;}}
   const h=raycast(reach());
   if(hitMob&&(!h||h.t>best)){mining.active=false;crackMesh.visible=false;if(atkCD<=0){const st=curItem(),it=itemDef(st);let dmg=it&&it.dmg?it.dmg:1;if(PL.fx&&PL.fx.strength>0)dmg+=3;dmg+=enchLv(st,'sharp')*1.25;if(PL.fallY!==null&&PL.vel.y<0)dmg*=1.5;const kbm=1+enchLv(st,'kb')*.8;
