@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>AI계단</title>
+<title>AI계단</title><link rel="icon" href="icon.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#1a2340;font-family:'Malgun Gothic',sans-serif;overflow:hidden;user-select:none}
@@ -34,7 +34,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="gaugeWrap"><div id="gauge"></div></div></div>
 <div id="btns"><button class="btn" id="btnTurn">◀ 왼쪽</button><button class="btn" id="btnGo">오른쪽 ▶</button></div>
 <div class="panel" id="menu">
-<h1>AI계단</h1><p>계단 방향에 맞춰 왼쪽/오른쪽 버튼을 누르면 올라가요!</p>
+<img src="icon.png" alt="" style="width:110px;height:110px;border-radius:24px;margin-bottom:8px"><h1>AI계단</h1><p>계단 방향에 맞춰 왼쪽/오른쪽 버튼을 누르면 올라가요!</p>
 <button class="big" id="btnStart">게임 시작</button>
 <button class="big sub" id="btnRank">🏆 랭킹</button>
 <button class="big sub" id="btnExit">🚪 AI게임장으로 나가기</button>
@@ -93,8 +93,24 @@ function gameOver(){
   if(score>best){best=score;localStorage.setItem('aistairs_best',best)}
   document.getElementById('overScore').textContent=score+'칸';
   document.getElementById('overMsg').textContent=score>=best&&score>0?'🎉 최고기록 달성!':'최고기록 '+best+'칸';
-  document.getElementById('nick').value=localStorage.getItem('aistairs_nick')||'';
+  document.getElementById('nick').value=existingNick()||localStorage.getItem('aistairs_nick')||'';
   show('over');updateHud();
+}
+// 기존 별명 가져오기: 주소 해시/쿼리, 저장된 로그인 정보, 토큰 안 닉네임 순
+function existingNick(){
+  try{
+    const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/,''));
+    for(const k of['nick','nickname','name','별명']){const v=q.get(k)||h.get(k);if(v)return v.slice(0,10)}
+    for(const k of['aigameroom_nickname','hero_clicker_nickname','nickname','nick','name']){
+      const v=localStorage.getItem(k);if(v&&v.length<=20&&!v.startsWith('{'))return v.slice(0,10)}
+    for(const k of['token','auth_token','aigame_token','login_token']){
+      const t=localStorage.getItem(k)||h.get(k)||q.get(k);
+      if(t&&t.split('.').length===3){
+        const payload=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+        const v=payload.nickname||payload.nick||payload.name;
+        if(v)return String(v).slice(0,10)}}
+  }catch(e){}
+  return '';
 }
 // 랭킹 (기기 저장, 서버 연동 자리)
 function getRank(){try{return JSON.parse(localStorage.getItem('aistairs_rank')||'[]')}catch(e){return[]}}
