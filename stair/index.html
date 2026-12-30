@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AI계단</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#1a2340;font-family:'Malgun Gothic',sans-serif;overflow:hidden;user-select:none}
+#wrap{position:relative;width:100vw;height:100dvh;max-width:520px;margin:0 auto}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;top:0;left:0;right:0;padding:10px 14px;color:#fff;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+#score{font-size:44px;font-weight:900;line-height:1}
+#best{font-size:14px;opacity:.9}
+#gaugeWrap{height:14px;background:rgba(0,0,0,.45);border-radius:8px;margin-top:8px;overflow:hidden}
+#gauge{height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#ff5252,#ffb142,#7bed6a);border-radius:8px}
+#combo{font-size:18px;font-weight:800;color:#ffe082;min-height:22px}
+#btns{position:absolute;bottom:0;left:0;right:0;display:flex;gap:10px;padding:12px}
+.btn{flex:1;height:84px;border:none;border-radius:18px;font-size:26px;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#btnTurn{background:linear-gradient(180deg,#ff9f43,#f3731d)}
+#btnGo{background:linear-gradient(180deg,#4db8ff,#1d7ff3)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,14,34,.72);color:#fff;text-align:center;padding:20px;z-index:5}
+.panel h1{font-size:52px;font-weight:900;letter-spacing:2px;margin-bottom:6px}
+.panel p{opacity:.9;margin-bottom:14px;line-height:1.5}
+.big{width:min(300px,80%);height:60px;border:none;border-radius:16px;font-size:24px;font-weight:900;color:#fff;background:linear-gradient(180deg,#7bed6a,#2ea84f);cursor:pointer;margin:5px}
+.big.sub{background:linear-gradient(180deg,#8e9bb5,#5d6b87);font-size:19px;height:50px}
+#rankList{width:min(340px,90%);max-height:46dvh;overflow-y:auto;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 16px;margin-bottom:12px;text-align:left}
+#rankList div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.12);font-size:17px}
+#nick{width:min(300px,80%);height:50px;border-radius:12px;border:none;font-size:19px;text-align:center;margin:6px;font-weight:700}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud"><div id="score">0</div><div id="best">최고기록 0</div><div id="combo"></div>
+<div id="gaugeWrap"><div id="gauge"></div></div></div>
+<div id="btns"><button class="btn" id="btnTurn">◀ 왼쪽</button><button class="btn" id="btnGo">오른쪽 ▶</button></div>
+<div class="panel" id="menu">
+<h1>AI계단</h1><p>계단 방향에 맞춰 왼쪽/오른쪽 버튼을 누르면 올라가요!</p>
+<button class="big" id="btnStart">게임 시작</button>
+<button class="big sub" id="btnRank">🏆 랭킹</button>
+<button class="big sub" id="btnExit">🚪 AI게임장으로 나가기</button>
+</div>
+<div class="panel hidden" id="over">
+<h1 id="overScore">0</h1><p id="overMsg"></p>
+<input id="nick" maxlength="10" placeholder="닉네임 입력">
+<button class="big" id="btnSave">기록 등록</button>
+<button class="big sub" id="btnRetry">다시 하기</button>
+<button class="big sub" id="btnMenu">메뉴</button>
+</div>
+<div class="panel hidden" id="rank">
+<h1 style="font-size:38px">🏆 랭킹</h1><div id="rankList"></div>
+<button class="big sub" id="btnRankClose">닫기</button>
+</div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),gaugeEl=document.getElementById('gauge');
+let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);
+// 게임 상태
+let state='menu',stairs=[],dir=1,score=0,combo=0,time=1,falling=0,shake=0,stepAnim=0,clouds=[],stepTimer=0;
+let best=+(localStorage.getItem('aistairs_best')||0);
+const THEMES=[['#8fd3ff','#dff4ff','#5b8dd9'],['#ffb37b','#ffe3c2','#b56a4a'],['#2b3a6e','#5a6fb8','#39406e'],['#12082b','#3a1c6e','#241245'],['#0b2b26','#1d5c4d','#123c33']];
+function theme(){return THEMES[Math.min(THEMES.length-1,Math.floor(score/60))]}
+function newGame(){
+  stairs=[{x:0}];dir=1;score=0;combo=0;time=1;falling=0;shake=0;stepTimer=-350;
+  let x=0,d=1;
+  const gen=(n)=>{while(n>0){const run=1+Math.floor(Math.pow(Math.random(),1.6)*7);
+    for(let i=0;i<run&&n>0;i++,n--){x+=d;stairs.push({x})} d*=-1}};
+  gen(300);
+  state='play';show(null);updateHud();
+}
+function show(id){for(const p of['menu','over','rank'])document.getElementById(p).classList.toggle('hidden',p!==id)}
+function updateHud(){
+  document.getElementById('score').textContent=score;
+  document.getElementById('best').textContent='최고기록 '+Math.max(best,score);
+  document.getElementById('combo').textContent=combo>=5?combo+' 콤보!':'';
+}
+function step(d){
+  if(state!=='play')return;
+  dir=d;
+  const cur=stairs[score],nxt=stairs[score+1];
+  if(nxt.x-cur.x===d){
+    score++;combo++;stepAnim=1;
+    time=Math.min(1,time+Math.max(0.012,0.045-score*0.00012));
+    if(score>=stairs.length-5){let x=stairs[stairs.length-1].x,dd=nxt.x-cur.x,n=120;
+      while(n>0){const run=1+Math.floor(Math.pow(Math.random(),1.6)*7);
+        for(let i=0;i<run&&n>0;i++,n--){x+=dd;stairs.push({x})} dd*=-1}}
+    updateHud();
+  }else{combo=0;falling=1;state='fall';shake=8}
+}
+function gameOver(){
+  state='over';
+  if(score>best){best=score;localStorage.setItem('aistairs_best',best)}
+  document.getElementById('overScore').textContent=score+'칸';
+  document.getElementById('overMsg').textContent=score>=best&&score>0?'🎉 최고기록 달성!':'최고기록 '+best+'칸';
+  document.getElementById('nick').value=localStorage.getItem('aistairs_nick')||'';
+  show('over');updateHud();
+}
+// 랭킹 (기기 저장, 서버 연동 자리)
+function getRank(){try{return JSON.parse(localStorage.getItem('aistairs_rank')||'[]')}catch(e){return[]}}
+function saveRank(nick){
+  const r=getRank();r.push({nick:nick||'익명',score,date:Date.now()});
+  r.sort((a,b)=>b.score-a.score);localStorage.setItem('aistairs_rank',JSON.stringify(r.slice(0,50)));
+}
+function showRank(){
+  const r=getRank(),el=document.getElementById('rankList');
+  el.innerHTML=r.length?r.slice(0,20).map((v,i)=>'<div><span>'+(i+1)+'. '+escapeHtml(v.nick)+'</span><b>'+v.score+'칸</b></div>').join(''):'<div>아직 기록이 없어요</div>';
+  show('rank');
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// 그리기
+let camY=0;
+function draw(){
+  const th=theme();
+  if(!draw._g||draw._th!==th||draw._h!==H){draw._th=th;draw._h=H;
+    draw._g=ctx.createLinearGradient(0,0,0,H);draw._g.addColorStop(0,th[0]);draw._g.addColorStop(1,th[1])}
+  ctx.fillStyle=draw._g;ctx.fillRect(0,0,W,H);
+  // 구름
+  ctx.fillStyle='rgba(255,255,255,.75)';
+  for(const c of clouds){const y=((c.y+score*2)%(H+80))-40;
+    ctx.beginPath();ctx.ellipse(c.x*W,y,34*c.s,13*c.s,0,0,7);ctx.ellipse(c.x*W+24*c.s,y+4,24*c.s,10*c.s,0,0,7);ctx.fill()}
+  const sw=Math.min(86,W*0.2),sh=sw*0.52,cx=W/2,baseY=H*0.66;
+  camY+=(score-camY)*0.45;
+  ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=0.85}
+  for(let i=Math.max(0,Math.floor(camY)-3);i<Math.min(stairs.length,camY+13);i++){
+    const s=stairs[i],x=cx+(s.x-stairs[score].x)*sw*0.82-sw/2,y=baseY-(i-camY)*sh;
+    ctx.fillStyle=i===score?'#ffd54d':(i===score+1?'#8be04e':th[2]);
+    ctx.fillRect(x,y,sw,sh*0.72);
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x+4,y+3,sw-8,5);
+    if(i%10===0&&i>0){ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText(i,x+sw/2,y-6)}
+  }
+  // 캐릭터
+  const hop=stepAnim>0?Math.sin(stepAnim*Math.PI)*16:0;
+  const px=cx,py=baseY-hop+(state==='fall'?falling*falling*420:0);
+  ctx.save();ctx.translate(px,py);ctx.scale(dir,1);
+  ctx.fillStyle='#ff7043';ctx.beginPath();ctx.roundRect(-15,-46,30,34,12);ctx.fill(); // 몸
+  ctx.fillStyle='#ffe0b2';ctx.beginPath();ctx.arc(2,-56,14,0,7);ctx.fill(); // 얼굴
+  ctx.fillStyle='#37474f';ctx.beginPath();ctx.arc(2,-63,14,Math.PI,0);ctx.fill(); // 모자
+  ctx.fillRect(2,-66,20,5);
+  ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(8,-56,2.4,0,7);ctx.fill(); // 눈
+  ctx.strokeStyle='#263238';ctx.lineWidth=5;ctx.lineCap='round';
+  const leg=stepAnim>0?Math.sin(stepAnim*Math.PI)*9:0;
+  ctx.beginPath();ctx.moveTo(-6,-13);ctx.lineTo(-6+leg,0);ctx.moveTo(7,-13);ctx.lineTo(7-leg,0);ctx.stroke();
+  ctx.restore();ctx.restore();
+  if(stepAnim>0)stepAnim=Math.max(0,stepAnim-0.14);
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(50,now-last);last=now;
+  if(state==='play'){
+    time-=dt/1000*Math.min(0.16,0.055+score*0.00045);
+    gaugeEl.style.transform='scaleX('+Math.max(0,time)+')';
+    if(time<=0){time=0;falling=1;state='fall';shake=8}
+  }else if(state==='fall'){falling+=dt/1000*1.6;if(falling>1.5)gameOver()}
+  draw();requestAnimationFrame(loop);
+}
+for(let i=0;i<9;i++)clouds.push({x:Math.random(),y:Math.random()*900,s:0.7+Math.random()});
+resize();stairs=[{x:0}];for(let i=1;i<60;i++)stairs.push({x:stairs[i-1].x+(i%7===0?-1:1)});
+updateHud();requestAnimationFrame(loop);
+// 입력
+let lastInput=0;
+const press=(id,fn)=>{const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.blur();
+    const now=performance.now();if(now-lastInput<45)return;lastInput=now;fn()});
+  el.addEventListener('click',e=>e.preventDefault())};
+press('btnGo',()=>step(1));press('btnTurn',()=>step(-1));
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(state==='play'){e.preventDefault();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)}
+  else if(e.key==='Enter'||e.key===' '){if(state==='menu')newGame()}
+});
+document.getElementById('btnStart').onclick=e=>{e.currentTarget.blur();newGame()};
+document.getElementById('btnRetry').onclick=e=>{e.currentTarget.blur();newGame()};
+document.getElementById('btnMenu').onclick=()=>{state='menu';show('menu')};
+document.getElementById('btnRank').onclick=showRank;
+document.getElementById('btnRankClose').onclick=()=>show(state==='over'?'over':'menu');
+document.getElementById('btnExit').onclick=()=>{
+  if(window.AndroidBridge&&AndroidBridge.goLobby)AndroidBridge.goLobby();
+  else if(document.referrer)location.href=document.referrer;
+  else history.back();
+};
+document.getElementById('btnSave').onclick=()=>{
+  const nick=document.getElementById('nick').value.trim()||'익명';
+  localStorage.setItem('aistairs_nick',nick);saveRank(nick);showRank();
+};
+</script></body></html>
