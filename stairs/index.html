@@ -27,6 +27,8 @@ canvas{display:block;width:100%;height:100%}
 #rankList div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.12);font-size:17px}
 #nick{width:min(300px,80%);height:50px;border-radius:12px;border:none;font-size:19px;text-align:center;margin:6px;font-weight:700}
 .hidden{display:none!important}
+.modeBtn{padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.modeBtn.on{background:#ffd54d;color:#333;border-color:#ffd54d}
 </style></head><body>
 <div id="wrap">
 <canvas id="cv"></canvas>
@@ -35,8 +37,14 @@ canvas{display:block;width:100%;height:100%}
 <div id="btns"><button class="btn" id="btnTurn">◀ 왼쪽</button><button class="btn" id="btnGo">오른쪽 ▶</button></div>
 <div class="panel" id="menu">
 <img src="icon.png" alt="" style="width:110px;height:110px;border-radius:24px;margin-bottom:8px"><h1>AI계단</h1><p>계단 방향에 맞춰 왼쪽/오른쪽 버튼을 누르면 올라가요!</p>
+<div id="modes" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px">
+<button class="modeBtn" data-mode="normal">⏱ 타임</button>
+<button class="modeBtn" data-mode="notime">☕ 노타임</button>
+<button class="modeBtn" data-mode="reverse">🔀 거꾸로</button>
+</div>
 <button class="big" id="btnStart">게임 시작</button>
 <button class="big sub" id="btnRank">🏆 랭킹</button>
+<button class="big sub" id="btnSetting">⚙️ 설정</button>
 <button class="big sub" id="btnExit">🚪 AI게임장으로 나가기</button>
 </div>
 <div class="panel hidden" id="over">
@@ -45,6 +53,15 @@ canvas{display:block;width:100%;height:100%}
 <button class="big" id="btnSave">기록 등록</button>
 <button class="big sub" id="btnRetry">다시 하기</button>
 <button class="big sub" id="btnMenu">메뉴</button>
+</div>
+<div class="panel hidden" id="setting">
+<h1 style="font-size:38px">⚙️ 설정</h1>
+<div id="rankList">
+<div><span>효과음</span><button class="modeBtn" id="setSound">켜짐</button></div>
+<div><span>진동</span><button class="modeBtn" id="setVibe">켜짐</button></div>
+<div><span>다음 계단 표시</span><button class="modeBtn" id="setNext">켜짐</button></div>
+</div>
+<button class="big sub" id="btnSettingClose">닫기</button>
 </div>
 <div class="panel hidden" id="rank">
 <h1 style="font-size:38px">🏆 랭킹</h1><div id="rankList"></div>
@@ -57,7 +74,7 @@ let W,H,DPR;
 function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);
 // 게임 상태
-let state='menu',stairs=[],dir=1,score=0,combo=0,time=1,falling=0,shake=0,stepAnim=0,clouds=[],stepTimer=0;
+let mode='normal',state='menu',setSound=true,setVibe=true,setNext=true,stairs=[],dir=1,score=0,combo=0,time=1,falling=0,shake=0,stepAnim=0,clouds=[],stepTimer=0;
 let best=+(localStorage.getItem('aistairs_best')||0);
 const THEMES=[['#8fd3ff','#dff4ff','#5b8dd9'],['#ffb37b','#ffe3c2','#b56a4a'],['#2b3a6e','#5a6fb8','#39406e'],['#12082b','#3a1c6e','#241245'],['#0b2b26','#1d5c4d','#123c33']];
 function theme(){return THEMES[Math.min(THEMES.length-1,Math.floor(score/60))]}
@@ -69,7 +86,7 @@ function newGame(){
   gen(300);
   state='play';show(null);updateHud();
 }
-function show(id){for(const p of['menu','over','rank'])document.getElementById(p).classList.toggle('hidden',p!==id)}
+function show(id){for(const p of['menu','over','rank','setting'])document.getElementById(p).classList.toggle('hidden',p!==id)}
 function updateHud(){
   document.getElementById('score').textContent=score;
   document.getElementById('best').textContent='최고기록 '+Math.max(best,score);
@@ -77,16 +94,17 @@ function updateHud(){
 }
 function step(d){
   if(state!=='play')return;
+  if(mode==='reverse')d=-d;
   dir=d;
   const cur=stairs[score],nxt=stairs[score+1];
   if(nxt.x-cur.x===d){
-    score++;combo++;stepAnim=1;
+    score++;combo++;stepAnim=1;beep(520+Math.min(600,score*4),0.05);
     time=Math.min(1,time+Math.max(0.012,0.045-score*0.00012));
     if(score>=stairs.length-5){let x=stairs[stairs.length-1].x,dd=nxt.x-cur.x,n=120;
       while(n>0){const run=1+Math.floor(Math.pow(Math.random(),1.6)*7);
         for(let i=0;i<run&&n>0;i++,n--){x+=dd;stairs.push({x})} dd*=-1}}
     updateHud();
-  }else{combo=0;falling=1;state='fall';shake=8}
+  }else{combo=0;falling=1;state='fall';shake=8;beep(160,0.25);if(setVibe&&navigator.vibrate)navigator.vibrate(200)}
 }
 function gameOver(){
   state='over';
@@ -148,7 +166,7 @@ function draw(){
   ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=0.85}
   for(let i=Math.max(0,Math.floor(camY)-3);i<Math.min(stairs.length,camY+13);i++){
     const s=stairs[i],x=cx+(s.x-stairs[score].x)*sw*0.82-sw/2,y=baseY-(i-camY)*sh;
-    ctx.fillStyle=i===score?'#ffd54d':(i===score+1?'#8be04e':th[2]);
+    ctx.fillStyle=i===score?'#ffd54d':(i===score+1&&setNext?'#8be04e':th[2]);
     ctx.fillRect(x,y,sw,sh*0.72);
     ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x+4,y+3,sw-8,5);
     if(i%10===0&&i>0){ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText(i,x+sw/2,y-6)}
@@ -172,7 +190,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(50,now-last);last=now;
   if(state==='play'){
-    time-=dt/1000*Math.min(0.16,0.055+score*0.00045);
+    if(mode!=='notime')time-=dt/1000*Math.min(0.16,0.055+score*0.00045);
     gaugeEl.style.transform='scaleX('+Math.max(0,time)+')';
     if(time<=0){time=0;falling=1;state='fall';shake=8}
   }else if(state==='fall'){falling+=dt/1000*1.6;if(falling>1.5)gameOver()}
@@ -181,6 +199,14 @@ function loop(now){
 for(let i=0;i<9;i++)clouds.push({x:Math.random(),y:Math.random()*900,s:0.7+Math.random()});
 resize();stairs=[{x:0}];for(let i=1;i<60;i++)stairs.push({x:stairs[i-1].x+(i%7===0?-1:1)});
 updateHud();requestAnimationFrame(loop);
+let audioCtx=null;
+function beep(freq,dur){if(!setSound)return;try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(0.12,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+}catch(e){}}
 // 입력
 let lastInput=0;
 const press=(id,fn)=>{const el=document.getElementById(id);
@@ -193,10 +219,23 @@ addEventListener('keydown',e=>{
   if(state==='play'){e.preventDefault();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)}
   else if(e.key==='Enter'||e.key===' '){if(state==='menu')newGame()}
 });
+document.querySelectorAll('.modeBtn').forEach(b=>{
+  if(b.dataset.mode===mode)b.classList.add('on');
+  b.onclick=()=>{mode=b.dataset.mode;
+    document.querySelectorAll('.modeBtn').forEach(x=>x.classList.toggle('on',x===b))};
+});
 document.getElementById('btnStart').onclick=e=>{e.currentTarget.blur();newGame()};
 document.getElementById('btnRetry').onclick=e=>{e.currentTarget.blur();newGame()};
 document.getElementById('btnMenu').onclick=()=>{state='menu';show('menu')};
 document.getElementById('btnRank').onclick=showRank;
+document.getElementById('btnSetting').onclick=()=>show('setting');
+document.getElementById('btnSettingClose').onclick=()=>show('menu');
+const bindSet=(id,get,set)=>{const el=document.getElementById(id);
+  const paint=()=>{el.textContent=get()?'켜짐':'꺼짐';el.classList.toggle('on',get())};paint();
+  el.onclick=()=>{set(!get());paint()}};
+bindSet('setSound',()=>setSound,v=>setSound=v);
+bindSet('setVibe',()=>setVibe,v=>setVibe=v);
+bindSet('setNext',()=>setNext,v=>setNext=v);
 document.getElementById('btnRankClose').onclick=()=>show(state==='over'?'over':'menu');
 document.getElementById('btnExit').onclick=()=>{location.href='https://02826k.github.io/aigameroom/'};
 document.getElementById('btnSave').onclick=()=>{
