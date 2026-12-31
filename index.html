@@ -383,6 +383,7 @@
 
       const ITEMS = [
         { id: 'vip', type: 'vip', title: 'VIP가입하기', subtitle: '', icon: 'https://02826k.github.io/aigameroom/icon.png', fallbackIcon: `${BASE_URL}/icon.png`, emoji: '👑', keywords: 'vip 가입 안내 결제' },
+        { id: 'sniper', type: 'game', folder: 'sniper', title: '저격수 — 동물 저격 & 우리 타이쿤 (5인 멀티)', badge: 'NEW', needLogin: true, emoji: '🎯', keywords: '저격수 저격 스나이퍼 sniper 사냥 동물 타이쿤 멀티 로블록스 블록 총 펫 vip' },
         { id: 'rocraft', type: 'game', folder: 'rocraft', title: '로크래프트 — 3D 블록 세상 건축 & 오픈방', badge: 'NEW', emoji: '🧱', keywords: '로크래프트 rocraft 마인크래프트 블록 건축 오픈방 크리에이티브 3d' },
         { id: 'stairs', type: 'game', folder: 'stairs', title: 'AI계단 — 좌우 버튼으로 무한히 오르기', badge: 'NEW', emoji: '🪜', keywords: 'AI계단 stairs 계단 오르기 무한 캐주얼 랭킹' },
         { id: 'rpg3', type: 'game', folder: 'rpg3', title: 'RPG3', badge: 'PC추천', icon: 'https://02826k.github.io/aigameroom/rpg3/icon.png', fallbackIcon: 'https://rpg3.pages.dev/icon.png', emoji: '⚔️', keywords: 'rpg3 rpg 알피지 온라인 게임 pc추천' },
@@ -670,7 +671,7 @@
           }
 
           let gameUrl = item.url || `${BASE_URL}/${item.folder}/`;
-          if ((item.id === 'rpg3' || item.id === 'rocraft') && authToken) {
+          if ((item.id === 'rpg3' || item.id === 'rocraft' || item.id === 'sniper') && authToken) {
             const p = new URLSearchParams({ token: authToken });
             if (currentUsername) p.set('username', currentUsername);
             if (currentNickname) p.set('nickname', currentNickname);
@@ -691,6 +692,7 @@
                   <div class="flex items-center justify-center gap-1.5 min-w-0">
                     <span class="text-[13.5px] sm:text-sm font-bold text-[#2b2623] truncate">${item.title}</span>
                     ${item.badge ? `<span class="shrink-0 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-black leading-none text-white">${item.badge}</span>` : ''}
+                    ${item.needLogin && !authToken ? `<span class="shrink-0 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black leading-none text-white">🔒 로그인</span>` : ''}
                   </div>
                 </div>
               </a>
@@ -997,7 +999,23 @@
         const favBtn = e.target.closest('[data-fav-id]');
         if (favBtn) { e.preventDefault(); e.stopPropagation(); toggleFavorite(favBtn.dataset.favId); return; }
         const gameLink = e.target.closest('a[data-game-id]');
-        if (gameLink) sendPlayClick(gameLink.dataset.gameId);
+        if (gameLink) {
+          // 로그인해야 이용 가능한 게임 (저격수): 구글 로그인 전에는 막고 로그인 창을 열어요
+          const needItem = ITEMS.find((it) => it.id === gameLink.dataset.gameId && it.needLogin);
+          if (needItem && (!authToken || !currentUsername)) {
+            e.preventDefault();
+            showToast('🔒 로그인해야 이용 가능한 게임이에요. 구글 로그인 후 이용해 주세요!');
+            openAuthModal();
+            return;
+          }
+          if (needItem && !currentNickname) {
+            e.preventDefault();
+            showToast('별명을 먼저 정하면 바로 플레이할 수 있어요.');
+            openNicknamePrompt(false);
+            return;
+          }
+          sendPlayClick(gameLink.dataset.gameId);
+        }
       });
 
       vipCloseBtn.addEventListener('click', () => vipModal.classList.add('hidden'));
