@@ -272,7 +272,7 @@ input[type=range]{width:100%}
 'use strict';
 (function(){
 if(!window.THREE){document.getElementById('loadErr').style.display='flex';return;}
-const VERSION='v2';
+const VERSION='v3';
 const $=id=>document.getElementById(id);
 const R=Math.random, PI=Math.PI;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -750,8 +750,10 @@ function signTex(lines,bg,w,h,opt){const c=cvs(w||512,h||256),g=c.getContext('2d
  g.textAlign='center';g.textBaseline='middle';const n=lines.length;
  lines.forEach((L,i)=>{const fs=L[1]||64;g.font='900 '+fs+'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';g.lineWidth=fs/6;g.strokeStyle='#000';const y=c.height*(i+1)/(n+1);g.strokeText(L[0],c.width/2,y);g.fillStyle=L[2]||'#fff';g.fillText(L[0],c.width/2,y);});
  const t=new THREE.CanvasTexture(c);t.anisotropy=maxAniso;return t;}
-function signPlane(tex,w,h,x,y,z,ry,parent){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);m.rotation.y=ry||0;(parent||scene).add(m);return m;}
-function updSign(m,lines,bg){const old=m.material.map;m.material.map=signTex(lines,bg,old.image.width,old.image.height);m.material.needsUpdate=true;old.dispose();}
+// 간판: 두께 있는 상자로 만들고 앞·뒤 두 면 모두 글씨가 보이게 해요 (어느 각도에서도 안 사라지게)
+const SIGN_EDGE=new THREE.MeshLambertMaterial({color:0x3a2a1a});
+function signPlane(tex,w,h,x,y,z,ry,parent){tex.anisotropy=maxAniso;const face=new THREE.MeshBasicMaterial({map:tex});const m=new THREE.Mesh(new THREE.BoxGeometry(w+.16,h+.16,.28),[SIGN_EDGE,SIGN_EDGE,SIGN_EDGE,SIGN_EDGE,face,face]);m.position.set(x,y,z);m.rotation.y=ry||0;m.castShadow=true;(parent||scene).add(m);return m;}
+function updSign(m,lines,bg){const mm=Array.isArray(m.material)?m.material[4]:m.material;const old=mm.map;mm.map=signTex(lines,bg,old.image.width,old.image.height);mm.map.anisotropy=maxAniso;mm.needsUpdate=true;old.dispose();}
 
 // trees/deco into batch
 function tree(b,x,z,type,s,rnd){s=s||1;const r=()=>rnd();
@@ -1041,13 +1043,17 @@ function finishCapture(c){const res=c.res,dd=$('diceTray').children;for(let i=c.
  $('capT1').innerHTML='포획!';$('capImg').src=animalThumb(sp.id,res.mu);
  $('capT2').innerHTML='<span style="color:'+RAR[sp.rar].c+'">'+RAR[sp.rar].n+'</span> '+(m.n?'<span style="color:'+m.c+'">'+m.n+'</span> ':'')+sp.name+' · '+sizeName(res.mult)+'<br>+'+money(itemInc(it)*moneyMult())+'/s';
  $('capT3').textContent=where==='pen'?'내 우리에 배치했어요':where==='bag'?'우리가 꽉 차서 주머니에 넣었어요':where.sold?'주머니가 꽉 차서 '+where.sold+'을(를) '+money(where.v)+'에 팔았어요':'주머니가 꽉 찼어요!';
- setTimeout(()=>$('capCard').classList.add('show'),250);save();}
-function endCine(){const c=cine;cine=null;$('cine').style.display='none';$('capCard').classList.remove('show');if(c&&c.bul)scene.remove(c.bul);mode='snipe';poseKneel(0);showModeUI();}
+ showCapCard();save();}
+// 포획 결과 창: 연출을 넘겨도 5초 뒤에는 꼭 사라져요
+let capShowT=0,capHideT=0;
+function showCapCard(){clearTimeout(capShowT);clearTimeout(capHideT);capShowT=setTimeout(()=>$('capCard').classList.add('show'),250);capHideT=setTimeout(hideCapCard,5250);}
+function hideCapCard(){clearTimeout(capShowT);clearTimeout(capHideT);$('capCard').classList.remove('show');}
+function endCine(){const c=cine;cine=null;$('cine').style.display='none';hideCapCard();if(c&&c.bul)scene.remove(c.bul);mode='snipe';poseKneel(0);showModeUI();}
 function addItem(it){for(let i=0;i<S.slots;i++)if(!S.pen[i]){S.pen[i]=it;rebuildPen();return'pen';}if(S.bag.length<BAG_MAX){S.bag.push(it);updateBagBadge();return'bag';}
  // 주머니(10칸)가 꽉 차면: 주머니 + 새로 잡은 것 중 수입이 가장 낮은 1마리를 자동으로 팔아요
  let low=-1,lv=itemInc(it);S.bag.forEach((b,i)=>{const v=itemInc(b);if(v<lv){lv=v;low=i;}});
  let sold;if(low<0){sold=it;}else{sold=S.bag[low];S.bag[low]=it;}const v=itemVal(sold);S.money+=v;updateBagBadge();return{sold:SP[sold.s].name,v,kept:sold!==it};}
-function abortCine(c){cine=null;$('cine').style.display='none';$('capCard').classList.remove('show');if(c.bul)scene.remove(c.bul);removeAnimal(c.a);mode='snipe';poseKneel(0);showModeUI();
+function abortCine(c){cine=null;$('cine').style.display='none';hideCapCard();if(c.bul)scene.remove(c.bul);removeAnimal(c.a);mode='snipe';poseKneel(0);showModeUI();
  toast('😮 '+(c.lostBy?esc(c.lostBy)+'님이':'다른 사람이')+' 먼저 잡았어요!',3);SFX.err();}
 function checkZoneComplete(z){if(z<0||S.zdone[z])return;if(zoneSpecies(z).every(s=>S.disc[s.id])){S.zdone[z]=1;toast('📘 '+ZONES[z].name+' 도감 완성! 돈 +3% 보너스',5);}}
 
@@ -1240,12 +1246,17 @@ function equipBest(){const all=[...S.pen.filter(Boolean),...S.bag];all.sort((a,b
 function renderMine(B,F){const used=S.pen.slice(0,S.slots).filter(Boolean).length;
  let h='<div class="rowl" style="background:#1f3a6a"><div class="t st1">👾 우리 울타리 안 '+used+'/'+S.slots+'<small>울타리 안의 몬스터만 돈을 벌어요 · 주머니 '+S.bag.length+'/'+BAG_MAX+'칸</small></div><button class="btn gold" id="bBest">⭐ 최고의 몬스터 등록</button></div>';
  const slot=panelArg;
- for(let i=0;i<S.slots;i++){const it=S.pen[i];if(!it)continue;h+=rowItem(it,'우리 '+(i+1)+'번'+(slot===i?' ◀':''),'<button class="btn blue" data-up="'+i+'">픽업</button><button class="btn red" data-sp="'+i+'">판매</button>');}
- if(S.bag.length)h+='<div style="font-weight:900;margin:10px 0 6px">🎒 주머니</div>';
+ // 주머니 몬스터가 위, 그 다음 우리 몬스터
+ if(S.bag.length){const bagTotal=S.bag.reduce((t,it)=>t+itemVal(it),0);h+='<div class="rowl" style="background:#3a1f4a"><div class="t st1">🎒 주머니 '+S.bag.length+'/'+BAG_MAX+'칸<small>주머니 몬스터는 돈을 벌지 않아요 · 우리에 있는 몬스터는 안 팔아요</small></div><button class="btn red" id="bSellBag">💰 주머니 몬스터 다 팔기 '+money(bagTotal)+'</button></div>';}
  S.bag.forEach((it,i)=>{h+=rowItem(it,'주머니 '+(i+2>10?0:i+2)+'번'+(mineHl===i?' ◀':''),'<button class="btn" data-pl="'+i+'">배치</button><button class="btn red" data-sb="'+i+'">판매</button>');});
+ if(used)h+='<div style="font-weight:900;margin:10px 0 6px">👾 우리 울타리 안</div>';
+ for(let i=0;i<S.slots;i++){const it=S.pen[i];if(!it)continue;h+=rowItem(it,'우리 '+(i+1)+'번'+(slot===i?' ◀':''),'<button class="btn blue" data-up="'+i+'">픽업</button><button class="btn red" data-sp="'+i+'">판매</button>');}
  if(!used&&!S.bag.length)h+='<div style="text-align:center;padding:30px;font-weight:900">아직 잡은 몬스터가 없어요. 저격대에서 사냥해 보세요!</div>';
  B.innerHTML=h;
  $('bBest').onclick=()=>{equipBest();renderPanel();};
+ if($('bSellBag'))$('bSellBag').onclick=()=>{if(!S.bag.length)return;const n=S.bag.length,v=S.bag.reduce((t,it)=>t+itemVal(it),0);
+  if(!confirm('주머니 몬스터 '+n+'마리를 '+money(v)+'에 다 팔까요?\n(우리 안 몬스터는 팔지 않아요)'))return;
+  S.money+=v;S.bag=[];toast('💰 주머니 몬스터 '+n+'마리 판매: <span style="color:#7dff6a">'+money(v)+'</span>',3.5);SFX.coin();updateBagBadge();save();renderPanel();};
  B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(S.bag.length>=BAG_MAX){toast('🎒 주머니가 꽉 찼어요 (최대 '+BAG_MAX+'칸)');SFX.err();return;}S.bag.push(S.pen[i]);S.pen[i]=null;rebuildPen();updateBagBadge();save();renderPanel();});
  B.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sellItem({it:S.pen[+b.dataset.sp],where:'pen',i:+b.dataset.sp});renderPanel();});
  B.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{sellItem({it:S.bag[+b.dataset.sb],where:'bag',i:+b.dataset.sb});renderPanel();});
@@ -1472,11 +1483,14 @@ function addRemote(P){if(NET.players.has(P.id))removeRemote(P.id);
  NET.players.set(P.id,R);R.g=P.g||0;setRemoteGun(R,true);buildRemotePen(R);}
 function setRemoteGun(R){if(R.gm)R.gm.parent.remove(R.gm);const gi=GUNS[R.g]?R.g:0;R.gm=buildGun(gi);R.gm.rotation.x=PI/2;R.gm.scale.setScalar(1.3);R.av.gunMount.add(R.gm);}
 function removeRemote(id){const R=NET.players.get(id);if(!R)return;scene.remove(R.av.g);clearRemotePen(R);R.label.d.remove();labels.splice(labels.indexOf(R.label),1);NET.players.delete(id);}
-function clearRemotePen(R){for(const x of R.penModels)scene.remove(x.g);R.penModels=[];}
+function clearRemotePen(R){for(const x of R.penModels){scene.remove(x.g);if(x.L){x.L.d.remove();const k=labels.indexOf(x.L);if(k>=0)labels.splice(k,1);}}R.penModels=[];}
 function buildRemotePen(R){clearRemotePen(R);const ps=plotSlots(R.plot);
  const list=(R.pen||[]).filter(it=>SP[it.s]).slice(0,16);
  list.forEach((it,i)=>{const sp=SP[it.s],p=ps[i];const A=buildAnimal(sp.spec,it.mu||'',sp.idx+3);let sc=sp.spec.s*sizeScale(it.m);A.g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(A.g);const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);sc=Math.min(sc,4.6/Math.max(.5,w));A.g.scale.setScalar(sc);
-  A.g.position.set(p.x,.2+(sp.spec.fly?1.2:0),p.z);A.g.rotation.y=PI;scene.add(A.g);R.penModels.push({A,g:A.g,t:R.penModels.length*.7});});}
+  A.g.position.set(p.x,.2+(sp.spec.fly?1.2:0),p.z);A.g.rotation.y=PI;scene.add(A.g);
+  // 옆 사람 우리 동물도 머리 위에 이름·크기·수입을 보여 줘요
+  const L=makeLabel('',45);L.p.set(p.x,(A.h||1.5)*sc+.6+(sp.spec.fly?1.2:0),p.z);setLabel(L,itemTitle(it)+'<br><span class="r">'+sizeName(it.m)+' x'+it.m+'</span> <span class="inc">'+money(itemIncRaw(it))+'/s</span>');
+  R.penModels.push({A,g:A.g,t:R.penModels.length*.7,L});});}
 function refreshPlotLabels(){if(!plotLabels.length)return;const own={};own[myPlot]={me:1};for(const R of NET.players.values())own[R.plot]=R;
  plotLabels.forEach((L,i)=>{const o=own[i];L.on=true;
   if(o&&o.me)setLabel(L,'<span class="nm" style="color:#ffe14a">🏠 내 우리 · '+(i+1)+'번 땅</span>');
