@@ -279,61 +279,80 @@ async function doSearch(q) {
 function css() { if (document.getElementById('aigc-css')) return; const st = document.createElement('style'); st.id = 'aigc-css'; st.textContent = CSS; document.head.appendChild(st); }
 function avHTML(p, size, dot) { return `<span class="aigc-avw"><span class="aigc-av" style="width:${size}px;height:${size}px">${faceHTML(p, size)}</span>${dot ? '<span class="aigc-on"></span>' : ''}</span>`; }
 function renderAll() { for (const r of S.roots) renderRoot(r); for (const s of S.strips) renderStrip(s); }
-function renderRoot(R) {
-  const el = R.el; el.classList.toggle('conv', !!S.active); el.classList.toggle('wide', R.inline ? el.clientWidth >= 640 : false);
-  if (S.state !== 'on') {
-    const msg = S.state === 'loading' ? '채팅을 불러오는 중…' : S.state === 'error' ? (S.err || '서버에 연결하지 못했어요. 잠시 후 다시 시도해요.') : 'AI게임장에 로그인하면<br>친구를 추가하고 바로 대화할 수 있어요.';
-    el.innerHTML = (R.inline ? '' : `<button class="aigc-ib aigc-x" data-a="close">${ICON.x}</button>`) + `<div class="aigc-login">${msg}${S.state === 'need' ? '<button class="aigc-btn p" data-a="login" style="padding:10px 18px;font-size:14px">로그인하기</button>' : ''}</div>`;
-    return;
+// 입력칸(검색·메시지)은 한 번 만든 뒤 다시 만들지 않아요. 한글 조합(천지인 ㅅ→ㅎ 등)이 끊기지 않게
+// 목록·머리 부분만 따로 다시 그려요.
+function sigOf(R) { return [S.state, S.state === 'on' ? S.view : (S.err || ''), S.active || '', R.wide ? 1 : 0].join('|'); }
+function renderRoot(R, force) {
+  const el = R.el; R.wide = R.inline ? el.clientWidth >= 640 : false;
+  el.classList.toggle('conv', !!S.active); el.classList.toggle('wide', R.wide);
+  const sig = sigOf(R);
+  if (force || sig !== R.sig || !el.firstChild) {
+    R.sig = sig; R.menu = false;
+    if (S.state !== 'on') {
+      const msg = S.state === 'loading' ? '채팅을 불러오는 중…' : S.state === 'error' ? esc(S.err || '서버에 연결하지 못했어요. 잠시 후 다시 시도해요.') : 'AI게임장에 로그인하면<br>친구를 추가하고 바로 대화할 수 있어요.';
+      el.innerHTML = (R.inline ? '' : `<button class="aigc-ib aigc-x" data-a="close">${ICON.x}</button>`) + `<div class="aigc-login">${msg}${S.state === 'need' ? '<button class="aigc-btn p" data-a="login" style="padding:10px 18px;font-size:14px">로그인하기</button>' : ''}</div>`;
+      return;
+    }
+    const manage = S.view === 'manage', f = S.active && S.byPid.get(S.active);
+    el.innerHTML = `<div class="aigc-list"><div class="aigc-top"></div>
+      <div class="aigc-srch">${ICON.srch}<input ${manage ? 'data-a="search" placeholder="별명으로 친구 찾기"' : 'data-a="filter" placeholder="친구 이름 찾기"'} value="${esc(manage ? S.q : (R.filter || ''))}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
+      <div class="aigc-body"></div></div>
+      <div class="aigc-conv">${f ? `<div class="aigc-chd"></div><div class="aigc-menu" style="display:none"><button data-a="remove" data-p="${f.pid}" data-n="${esc(f.name)}">친구 삭제</button><button class="r" data-a="block" data-p="${f.pid}" data-n="${esc(f.name)}">차단하기</button></div>
+      <div class="aigc-msgs"></div><div class="aigc-typing"></div>
+      <div class="aigc-cmp"><textarea rows="1" maxlength="500" placeholder="메시지를 입력하세요" data-a="input" enterkeyhint="send">${esc(R.draft && R.draft[f.pid] || '')}</textarea><button class="aigc-send" data-a="send" title="보내기">${ICON.send}</button></div>` : `<div class="aigc-ph">친구를 골라<br>대화를 시작해 보세요 💬</div>`}</div>` +
+      (R.inline ? '' : `<button class="aigc-ib aigc-x" data-a="close" style="${S.active ? 'display:none' : ''}">${ICON.x}</button>`);
+    const inp = el.querySelector('.aigc-srch input'); if (inp && R.focusSearch) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    R.focusSearch = false;
   }
-  el.innerHTML = `<div class="aigc-list">${listHTML(R)}</div><div class="aigc-conv">${convShell(R)}</div>` + (R.inline ? '' : `<button class="aigc-ib aigc-x" data-a="close" style="${S.active ? 'display:none' : ''}">${ICON.x}</button>`);
-  const inp = el.querySelector('.aigc-srch input'); if (inp && R.focusSearch) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } R.focusSearch = false;
+  if (S.state !== 'on') return;
+  const top = el.querySelector('.aigc-top'); if (top) top.innerHTML = topHTML();
+  updateBody(R);
+  const chd = el.querySelector('.aigc-chd'); if (chd) chd.innerHTML = chdHTML(R);
   renderConv(true);
 }
-function listHTML(R) {
+function updateBody(R) { const b = R.el.querySelector('.aigc-body'); if (b) { const st = b.scrollTop; b.innerHTML = S.view === 'manage' ? manageHTML() : chatsHTML(R); b.scrollTop = st; } }
+function topHTML() {
   const reqN = S.incoming.length;
-  let h = `<div class="aigc-hd"><h3>채팅</h3><button class="aigc-ib" data-a="manage" title="친구 관리">${ICON.add}${reqN ? '<span class="aigc-dot"></span>' : ''}</button></div>
+  return `<div class="aigc-hd"><h3>채팅</h3><button class="aigc-ib" data-a="manage" title="친구 관리">${ICON.add}${reqN ? '<span class="aigc-dot"></span>' : ''}</button></div>
   <div class="aigc-seg"><button data-a="v-chats" class="${S.view === 'chats' ? 'on' : ''}">대화</button><button data-a="v-manage" class="${S.view === 'manage' ? 'on' : ''}">친구 관리${reqN ? ' <span class="aigc-badge" style="height:16px;min-width:16px;font-size:10px">' + reqN + '</span>' : ''}</button></div>`;
-  if (S.view === 'chats') {
-    h += `<div class="aigc-srch">${ICON.srch}<input data-a="filter" placeholder="친구 이름 찾기" value="${esc(R.filter || '')}"></div><div class="aigc-body">`;
-    if (reqN) h += `<div class="aigc-banner" data-a="v-manage">🙋 친구 신청 ${reqN}개가 와 있어요</div>`;
-    const fl = (R.filter || '').trim(); const list = fl ? S.friends.filter(f => f.name.includes(fl)) : S.friends;
-    if (!S.friends.length) h += `<div class="aigc-empty"><b>아직 친구가 없어요</b>별명으로 친구를 찾아 신청해 보세요.<br><br><button class="aigc-btn p" data-a="v-manage" style="padding:9px 16px">친구 찾기</button></div>`;
-    for (const f of list) {
-      const sub = f.last ? (f.last.mine ? '나: ' : '') + f.last.body : statusText(f);
-      h += `<div class="aigc-row${S.active === f.pid ? ' on' : ''}" data-a="open" data-p="${f.pid}">${avHTML(f, 46, f.online)}<div class="aigc-mid"><div class="aigc-nm">${esc(f.name)}</div><div class="aigc-sub${!f.last && f.online ? ' g' : ''}">${esc(sub)}</div></div><div class="aigc-rt"><span class="aigc-tm">${f.last ? ago(f.last.at) : ''}</span>${f.unread ? `<span class="aigc-badge">${f.unread > 99 ? '99+' : f.unread}</span>` : ''}</div></div>`;
-    }
-    h += '</div>';
-  } else {
-    h += `<div class="aigc-srch">${ICON.srch}<input data-a="search" placeholder="별명으로 친구 찾기" value="${esc(S.q)}"></div><div class="aigc-body">`;
-    if (S.results) {
-      h += `<div class="aigc-sec">찾은 사람</div>`;
-      if (!S.results.length) h += `<div class="aigc-empty" style="padding:12px 20px">찾지 못했어요. 상대가 AI게임장에 한 번 로그인해야 찾을 수 있어요.</div>`;
-      for (const u of S.results) {
-        const b = u.state === 'ok' ? `<button class="aigc-btn" data-a="open" data-p="${u.pid}">대화</button>` : u.state === 'req' ? `<button class="aigc-btn" data-a="cancel" data-p="${u.pid}">신청 취소</button>` : u.state === 'in' ? `<button class="aigc-btn p" data-a="accept" data-p="${u.pid}">수락</button>` : u.state === 'block' ? `<button class="aigc-btn" data-a="unblock" data-p="${u.pid}">차단 해제</button>` : `<button class="aigc-btn p" data-a="request" data-p="${u.pid}" data-n="${esc(u.name)}">친구 신청</button>`;
-        h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">${u.state === 'ok' ? '친구' : u.state === 'req' ? '신청 보냄' : u.state === 'in' ? '나에게 신청함' : u.state === 'block' ? '차단함' : ''}</div></div><div class="aigc-acts">${b}</div></div>`;
-      }
-    }
-    if (S.incoming.length) { h += `<div class="aigc-sec">받은 친구 신청 <span class="aigc-badge">${S.incoming.length}</span></div>`; for (const u of S.incoming) h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">${ago(u.at)}</div></div><div class="aigc-acts"><button class="aigc-btn p" data-a="accept" data-p="${u.pid}">수락</button><button class="aigc-btn" data-a="decline" data-p="${u.pid}">거절</button></div></div>`; }
-    if (S.outgoing.length) { h += `<div class="aigc-sec">보낸 친구 신청</div>`; for (const u of S.outgoing) h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">수락을 기다리는 중</div></div><div class="aigc-acts"><button class="aigc-btn" data-a="cancel" data-p="${u.pid}">취소</button></div></div>`; }
-    h += `<div class="aigc-sec">친구 ${S.friends.length}명</div>`;
-    if (!S.friends.length) h += `<div class="aigc-empty" style="padding:10px 20px">위 칸에 별명을 넣어 친구를 찾아보세요.</div>`;
-    for (const f of S.friends) h += `<div class="aigc-row" style="cursor:default">${avHTML(f, 40, f.online)}<div class="aigc-mid"><div class="aigc-nm">${esc(f.name)}</div><div class="aigc-sub${f.online ? ' g' : ''}">${esc(statusText(f))}</div></div><div class="aigc-acts"><button class="aigc-btn p" data-a="open" data-p="${f.pid}">대화</button><button class="aigc-btn" data-a="remove" data-p="${f.pid}" data-n="${esc(f.name)}">삭제</button><button class="aigc-btn r" data-a="block" data-p="${f.pid}" data-n="${esc(f.name)}">차단</button></div></div>`;
-    h += `<div class="aigc-sec">차단한 사람</div>`;
-    if (!S.blocked.length) h += `<div class="aigc-empty" style="padding:8px 20px;font-size:13px">차단한 사람이 없어요.</div>`;
-    for (const u of S.blocked) h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">메시지와 친구 신청을 받지 않아요</div></div><div class="aigc-acts"><button class="aigc-btn" data-a="unblock" data-p="${u.pid}">차단 해제</button></div></div>`;
-    h += '</div>';
+}
+function chatsHTML(R) {
+  const reqN = S.incoming.length; let h = '';
+  if (reqN) h += `<div class="aigc-banner" data-a="v-manage">🙋 친구 신청 ${reqN}개가 와 있어요</div>`;
+  const fl = (R.filter || '').trim(); const list = fl ? S.friends.filter(f => f.name.includes(fl)) : S.friends;
+  if (!S.friends.length) h += `<div class="aigc-empty"><b>아직 친구가 없어요</b>별명으로 친구를 찾아 신청해 보세요.<br><br><button class="aigc-btn p" data-a="v-manage" style="padding:9px 16px">친구 찾기</button></div>`;
+  else if (!list.length) h += `<div class="aigc-empty" style="padding:16px 20px">"${esc(fl)}" 이름의 친구가 없어요.</div>`;
+  for (const f of list) {
+    const sub = f.last ? (f.last.mine ? '나: ' : '') + f.last.body : statusText(f);
+    h += `<div class="aigc-row${S.active === f.pid ? ' on' : ''}" data-a="open" data-p="${f.pid}">${avHTML(f, 46, f.online)}<div class="aigc-mid"><div class="aigc-nm">${esc(f.name)}</div><div class="aigc-sub${!f.last && f.online ? ' g' : ''}">${esc(sub)}</div></div><div class="aigc-rt"><span class="aigc-tm">${f.last ? ago(f.last.at) : ''}</span>${f.unread ? `<span class="aigc-badge">${f.unread > 99 ? '99+' : f.unread}</span>` : ''}</div></div>`;
   }
   return h;
 }
-function convShell(R) {
-  const f = S.active && S.byPid.get(S.active);
-  if (!f) return `<div class="aigc-ph">친구를 골라<br>대화를 시작해 보세요 💬</div>`;
-  return `<div class="aigc-chd"><button class="aigc-ib" data-a="back" title="뒤로">${ICON.back}</button>${avHTML(f, 38, f.online)}<div class="aigc-mid"><div class="aigc-nm">${esc(f.name)}</div><div class="aigc-sub${f.online ? ' g' : ''}">${esc(statusText(f))}</div></div><button class="aigc-ib" data-a="menu" title="더 보기">${ICON.more}</button>${R.inline ? '' : `<button class="aigc-ib" data-a="close" title="닫기">${ICON.x}</button>`}</div>
-  ${R.menu ? `<div class="aigc-menu"><button data-a="remove" data-p="${f.pid}" data-n="${esc(f.name)}">친구 삭제</button><button class="r" data-a="block" data-p="${f.pid}" data-n="${esc(f.name)}">차단하기</button></div>` : ''}
-  <div class="aigc-msgs"></div><div class="aigc-typing"></div>
-  <div class="aigc-cmp"><textarea rows="1" maxlength="500" placeholder="메시지를 입력하세요" data-a="input">${esc(R.draft && R.draft[f.pid] || '')}</textarea><button class="aigc-send" data-a="send" title="보내기">${ICON.send}</button></div>`;
+function manageHTML() {
+  let h = '';
+  if (S.results) {
+    h += `<div class="aigc-sec">찾은 사람</div>`;
+    if (!S.results.length) h += `<div class="aigc-empty" style="padding:12px 20px">찾지 못했어요. 상대가 AI게임장에 한 번 로그인해야 찾을 수 있어요.</div>`;
+    for (const u of S.results) {
+      const b = u.state === 'ok' ? `<button class="aigc-btn" data-a="open" data-p="${u.pid}">대화</button>` : u.state === 'req' ? `<button class="aigc-btn" data-a="cancel" data-p="${u.pid}">신청 취소</button>` : u.state === 'in' ? `<button class="aigc-btn p" data-a="accept" data-p="${u.pid}">수락</button>` : u.state === 'block' ? `<button class="aigc-btn" data-a="unblock" data-p="${u.pid}">차단 해제</button>` : `<button class="aigc-btn p" data-a="request" data-p="${u.pid}" data-n="${esc(u.name)}">친구 신청</button>`;
+      h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">${u.state === 'ok' ? '친구' : u.state === 'req' ? '신청 보냄' : u.state === 'in' ? '나에게 신청함' : u.state === 'block' ? '차단함' : ''}</div></div><div class="aigc-acts">${b}</div></div>`;
+    }
+  }
+  if (S.incoming.length) { h += `<div class="aigc-sec">받은 친구 신청 <span class="aigc-badge">${S.incoming.length}</span></div>`; for (const u of S.incoming) h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">${ago(u.at)}</div></div><div class="aigc-acts"><button class="aigc-btn p" data-a="accept" data-p="${u.pid}">수락</button><button class="aigc-btn" data-a="decline" data-p="${u.pid}">거절</button></div></div>`; }
+  if (S.outgoing.length) { h += `<div class="aigc-sec">보낸 친구 신청</div>`; for (const u of S.outgoing) h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">수락을 기다리는 중</div></div><div class="aigc-acts"><button class="aigc-btn" data-a="cancel" data-p="${u.pid}">취소</button></div></div>`; }
+  h += `<div class="aigc-sec">친구 ${S.friends.length}명</div>`;
+  if (!S.friends.length) h += `<div class="aigc-empty" style="padding:10px 20px">위 칸에 별명을 넣어 친구를 찾아보세요.</div>`;
+  for (const f of S.friends) h += `<div class="aigc-row" style="cursor:default">${avHTML(f, 40, f.online)}<div class="aigc-mid"><div class="aigc-nm">${esc(f.name)}</div><div class="aigc-sub${f.online ? ' g' : ''}">${esc(statusText(f))}</div></div><div class="aigc-acts"><button class="aigc-btn p" data-a="open" data-p="${f.pid}">대화</button><button class="aigc-btn" data-a="remove" data-p="${f.pid}" data-n="${esc(f.name)}">삭제</button><button class="aigc-btn r" data-a="block" data-p="${f.pid}" data-n="${esc(f.name)}">차단</button></div></div>`;
+  h += `<div class="aigc-sec">차단한 사람</div>`;
+  if (!S.blocked.length) h += `<div class="aigc-empty" style="padding:8px 20px;font-size:13px">차단한 사람이 없어요.</div>`;
+  for (const u of S.blocked) h += `<div class="aigc-row" style="cursor:default">${avHTML(u, 40)}<div class="aigc-mid"><div class="aigc-nm">${esc(u.name)}</div><div class="aigc-sub">메시지와 친구 신청을 받지 않아요</div></div><div class="aigc-acts"><button class="aigc-btn" data-a="unblock" data-p="${u.pid}">차단 해제</button></div></div>`;
+  return h;
 }
+function chdHTML(R) {
+  const f = S.active && S.byPid.get(S.active); if (!f) return '';
+  return `<button class="aigc-ib" data-a="back" title="뒤로">${ICON.back}</button>${avHTML(f, 38, f.online)}<div class="aigc-mid"><div class="aigc-nm">${esc(f.name)}</div><div class="aigc-sub${f.online ? ' g' : ''}">${esc(statusText(f))}</div></div><button class="aigc-ib" data-a="menu" title="더 보기">${ICON.more}</button>${R.inline ? '' : `<button class="aigc-ib" data-a="close" title="닫기">${ICON.x}</button>`}`;
+}
+function setMenu(R, v) { R.menu = v; const m = R.el.querySelector('.aigc-menu'); if (m) m.style.display = v ? 'block' : 'none'; }
 function renderConv(stick, keep) {
   for (const R of S.roots) {
     const box = R.el.querySelector('.aigc-msgs'); if (!box || !S.active) continue;
@@ -375,9 +394,9 @@ function renderStrip(s) {
 function bindRoot(R) {
   const el = R.el;
   el.addEventListener('click', e => {
-    const b = e.target.closest('[data-a]'); if (!b || !el.contains(b)) { if (R.menu && !e.target.closest('.aigc-menu')) { R.menu = false; renderRoot(R); } return; }
+    const b = e.target.closest('[data-a]'); if (!b || !el.contains(b)) { if (R.menu && !e.target.closest('.aigc-menu')) setMenu(R, false); return; }
     const a = b.dataset.a, pid = b.dataset.p, name = b.dataset.n || '';
-    if (a !== 'menu' && R.menu && !b.closest('.aigc-menu')) R.menu = false;
+    if (a !== 'menu' && R.menu) setMenu(R, false);
     switch (a) {
       case 'open': openConv(pid); break;
       case 'back': S.active = null; renderAll(); break;
@@ -385,8 +404,8 @@ function bindRoot(R) {
       case 'manage': S.view = S.view === 'manage' ? 'chats' : 'manage'; if (!root.matchMedia || el.clientWidth < 640) S.active = null; renderAll(); break;
       case 'v-chats': S.view = 'chats'; renderAll(); break;
       case 'v-manage': S.view = 'manage'; if (el.clientWidth < 640) S.active = null; renderAll(); break;
-      case 'menu': R.menu = !R.menu; renderRoot(R); break;
-      case 'send': { const t = el.querySelector('.aigc-cmp textarea'); if (t && t.value.trim()) { send(S.active, t.value); t.value = ''; if (R.draft) delete R.draft[S.active]; t.style.height = ''; t.focus(); } break; }
+      case 'menu': setMenu(R, !R.menu); break;
+      case 'send': { const t = el.querySelector('.aigc-cmp textarea'); if (t && t.value.trim()) { const v = t.value; if (R.composing) { t.blur(); R.composing = false; } send(S.active, v); t.value = ''; if (R.draft) delete R.draft[S.active]; t.style.height = ''; t.focus(); } break; }
       case 'older': loadOlder(S.active); break;
       case 'retry': { const list = S.msgs.get(S.active) || []; const m = list[+b.dataset.i]; if (m && m.fail) { list.splice(+b.dataset.i, 1); send(S.active, m.body); } break; }
       case 'login': if (S.opts.onLogin) S.opts.onLogin(); else location.href = LOBBY + '?auth=login&returnTo=' + encodeURIComponent(location.href.split('#')[0]); break;
@@ -398,18 +417,22 @@ function bindRoot(R) {
   });
   el.addEventListener('input', e => {
     const t = e.target;
-    if (t.dataset.a === 'filter') { R.filter = t.value; R.focusSearch = true; renderRoot(R); R.focusSearch = false; }
-    else if (t.dataset.a === 'search') { S.q = t.value; clearTimeout(sTimer); const v = t.value; sTimer = setTimeout(() => { for (const x of S.roots) x.focusSearch = x === R; doSearch(v); }, 350); }
+    if (t.dataset.a === 'filter') { R.filter = t.value; updateBody(R); }
+    else if (t.dataset.a === 'search') { S.q = t.value; clearTimeout(sTimer); const v = t.value; sTimer = setTimeout(() => doSearch(v), 350); }
     else if (t.dataset.a === 'input') { R.draft = R.draft || {}; R.draft[S.active] = t.value; t.style.height = 'auto'; t.style.height = Math.min(110, t.scrollHeight) + 'px'; const now = Date.now(); if (S.sock && S.sock.connected && now - (R.typT || 0) > 2000) { R.typT = now; S.sock.emit('typing', { pid: S.active }); } }
   });
+  el.addEventListener('compositionstart', () => { R.composing = true; });
+  // 휴대폰 키보드의 '보내기/줄바꿈' 키 (조합 중이면 keydown 으로 안 와서 여기서 받아요)
+  el.addEventListener('beforeinput', e => { if (e.target.dataset && e.target.dataset.a === 'input' && (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') && !S.shiftDown) { e.preventDefault(); setTimeout(() => { const b = el.querySelector('[data-a=send]'); if (b) b.click(); }, 0); } });
+  el.addEventListener('compositionend', () => { R.composing = false; });
   el.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (e.target.dataset && e.target.dataset.a === 'input' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); el.querySelector('[data-a=send]').click(); }
-    if (e.target.dataset && e.target.dataset.a === 'search' && e.key === 'Enter') { clearTimeout(sTimer); R.focusSearch = true; doSearch(e.target.value); }
+    e.stopPropagation(); S.shiftDown = e.shiftKey;
+    if (e.target.dataset && e.target.dataset.a === 'input' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !R.composing) { e.preventDefault(); el.querySelector('[data-a=send]').click(); }
+    if (e.target.dataset && e.target.dataset.a === 'search' && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); clearTimeout(sTimer); doSearch(e.target.value); }
   });
   for (const ev of ['keyup', 'keypress', 'pointerdown', 'mousedown', 'touchstart', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true });
   el.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('aigc-msgs') && e.target.scrollTop < 30 && S.more.get(S.active) && !R.loadingOld) { R.loadingOld = true; loadOlder(S.active).then(() => R.loadingOld = false); } }, true);
-  if (root.ResizeObserver) new ResizeObserver(() => { const w = R.inline && el.clientWidth >= 640; if (w !== el.classList.contains('wide')) renderRoot(R); }).observe(el);
+  if (root.ResizeObserver) new ResizeObserver(() => { const w = R.inline && el.clientWidth >= 640; if (w !== !!R.wide) renderRoot(R); }).observe(el);
 }
 
 // ---------------- 떠 있는 버튼 (게임용) ----------------
