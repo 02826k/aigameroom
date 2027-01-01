@@ -1,11 +1,11 @@
 /* =====================================================================
- *  AI게임장 채팅 (공용)  —  aigameroom/chat/chatkit.js
+ *  AI게임장 친구 (공용, 친구 목록·1:1 대화)  —  aigameroom/chat/chatkit.js
  *  친구 목록 · 친구 관리(추가·삭제·차단·차단 해제) · 1:1 대화를 한 파일로.
  *  게임장(index.html)에서는 채팅 탭 안에, 다른 게임에서는 화면 구석 작은 버튼으로 붙여요.
  *
  *  다른 게임에 붙이기 (한 줄):
  *    <script src="https://02826k.github.io/aigameroom/chat/chatkit.js" data-game="저격수"></script>
- *  → AI게임장에 로그인한 사람에게만 왼쪽 아래 💬 버튼이 생겨요. (three.js·avatar.js 는 없으면 알아서 불러와요)
+ *  → AI게임장에 로그인한 사람에게만 왼쪽 아래 👥 친구 버튼이 생겨요. (three.js·avatar.js 는 없으면 알아서 불러와요)
  *  직접 다루기: AIGChat.init({ game:'저격수', float:true, corner:'left' })  ·  AIGChat.open(pid)  ·  AIGChat.where('저격수')
  * ===================================================================== */
 (function (root) {
@@ -150,6 +150,7 @@ const CSS = `
 const ICON = {
   add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M2.5 21c.8-4.2 3.8-6.5 7.5-6.5 1.7 0 3.2.4 4.5 1.3"/><path d="M19 14v7M15.5 17.5h7"/></svg>',
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  friends: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg>',
@@ -289,7 +290,7 @@ function renderRoot(R, force) {
   if (force || sig !== R.sig || !el.firstChild) {
     R.sig = sig; R.menu = false;
     if (S.state !== 'on') {
-      const msg = S.state === 'loading' ? '채팅을 불러오는 중…' : S.state === 'error' ? esc(S.err || '서버에 연결하지 못했어요. 잠시 후 다시 시도해요.') : 'AI게임장에 로그인하면<br>친구를 추가하고 바로 대화할 수 있어요.';
+      const msg = S.state === 'loading' ? '친구 목록을 불러오는 중…' : S.state === 'error' ? esc(S.err || '서버에 연결하지 못했어요. 잠시 후 다시 시도해요.') : 'AI게임장에 로그인하면<br>친구를 추가하고 바로 대화할 수 있어요.';
       el.innerHTML = (R.inline ? '' : `<button class="aigc-ib aigc-x" data-a="close">${ICON.x}</button>`) + `<div class="aigc-login">${msg}${S.state === 'need' ? '<button class="aigc-btn p" data-a="login" style="padding:10px 18px;font-size:14px">로그인하기</button>' : ''}</div>`;
       return;
     }
@@ -300,20 +301,20 @@ function renderRoot(R, force) {
       <div class="aigc-conv">${f ? `<div class="aigc-chd"></div><div class="aigc-menu" style="display:none"><button data-a="remove" data-p="${f.pid}" data-n="${esc(f.name)}">친구 삭제</button><button class="r" data-a="block" data-p="${f.pid}" data-n="${esc(f.name)}">차단하기</button></div>
       <div class="aigc-msgs"></div><div class="aigc-typing"></div>
       <div class="aigc-cmp"><textarea rows="1" maxlength="500" placeholder="메시지를 입력하세요" data-a="input" enterkeyhint="send">${esc(R.draft && R.draft[f.pid] || '')}</textarea><button class="aigc-send" data-a="send" title="보내기">${ICON.send}</button></div>` : `<div class="aigc-ph">친구를 골라<br>대화를 시작해 보세요 💬</div>`}</div>` +
-      (R.inline ? '' : `<button class="aigc-ib aigc-x" data-a="close" style="${S.active ? 'display:none' : ''}">${ICON.x}</button>`);
+      '';
     const inp = el.querySelector('.aigc-srch input'); if (inp && R.focusSearch) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     R.focusSearch = false;
   }
   if (S.state !== 'on') return;
-  const top = el.querySelector('.aigc-top'); if (top) top.innerHTML = topHTML();
+  const top = el.querySelector('.aigc-top'); if (top) top.innerHTML = topHTML(R);
   updateBody(R);
   const chd = el.querySelector('.aigc-chd'); if (chd) chd.innerHTML = chdHTML(R);
   renderConv(true);
 }
 function updateBody(R) { const b = R.el.querySelector('.aigc-body'); if (b) { const st = b.scrollTop; b.innerHTML = S.view === 'manage' ? manageHTML() : chatsHTML(R); b.scrollTop = st; } }
-function topHTML() {
+function topHTML(R) {
   const reqN = S.incoming.length;
-  return `<div class="aigc-hd"><h3>채팅</h3><button class="aigc-ib" data-a="manage" title="친구 관리">${ICON.add}${reqN ? '<span class="aigc-dot"></span>' : ''}</button></div>
+  return `<div class="aigc-hd"><h3>친구</h3><button class="aigc-ib" data-a="manage" title="친구 관리">${ICON.add}${reqN ? '<span class="aigc-dot"></span>' : ''}</button>${R && !R.inline ? `<button class="aigc-ib" data-a="close" title="닫기">${ICON.x}</button>` : ''}</div>
   <div class="aigc-seg"><button data-a="v-chats" class="${S.view === 'chats' ? 'on' : ''}">대화</button><button data-a="v-manage" class="${S.view === 'manage' ? 'on' : ''}">친구 관리${reqN ? ' <span class="aigc-badge" style="height:16px;min-width:16px;font-size:10px">' + reqN + '</span>' : ''}</button></div>`;
 }
 function chatsHTML(R) {
@@ -440,7 +441,7 @@ let fab = null, panel = null;
 function renderFab() {
   if (!S.opts.float) return;
   if (!fab) {
-    css(); fab = document.createElement('button'); fab.className = 'aigc-fab'; fab.title = '채팅'; fab.setAttribute('aria-label', '채팅');
+    css(); fab = document.createElement('button'); fab.className = 'aigc-fab'; fab.title = '친구'; fab.setAttribute('aria-label', '친구');
     fab.style[S.opts.corner === 'right' ? 'right' : 'left'] = '16px';
     fab.addEventListener('click', e => { e.stopPropagation(); setOpen(!S.open); });
     for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) fab.addEventListener(ev, e => e.stopPropagation(), { passive: true });
@@ -448,7 +449,7 @@ function renderFab() {
   }
   fab.style.display = S.state === 'on' || S.state === 'loading' || S.open ? 'flex' : 'none';
   const n = unreadTotal() + S.incoming.length;
-  fab.innerHTML = ICON.chat + (n ? `<span class="aigc-badge">${n > 99 ? '99+' : n}</span>` : '');
+  fab.innerHTML = ICON.friends + (n ? `<span class="aigc-badge">${n > 99 ? '99+' : n}</span>` : '');
 }
 function setOpen(v) {
   if (!S.opts.float) return;
