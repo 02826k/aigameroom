@@ -39,6 +39,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sideBtn{pointer-events:auto;width:72px;height:72px;border-radius:16px;background:linear-gradient(#3aa0ff,#1c6fd6);border:3px solid #0b2a55;box-shadow:0 4px 0 #0b2a55;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:13px;cursor:pointer;color:#fff;position:relative}
 .sideBtn .ic{font-size:30px;line-height:1.05}
 .sideBtn.orange{background:linear-gradient(#ffc24a,#f08a12);border-color:#5a3000;box-shadow:0 4px 0 #5a3000}
+.sideBtn.green{background:linear-gradient(#5fe08a,#1fae52);border-color:#0b4a22;box-shadow:0 4px 0 #0b4a22}
+/* AI게임장 채팅: 둥근 버튼은 숨기고 오른쪽 채팅 버튼으로 열어요. 창은 오른쪽 버튼들 왼쪽에 */
+.aigc-fab{display:none!important}
+.aigc-float{bottom:auto!important;top:50%;transform:translateY(-50%);right:96px!important;left:auto!important}
+@media (max-width:700px){.aigc-float{right:6px!important;top:auto;bottom:90px!important;transform:none}}
 .sideBtn .badge{position:absolute;top:-6px;right:-6px;background:#ff3b30;border:2px solid #000;border-radius:10px;font-size:12px;padding:0 6px}
 #stats{position:absolute;left:12px;bottom:12px;font-weight:900;font-size:clamp(18px,2.4vw,26px);line-height:1.3}
 #stats .row{display:flex;align-items:center;gap:6px}
@@ -258,7 +263,7 @@ input[type=range]{width:100%}
   <div id="hint" class="st"></div>
   <div id="zoneBanner" class="st"></div>
   <div id="leftBtns"><div class="sideBtn" id="bShop"><span class="ic">🛒</span>상점</div><div class="sideBtn vip" id="bVip"><span class="ic">👑</span>VIP</div><div class="sideBtn" id="bIndex"><span class="ic">📘</span>도감</div></div>
-  <div id="rightBtns"><div class="sideBtn purple" id="bMon"><span class="ic">👾</span>몬스터<span class="badge" id="bagBadge" style="display:none">0</span></div><div class="sideBtn orange" id="bPets"><span class="ic">🐾</span>펫</div></div>
+  <div id="rightBtns"><div class="sideBtn purple" id="bMon"><span class="ic">👾</span>몬스터<span class="badge" id="bagBadge" style="display:none">0</span></div><div class="sideBtn orange" id="bPets"><span class="ic">🐾</span>펫</div><div class="sideBtn green" id="bChat" style="display:none"><span class="ic">💬</span>채팅<span class="badge" id="chatBadge" style="display:none">0</span></div></div>
   <div id="plist"><span class="x" id="plistX">✕</span><div id="plistHead"></div><table><thead><tr><th>플레이어</th><th>범위</th><th>수입</th></tr></thead><tbody id="plistBody"></tbody></table></div>
   <div id="stats" class="st"><div class="row"><span class="ico">🎯</span><span id="sRange">0</span><span id="sRangeX" class="inc"></span></div><div class="row"><span class="ico">💵</span><span id="sMoney">$0</span><span id="sInc" class="inc"></span></div></div>
   <div id="hotbar"></div>
@@ -282,12 +287,13 @@ input[type=range]{width:100%}
 <div id="gate"><div class="gbox"><div class="gi">🎯</div><div id="gateT" class="st"></div><div id="gateS"></div><button class="btn gold" id="gateBtn">AI게임장에서 로그인하기</button></div></div>
 <div id="loadErr">게임 엔진(three.js)을 불러오지 못했어요.<br>three.min.js 파일이 index.html과 같은 폴더에 있는지, 인터넷이 연결됐는지 확인해 주세요.</div>
 <script src="three.min.js"></script>
+<script src="https://02826k.github.io/aigameroom/chat/chatkit.js"></script>
 <script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
 <script>
 'use strict';
 (function(){
 if(!window.THREE){document.getElementById('loadErr').style.display='flex';return;}
-const VERSION='v4';
+const VERSION='v6';
 const $=id=>document.getElementById(id);
 const R=Math.random, PI=Math.PI;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -417,8 +423,11 @@ function newSave(){return{money:0,range:0,hunts:0,earned:0,guns:[0],gun:0,dummy:
 let S=newSave();
 // 계정별 저장 (서버가 준 sk 키). 처음이면 예전(v1) 저장을 한 번만 가져와요.
 let trimmedBag=null;
-function loadSave(sk){SKEY='sniper_save_v2_'+(sk||'guest');S=newSave();let d=null;
+// srv = 서버에 저장된 게임 {t, d}. 내 컴퓨터 저장과 비교해서 더 최신 것을 써요.
+let saveFrom='';
+function loadSave(sk,srv){SKEY='sniper_save_v2_'+(sk||'guest');S=newSave();let d=null;
  try{d=JSON.parse(localStorage.getItem(SKEY)||'null');}catch(e){}
+ saveFrom=d?'local':'';if(srv&&srv.d&&srv.t>((d&&d.t)||0)){try{const sd=JSON.parse(srv.d);if(sd&&typeof sd==='object'){d=sd;saveFrom='server';}}catch(e){}}
  if(!d&&sk){try{if(!localStorage.getItem('sniper_v1_claimed')){d=JSON.parse(localStorage.getItem(OLD_SKEY)||'null');if(d)localStorage.setItem('sniper_v1_claimed','1');}}catch(e){}}
  if(d)S=Object.assign(newSave(),d);
  while(S.pen.length<16)S.pen.push(null);
@@ -426,7 +435,8 @@ function loadSave(sk){SKEY='sniper_save_v2_'+(sk||'guest');S=newSave();let d=nul
  if(S.bag.length>BAG_MAX){S.bag.sort((a,b)=>itemIncRaw(b)-itemIncRaw(a));const extra=S.bag.splice(BAG_MAX);let v=0;extra.forEach(it=>v+=itemIncRaw(it)*25);S.money+=v;trimmedBag={n:extra.length,v};}
 }
 function itemIncRaw(it){const sp=SP[it.s];if(!sp)return 0;return baseInc(sp,it.z)*it.m*((MUT[it.mu||'']||MUT['']).m);}
-function save(){S.t=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+// 저장: 내 컴퓨터에는 바로, 서버에는 중요한 일 뒤 몇 초 안에 (quiet=true 는 내 컴퓨터만)
+function save(quiet){S.t=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(!quiet&&typeof netSaveSoon==='function')netSaveSoon();}
 
 // ===================== AUDIO =====================
 let AC=null,master=null,NB=null;
@@ -739,19 +749,23 @@ const shootables=[]; // static meshes for bullet raycast in canyon
 const hubBatch=new Batch();
 const POST={x:0,z:3.2};
 const CAMPOST=new THREE.Vector3(0,6.5,1.2);
-const BENCH={x:0,z:34.6}, DUMMYPOS=new THREE.Vector3(0,0,23);
-// 연습장: 한 방 5명이 동시에 훈련해도 안 겹치게 사격 자리+허수아비를 옆으로 5칸 (내 칸 = 내 땅 번호)
-const LANEX=[0,-6,6,-12,12];
+const BENCH={x:-80,z:30}, DUMMYPOS=new THREE.Vector3(-80,0,18);
+// 연습장 (v6): 가운데를 비우고 왼쪽 빈 잔디(2번·4번 땅 앞)로 옮김. 자리 5칸, 어느 자리든 앉으면 바로 앞 허수아비를 쏴요
+const LANEX=[-80,-73,-66,-59,-52];
+const LANE_MID=-66;
+let myLane=0;
+function laneNear(x){let b=0;for(let i=1;i<LANEX.length;i++)if(Math.abs(LANEX[i]-x)<Math.abs(LANEX[b]-x))b=i;return b;}
+function setLane(i){myLane=i;BENCH.x=LANEX[i];DUMMYPOS.x=LANEX[i];if(typeof dummyModel!=='undefined'&&dummyModel)dummyModel.position.copy(DUMMYPOS);rebuildLaneDummies();}
 const ROUL={x:-10,z:6}; // 저격대 왼쪽 몬스터 룰렛
 const laneDummies=[];
-function rebuildLaneDummies(){for(const d of laneDummies)if(d)scene.remove(d);laneDummies.length=0;LANEX.forEach((x,i)=>{if(i===myPlot){laneDummies.push(null);return;}const d=buildDummy(0);d.position.set(x,0,DUMMYPOS.z);d.scale.setScalar(1.25);scene.add(d);laneDummies.push(d);});}
+function rebuildLaneDummies(){for(const d of laneDummies)if(d)scene.remove(d);laneDummies.length=0;LANEX.forEach((x,i)=>{if(i===myLane){laneDummies.push(null);return;}const d=buildDummy(0);d.position.set(x,0,DUMMYPOS.z);d.scale.setScalar(1.25);scene.add(d);laneDummies.push(d);});}
 const PLOTX=[0,-44,44,-84,84]; // 한 방 5명 = 우리 땅 5칸
 let myPlot=0;
 function plotSlots(pl){const out=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)out.push({x:PLOTX[pl]-10.5+c*7,z:44+r*6.2});return out;}
 const SLOTPOS=plotSlots(0);
 const SIGNS={dummy:{x:-7,z:38.5},slots:{x:7,z:38.5}};
 function setMyPlot(pl){myPlot=pl;const ps=plotSlots(pl);ps.forEach((p,i)=>{SLOTPOS[i].x=p.x;SLOTPOS[i].z=p.z;if(slotPads[i])slotPads[i].position.set(p.x,.12,p.z);});
- BENCH.x=LANEX[pl];DUMMYPOS.x=LANEX[pl];rebuildDummy();rebuildLaneDummies();
+ if(typeof mode==='undefined'||mode!=='practice')setLane(pl);
  SIGNS.dummy.x=PLOTX[pl]-7;SIGNS.slots.x=PLOTX[pl]+7;for(const k of ['dummy','slots']){const m=signMeshes[k];if(m){m.position.x=SIGNS[k].x;m.userData.post.position.x=SIGNS[k].x;}}
  if(typeof setupInteracts==='function'){interacts.length=0;setupInteracts();}
  rebuildPen();}
@@ -809,11 +823,13 @@ function buildWorld(){
  // practice bench
  LANEX.forEach((bx,li)=>{hubBatch.add(4.4,.25,1.6,0xd8a85a,bx,1.3,BENCH.z-1.8);for(const sx of [-1,1])hubBatch.add(.8,1.2,1.4,0x9ab8d8,bx+sx*1.6,.6,BENCH.z-1.8);
   hubBatch.add(1.2,.4,1.8,0x6fcf4a,bx-2.4,.2,BENCH.z-1.8);
+  signPlane(signTex([[String(li+1),110,'#ffffff']],'#1f6fe0',128,128),.6,.6,bx-1.8,1.75,BENCH.z-1.4,PI);
   col(bx-2.2,bx+2.2,BENCH.z-2.6,BENCH.z-1,1.4);
   for(let i=0;i<14;i++){const a=i/14*PI*2;hubBatch.add(.5,.06,.25,0xffffff,bx+Math.cos(a)*2.4,.04,DUMMYPOS.z+Math.sin(a)*2.4,-a);}
   hubBatch.add(.3,.08,10,0xffffff,bx+3,.05,(DUMMYPOS.z+BENCH.z)/2);
   col(bx-.9,bx+.9,DUMMYPOS.z-.9,DUMMYPOS.z+.9,3);});
- signPlane(signTex([['🎯 연습장 (범위 키우기)',60]],'#1f6fe0',768,128),12,2,0,4.2,BENCH.z+1.4,PI);
+ {const sz=DUMMYPOS.z-5;signPlane(signTex([['🎯 연습장 (범위 키우기)',60]],'#1f6fe0',768,128),12,1.7,LANE_MID,5.95,sz,PI);
+  for(const sx of [-1,1]){hubBatch.add(.45,5.2,.45,0x6a4a2a,LANE_MID+sx*5.6,2.6,sz);col(LANE_MID+sx*5.6-.3,LANE_MID+sx*5.6+.3,sz-.3,sz+.3,5.2);}}
  // 몬스터 룰렛 받침대
  hubBatch.add(5,.3,3,0x9aa3ad,ROUL.x,.15,ROUL.z);hubBatch.add(.5,4.4,.5,0x6a4a2a,ROUL.x,2.2,ROUL.z-.6);col(ROUL.x-2.5,ROUL.x+2.5,ROUL.z-1.5,ROUL.z+1.5,.3);
  signPlane(signTex([['🎡 몬스터 룰렛',80]],'#c0307a',512,140),5,1.4,ROUL.x,7.4,ROUL.z-.6,PI);
@@ -843,7 +859,7 @@ function buildWorld(){
  // leaderboards
  ['🎯 최다 사냥','💵 최고의 돈','🏹 최고의 범위'].forEach((t,i)=>{const x=-17+i*17,z=80;hubBatch.add(12.4,15.4,1,0xffcf2a,x,8.2,z+.6);hubBatch.add(1,1.5,1,0xffcf2a,x-5,.75,z+.6);hubBatch.add(1,1.5,1,0xffcf2a,x+5,.75,z+.6);const c=cvs(512,640);const tex=new THREE.CanvasTexture(c);tex.anisotropy=maxAniso;const m=new THREE.Mesh(new THREE.PlaneGeometry(11.6,14.5),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,8.2,z);m.rotation.y=PI;scene.add(m);boards.push({c,tex,title:t,i});col(x-6.3,x+6.3,z,z+1.2);});
  // hub deco trees
- const TREES=[[-56,8],[-50,74],[56,8],[52,76],[-38,8],[40,4],[-58,30],[58,30],[-34,76],[34,76],[-96,8],[96,8],[-76,8],[76,8],[-96,30],[96,30],[-64,76],[64,76],[-98,78],[98,78]];
+ const TREES=[[-56,8],[-50,74],[56,8],[52,76],[-38,8],[40,4],[-98,18],[58,30],[-34,76],[34,76],[-96,8],[96,8],[-76,8],[76,8],[-96,30],[96,30],[-64,76],[64,76],[-98,78],[98,78]];
  for(const p of TREES)tree(hubBatch,p[0],p[1],'tree',1,rnd);
  for(const p of TREES)col(p[0]-.5,p[0]+.5,p[1]-.5,p[1]+.5,3);
  const hm=hubBatch.build(true);scene.add(hm);
@@ -1001,7 +1017,7 @@ function updateFnums(dt){for(let i=fnums.length-1;i>=0;i--){const f=fnums[i];f.l
 function hitmark(){const h=$('hitmark');h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .25s';h.style.opacity=0;});}
 
 // ===================== MODES =====================
-function enterPractice(){mode='practice';prac.cd=0;posePractice();setFov(60);showModeUI();toast('🎯 연습장: 쏠 때마다 범위가 올라가요!');}
+function enterPractice(li){if(li!=null&&li!==myLane){if(typeof NET!=='undefined'&&NET.players)for(const R of NET.players.values())if(R.m===1&&R.p&&laneNear(R.p[0])===li){toast('🙅 '+(li+1)+'번 자리는 다른 사람이 쓰고 있어요');SFX.err();return;}setLane(li);}mode='practice';prac.cd=0;posePractice();setFov(60);showModeUI();toast('🎯 '+(myLane+1)+'번 자리: 쏠 때마다 범위가 올라가요!');}
 function enterSnipe(){mode='snipe';snipe.yaw=0;snipe.pitch=-.06;snipe.zoom=gun().scope?Math.min(4,gun().zoom):1.6;poseKneel(0);showModeUI();
  scene.fog.near=300;scene.fog.far=2400;}
 function exitMode(){if(mode==='cine')return;const prev=mode;mode='walk';if(prev==='practice')player.pos.set(BENCH.x,0,BENCH.z+1.6);else player.pos.set(POST.x,0,POST.z+3);player.ry=PI;camYaw=0;camPitch=-.28;prac.auto=false;$('autoBtn').classList.remove('on');
@@ -1188,7 +1204,7 @@ function drawBoards(){const mine=[S.hunts,S.earned,S.bestRange];boards.forEach((
 const interacts=[];
 function setupInteracts(){
  interacts.push({x:POST.x,z:POST.z,r:3.2,label:()=>'저격하기',act:enterSnipe});
- interacts.push({x:BENCH.x,z:BENCH.z,r:2.8,label:()=>'연습 시작 (범위 키우기)',act:enterPractice});
+ LANEX.forEach((x,i)=>interacts.push({x,z:BENCH.z,r:2.8,label:()=>(i+1)+'번 자리 · 연습 시작 (범위 키우기)',act:()=>enterPractice(i)}));
  interacts.push({x:STANDS.gun.x,z:STANDS.gun.z,r:5,label:()=>'총 상점 열기',act:()=>openShop('guns')});
  interacts.push({x:STANDS.sell.x,z:STANDS.sell.z,r:5,label:()=>'판매대 열기',act:()=>openShop('sell')});
  interacts.push({x:STANDS.vip.x,z:STANDS.vip.z,r:5,label:()=>'👑 VIP 상점 열기',act:()=>openVipShop()});
@@ -1216,7 +1232,7 @@ function updateEconomy(dt){const inc=penIncome();S.money+=inc*dt;S.earned+=inc*d
   const sp=SP[SPECIALS[Math.floor(R()*SPECIALS.length)][0]];const zk=clamp(zoneAtDist(maxDist()),0,9);const a=spawnAnimal(zk,sp);a.special=true;a.life=120;a.reach=-(maxDist()-3);const ex=(R()-.5)*20,ez=-(Math.min(maxDist()-5,Z0+zk*ZLEN+ZLEN*.5));a.legs=[{s:0,x:ex,z:ez,idle:1,tx:ex,tz:ez,dur:0}];a.li=0;a.t0=nowS();a.x=ex;a.z=ez;a.g.position.set(a.x,a.baseY,a.z);eventLive=120;
   toast('✨ 이벤트! '+(eventType?'🎯 x2 범위':'💵 2X 돈')+' 3분 + 특별 동물 <b>'+sp.name+'</b> 출현!',5);SFX.buy();}
  boardT-=dt;if(boardT<=0){boardT=20;drawBoards();}
- saveT-=dt;if(saveT<=0){saveT=10;save();}
+ saveT-=dt;if(saveT<=0){saveT=3;save(true);}
  for(const pm of penModels)if(pm){pm.t+=dt;animAnimal(pm.A,pm.t,3,false);}
  for(const R of NET.players.values())if(R.penModels)for(const x of R.penModels){x.t+=dt;animAnimal(x.A,x.t,3,false);}
  if(chestModel){const ready=S.chestAt<=Date.now();chestModel.userData.lid.rotation.x=ready?-.25-Math.abs(Math.sin(T*3))*.1:0;}
@@ -1330,6 +1346,7 @@ function renderSettings(B,F){B.innerHTML='<div class="setRow"><label>내 이름<
  '<div class="setRow"><label>그래픽</label><button class="btn '+(settings.quality==='high'?'':'gray')+'" id="qH">높음</button><button class="btn '+(settings.quality==='low'?'':'gray')+'" id="qL">낮음</button></div>'+
  '<div class="setRow"><label>사격 연출</label><button class="btn '+(!settings.fast?'':'gray')+'" id="fN">보통</button><button class="btn '+(settings.fast?'':'gray')+'" id="fF">빠르게</button></div>'+
  '<div class="setRow"><label>플레이어 목록</label><button class="btn '+(settings.plist?'':'gray')+'" id="pl">'+(settings.plist?'켜짐':'꺼짐')+'</button></div>'+
+ '<div class="setRow" style="margin-top:18px"><label>나가기</label><button class="btn red" id="sExit" style="white-space:nowrap">🚪 저장하고 AI게임장으로</button></div>'+
  '<div style="margin-top:20px;text-align:center;opacity:.8;font-weight:700">조작: WASD 이동 · 마우스 시점 · 클릭 사격 · E 상호작용/나가기 · 저격 중 W/S 줌 · 휠 줌</div>';
  F.innerHTML='버전 '+VERSION;
  $('sSens').oninput=e=>{settings.sens=+e.target.value;saveSettings();};
@@ -1337,6 +1354,7 @@ function renderSettings(B,F){B.innerHTML='<div class="setRow"><label>내 이름<
  $('qH').onclick=()=>{settings.quality='high';applyQuality();saveSettings();renderPanel();};$('qL').onclick=()=>{settings.quality='low';applyQuality();saveSettings();renderPanel();};
  $('fN').onclick=()=>{settings.fast=false;saveSettings();renderPanel();};$('fF').onclick=()=>{settings.fast=true;saveSettings();renderPanel();};
  $('pl').onclick=()=>{settings.plist=!settings.plist;saveSettings();showModeUI();renderPanel();};
+ $('sExit').onclick=()=>exitToLobby($('sExit'));
 }
 function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.75:1));renderer.shadowMap.enabled=settings.quality==='high';scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}});onResize();}
 
@@ -1373,7 +1391,14 @@ $('exitBtn').onclick=e=>{e.stopPropagation();exitMode();};
 $('dbBuy').onclick=e=>{e.stopPropagation();buyDummy(S.dummy+1);};
 $('panelClose').onclick=closePanel;$('panelWrap').addEventListener('mousedown',e=>{if(e.target===$('panelWrap'))closePanel();});
 $('bShop').onclick=()=>openShop('guns');$('bVip').onclick=()=>openVipShop();$('bMon').onclick=()=>openMyAnimals(null);$('bIndex').onclick=()=>openPanel('index','동물 도감',[['world','🌍 세계'],['myst','❓ 미스터리'],['spec','⭐ 스페셜']],'world');
-$('bPets').onclick=()=>openPanel('pets','내 펫');$('bSet').onclick=()=>openPanel('set','설정');$('bList').onclick=()=>{settings.plist=!settings.plist;saveSettings();showModeUI();};$('plistX').onclick=()=>{settings.plist=false;saveSettings();showModeUI();};
+$('bPets').onclick=()=>openPanel('pets','내 펫');
+// AI게임장 채팅 (친구·1:1 대화, 게임장과 같은 데이터)
+function chatPanelOpen(){const p=document.querySelector('.aigc-float');return !!(p&&p.style.display!=='none');}
+function setupChat(){if(!window.AIGChat){setTimeout(()=>{if(window.AIGChat)setupChat();},3000);return;}
+ const upd=st=>{const on=st.state==='on'||st.state==='loading';$('bChat').style.display=on?'flex':'none';const n=(st.unread||0)+(st.requests||0);const b=$('chatBadge');b.style.display=n?'block':'none';b.textContent=n>99?'99+':n;};
+ AIGChat.init({game:'저격수',float:true,corner:'right',onChange:upd});upd({state:AIGChat.state,unread:AIGChat.unread,requests:AIGChat.requests.length});
+ $('bChat').onclick=()=>{if(chatPanelOpen())AIGChat.close();else{try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}AIGChat.open();}};}
+setupChat();$('bSet').onclick=()=>openPanel('set','설정');$('bList').onclick=()=>{settings.plist=!settings.plist;saveSettings();showModeUI();};$('plistX').onclick=()=>{settings.plist=false;saveSettings();showModeUI();};
 $('prompt').onclick=()=>doInteract();
 const holdBtn=(el,on,off)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();on();});el.addEventListener('pointerup',e=>{e.stopPropagation();off&&off();});el.addEventListener('pointerleave',()=>off&&off());};
 holdBtn($('zIn'),()=>zoomHold=1,()=>zoomHold=0);holdBtn($('zOut'),()=>zoomHold=-1,()=>zoomHold=0);
@@ -1392,7 +1417,8 @@ canvas.addEventListener('pointermove',e=>{if(!lookT||e.pointerId!==lookT.id)retu
 const endLook=e=>{if(lookT&&e.pointerId===lookT.id)lookT=null;};canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',endLook);
 function onResize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();resizeScope();}
 addEventListener('resize',onResize);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!NET.noSave)save();});addEventListener('beforeunload',()=>{if(!NET.noSave)save();});
+// 탭을 닫거나 앱을 내리거나 새로고침할 때: 내 컴퓨터에 저장 + 서버에 마지막 저장 보내기
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onHideSave();});addEventListener('pagehide',onHideSave);addEventListener('beforeunload',onHideSave);
 function updateBagBadge(){const b=$('bagBadge');if(b){b.style.display=S.bag.length?'block':'none';b.textContent=S.bag.length+'/'+BAG_MAX;}}
 
 // ===================== MAIN LOOP =====================
@@ -1510,6 +1536,28 @@ async function connectSocket(){
 function goOffline(why){if(NET.state==='off')return;NET.state='off';NET.on=false;if(why)toast('📴 '+why+' · 혼자 하기로 계속해요',5);refreshPlotLabels();drawBoards();
  if(!animals.some(a=>!a.special))spawnAll();}
 
+// ---- 게임 저장 (강제 종료 대비) ----
+// 내 컴퓨터: 3초마다 + 포획·판매·구매 직후 바로. 서버: 중요한 일 뒤 4초 안에 + 1분마다 + 창을 닫을 때.
+NET.saveDue=0;NET.lastSrvSave=0;
+function netSaveSoon(){const t=Date.now()+4000;if(!NET.saveDue||t<NET.saveDue)NET.saveDue=t;}
+function serverSave(last){if(!ME.token)return Promise.resolve(false);S.t=Date.now();const d=JSON.stringify(S);NET.saveDue=0;NET.lastSrvSave=Date.now();
+ return new Promise(res=>{const done=r=>{if(r&&r.error==='wait')netSaveSoon();res(!!(r&&r.ok));};
+  if(NET.on&&NET.sock){NET.sock.timeout(4000).emit('save',{d,last:!!last},(err,r)=>done(err?null:r));}
+  else{fetch(API+'/api/sniper/save',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ME.token},body:JSON.stringify({d,last:!!last}),keepalive:d.length<60000}).then(r=>r.json()).then(done).catch(()=>res(false));}});}
+setInterval(()=>{if(!ME.token||NET.noSave)return;const now=Date.now();if((NET.saveDue&&now>=NET.saveDue)||now-NET.lastSrvSave>60000)serverSave(false);},1000);
+let hideSavedAt=0;
+function onHideSave(){if(NET.noSave||!ME.token&&!ME.name)return;try{save(true);}catch(e){}
+ const now=Date.now();if(now-hideSavedAt<1500||!ME.token)return;hideSavedAt=now;
+ try{const body=JSON.stringify({token:ME.token,d:JSON.stringify(S),last:true});
+  if(!(navigator.sendBeacon&&body.length<63000&&navigator.sendBeacon(API+'/api/sniper/save',new Blob([body],{type:'text/plain'}))))serverSave(true);}catch(e){}
+ try{sendStats();}catch(e){}}
+async function exitToLobby(btn){if(btn){btn.disabled=true;btn.textContent='저장하는 중…';}
+ try{save(true);sendStats();}catch(e){}
+ let ok=false;try{ok=await Promise.race([serverSave(true),new Promise(r=>setTimeout(()=>r(false),3000))]);}catch(e){}
+ NET.noSave=true;// 이동하면서 또 저장하지 않게 (방금 저장했어요)
+ if(btn)btn.textContent=ok?'저장 완료! 이동 중…':'내 컴퓨터에 저장했어요. 이동 중…';
+ setTimeout(()=>{location.href=LOBBY;},350);}
+
 // ---- 다른 플레이어 ----
 const plotLabels=[];
 function nameColor(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return h;}
@@ -1539,7 +1587,7 @@ function updateRemotes(dt){
  for(const R of NET.players.values()){const P=R.av;const tgt=tmpV.fromArray(R.p);
   if(R.m===0){R.cur.lerp(tgt,Math.min(1,dt*10));if(R.cur.distanceTo(tgt)>25)R.cur.copy(tgt);P.g.position.copy(R.cur);let d=R.ry-P.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));P.g.rotation.y+=d*Math.min(1,dt*10);
    R.walkT+=dt*(R.w?10:0);const s=R.w?Math.sin(R.walkT):0;P.torso.position.y=1;P.torso.rotation.set(0,0,0);P.hipL.position.y=P.hipR.position.y=1;P.hipL.rotation.set(s*.7,0,0);P.hipR.rotation.set(-s*.7,0,0);P.shL.rotation.set(-s*.6,0,0);P.shR.rotation.set(-PI/2+.15,0,0);P.head.rotation.set(0,0,0);}
-  else if(R.m===1){posePractice(P,(LANEX[R.plot]||0)-BENCH.x);R.cur.copy(P.g.position);}
+  else if(R.m===1){posePractice(P,LANEX[laneNear(R.p[0])]-BENCH.x);R.cur.copy(P.g.position);}
   else{poseKneel(0,P,remoteOff(R));R.cur.copy(P.g.position);}
   R.label.on=true;R.label.p.set(P.g.position.x,P.g.position.y+(R.m===2?3.4:4.1),P.g.position.z);
   setLabel(R.label,'<span class="nm">'+(R.vip?'👑 ':'')+esc(R.name)+'</span><br><span class="inc">'+money(R.inc||0)+'/s</span>');}
@@ -1618,7 +1666,7 @@ async function boot(){
  if(!tok){menuStatus('');showGate('need');return;}
  let r=null;try{r=await postJson(API+'/api/sniper/login',{token:tok},9000);}catch(e){r={netErr:1};}
  if(r&&r.ok){ME.name=r.name;ME.vip=!!r.vip;ME.token=r.token;ME.sk=r.sk;try{localStorage.setItem('sniper_last',JSON.stringify({n:r.name,sk:r.sk,vip:ME.vip}));}catch(e){}
-  loadSave(r.sk);afterLogin();clearAnimals();spawnAll();connectSocket();}
+  loadSave(r.sk,r.save);afterLogin();clearAnimals();spawnAll();connectSocket();if(saveFrom==='server')setTimeout(()=>toast('☁️ 서버에 저장된 진행을 불러왔어요'),1200);}
  else if(r&&(r.code==='NEED_LOGIN'||r.code==='DUPLICATE_LOGIN')){menuStatus('');showGate('need',r.error);return;}
  else if(r&&r.code==='NEED_NICK'){menuStatus('');showGate('nick',r.error);return;}
  else{ // 서버가 안 될 때: 마지막으로 로그인했던 계정 저장으로 혼자 하기
