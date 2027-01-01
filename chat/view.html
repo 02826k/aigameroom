@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AI게임장 캐릭터 보기</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#dde1e8;font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+canvas{display:block;width:100%;height:100%}
+#name{position:fixed;left:0;right:0;top:14px;text-align:center;font-weight:900;font-size:20px;color:#fff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+#msg{position:fixed;left:0;right:0;bottom:20px;text-align:center;font-weight:800;color:#3a3d48}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="name"></div><div id="msg"></div>
+<script src="three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
+<script src="avatar.js"></script>
+<script>
+// 캐릭터 보기: view.html?pid=캐릭터번호  또는  view.html?name=별명  (아무것도 없으면 내 캐릭터)
+// 다른 게임에서 캐릭터를 띄우는 가장 짧은 예시이기도 해요.
+(async function(){
+ const q=new URLSearchParams(location.search),c=document.getElementById('c');
+ const renderer=new THREE.WebGLRenderer({canvas:c,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,100);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8a8a9a,.85));const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(4,9,6);scene.add(sun);
+ function size(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}addEventListener('resize',size);size();
+ let data=null,name='';
+ if(q.get('pid')){const r=await AIGAvatar.loadById(q.get('pid'));if(r){data=r.avatar;name=r.name;}}
+ else if(q.get('name')){const r=await AIGAvatar.loadByName(q.get('name'));if(r){data=r.avatar;name=r.name;}}
+ else{data=await AIGAvatar.loadMine();const ch=AIGAvatar.cached();name=ch?ch.name:'';}
+ if(!data){document.getElementById('msg').textContent='캐릭터를 찾지 못해서 기본 캐릭터를 보여 드려요';data=AIGAvatar.DEFAULTS.m;}
+ document.getElementById('name').textContent=name;
+ const av=AIGAvatar.build(data);scene.add(av.g);
+ const bg=AIGAvatar.normalize(data).bg;scene.background=bg==='studio'?new THREE.Color(0xdde1e8):new THREE.CanvasTexture(AIGAvatar.bgCanvas(bg));
+ const t0=performance.now();
+ (function loop(){requestAnimationFrame(loop);const t=(performance.now()-t0)/1000;av.g.rotation.y=.4+Math.sin(t*.4)*.5;AIGAvatar.animate(av,t);cam.position.set(0,2.3,9.5);cam.lookAt(0,1.4,0);renderer.render(scene,cam);})();
+})();
+</script>
+</body>
+</html>

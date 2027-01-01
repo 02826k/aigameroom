@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AI게임장 캐릭터</title>
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#f3f4f7;font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#1b1d24;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+#app{position:fixed;inset:0;display:flex}
+/* 왼쪽 메뉴 */
+#side{width:64px;flex:none;background:#fff;border-right:1px solid #e4e6ec;display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;z-index:3}
+#side .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2a5ad0,#7a3aff);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;box-shadow:0 3px 8px #2a5ad044}
+#side button{width:56px;border:0;background:none;border-radius:12px;padding:7px 0 5px;color:#5a5f6e;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+#side button svg{width:22px;height:22px}
+#side button.on{background:#eef2ff;color:#2a5ad0}
+#side button .soon{position:absolute;top:2px;right:3px;font-size:9px;background:#ffb020;color:#fff;border-radius:6px;padding:0 4px}
+#side .grow{flex:1}
+#side .me{width:38px;height:38px;border-radius:50%;background:#dfe3ec;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 2px #2a5ad0}
+#side .me img{width:100%;height:100%;object-fit:cover}
+/* 상점 */
+#shop{flex:1 1 55%;min-width:0;display:flex;flex-direction:column;background:#fff}
+#top{padding:10px 16px 0;border-bottom:1px solid #eceef3}
+#title{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#title h1{font-size:18px;font-weight:900}
+#title .who{margin-left:auto;font-size:13px;color:#5a5f6e;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs,#subs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar,#subs::-webkit-scrollbar{display:none}
+#tabs button{border:0;background:none;padding:8px 10px 9px;font-size:15px;font-weight:700;color:#6a6f7e;border-bottom:3px solid transparent;white-space:nowrap}
+#tabs button.on{color:#111;border-color:#111}
+#subs{padding:8px 0}
+#subs:empty{display:none}
+#subs button{border:0;background:#f1f2f6;border-radius:16px;padding:6px 14px;font-size:13px;font-weight:700;color:#4a4f5e;white-space:nowrap}
+#subs button.on{background:#1b1d24;color:#fff}
+#pal{display:none;padding:8px 16px;border-bottom:1px solid #f0f1f4;gap:6px;flex-wrap:wrap;align-items:center}
+#pal .lbl{font-size:12px;font-weight:800;color:#6a6f7e;margin-right:4px;width:100%}
+#pal .sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c8ccd6;cursor:pointer}
+#pal .sw.on{box-shadow:0 0 0 3px #2a5ad0}
+#pal .rst{border:1px solid #d4d7df;background:#fff;border-radius:13px;padding:3px 10px;font-size:12px;font-weight:700;color:#4a4f5e}
+#list{flex:1;overflow-y:auto;padding:14px 16px 30px;-webkit-overflow-scrolling:touch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.card{position:relative;cursor:pointer;border-radius:12px;user-select:none}
+.card .th{aspect-ratio:1;border-radius:12px;background:#e9ebf1;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid transparent;transition:transform .1s}
+.card:hover .th{transform:translateY(-2px)}
+.card .th img{width:100%;height:100%;object-fit:cover;image-rendering:auto}
+.card .th .sk{width:62%;height:62%;border-radius:50%;box-shadow:inset 0 -6px 0 #0002}
+.card .nm{font-size:13px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .sb{font-size:11px;color:#7a7f8e;font-weight:700}
+.card.on .th{border-color:#2a5ad0;background:#e4ebff}
+.card.on::after{content:'✓';position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#2a5ad0;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.card .none{font-size:30px;color:#a8adb8}
+.sec{margin-bottom:22px}
+.sec h2{font-size:17px;font-weight:900;margin-bottom:10px;display:flex;align-items:center}
+.sec h2 button{margin-left:auto;border:1px solid #c8ccd6;background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,124px);gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+#banner{border-radius:16px;padding:22px 24px;margin-bottom:22px;color:#fff;background:linear-gradient(120deg,#16245a,#3a2a9a 55%,#7a3aff);position:relative;overflow:hidden;min-height:120px}
+#banner b{font-size:22px;font-weight:900;display:block;margin-bottom:6px}
+#banner span{font-size:14px;opacity:.9}
+#banner i{position:absolute;border-radius:4px;background:#ffffff22}
+/* 미리보기 */
+#stage{flex:1 1 45%;position:relative;min-width:0;background:#dde1e8;overflow:hidden;touch-action:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#view:active{cursor:grabbing}
+#tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;font-weight:900;font-size:15px;color:#fff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 3px #0008;white-space:nowrap;display:none}
+#tools{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:8px}
+#tools button,#tr button{width:42px;height:42px;border-radius:50%;border:0;background:#fffffff0;box-shadow:0 2px 8px #0002;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#2a2d38}
+#tools button:disabled{opacity:.35;cursor:default}
+#undoBtn,#redoBtn{font-size:21px!important}
+#tools .sex{font-size:13px}
+#tools .sex.f{color:#e0407a}#tools .sex.m{color:#2a5ad0}
+#tr{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#tr .pid{background:#fffffff0;border-radius:18px;padding:6px 12px;font-size:12px;font-weight:800;box-shadow:0 2px 8px #0002;color:#3a3d48}
+#saveBar{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:8px;align-items:center}
+#saveBtn{flex:1;height:46px;border:0;border-radius:12px;background:#2a5ad0;color:#fff;font-size:16px;font-weight:900;box-shadow:0 4px 12px #2a5ad055}
+#saveBtn.done{background:#3a9a5a;box-shadow:0 4px 12px #3a9a5a44}
+#saveBtn.err{background:#d0402a}
+#resetBtn{width:46px;height:46px;border-radius:12px;border:0;background:#fffffff0;font-size:18px;box-shadow:0 2px 8px #0002}
+/* 창 */
+.modal{position:fixed;inset:0;background:#0a0c14aa;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.box{background:#fff;border-radius:18px;padding:22px;width:min(420px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px #0006}
+.box h3{font-size:19px;font-weight:900;margin-bottom:8px}
+.box p{font-size:14px;color:#4a4f5e;line-height:1.5;margin-bottom:14px}
+.bigbtn{display:block;width:100%;height:48px;border:0;border-radius:12px;background:#2a5ad0;color:#fff;font-size:16px;font-weight:900;margin-top:8px}
+.bigbtn.gray{background:#eef0f4;color:#3a3d48}
+.pick{display:flex;gap:12px;margin:6px 0 4px}
+.pick button{flex:1;border:2px solid #e2e5ec;background:#f4f5f8;border-radius:14px;padding:8px 6px 10px;font-size:16px;font-weight:900}
+.pick button img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#e4e7ee;margin-bottom:6px}
+.pick button:hover{border-color:#2a5ad0}
+.set{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f0f1f4;font-size:15px;font-weight:700}
+.seg{display:flex;background:#eef0f4;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:800;color:#5a5f6e}
+.seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px #0002}
+.ver{text-align:center;color:#9aa0ae;font-size:12px;font-weight:700;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1b1d24ee;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;font-weight:700;z-index:30;display:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#loadErr{display:none;position:fixed;inset:0;z-index:40;background:#fff;align-items:center;justify-content:center;text-align:center;font-weight:800;padding:20px}
+/* 세로 화면 (휴대폰) */
+@media (max-aspect-ratio:1/1){
+ #app{flex-direction:column}
+ #side{width:100%;height:50px;flex-direction:row;padding:0 8px;border-right:0;border-bottom:1px solid #e4e6ec;order:0}
+ #side .logo{width:34px;height:34px;margin:0 6px 0 0;font-size:11px}
+ #side button{width:auto;flex-direction:row;padding:6px 10px;font-size:12px}
+ #side button svg{width:18px;height:18px}
+ #side button .soon{top:-3px;right:-6px}
+ #side .me{width:30px;height:30px}
+ #stage{flex:0 0 44%;order:1}
+ #shop{flex:1 1 auto;order:2;min-height:0}
+ #title{display:none}
+ #top{padding-top:2px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px}
+ #list{padding:10px 10px 24px}
+ #saveBar{bottom:10px;left:auto;right:10px;width:170px}
+ #saveBtn{height:40px;font-size:14px}#resetBtn{height:40px;width:40px}
+ #tools button,#tr button{width:36px;height:36px;font-size:15px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <nav id="side">
+  <div class="logo">AI</div>
+  <button class="on" data-nav="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z"/></svg>꾸미기</button>
+  <button data-nav="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>친구<span class="soon">곧</span></button>
+  <button data-nav="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>대화<span class="soon">곧</span></button>
+  <div class="grow"></div>
+  <button data-nav="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</button>
+  <div class="me" id="meImg"></div>
+ </nav>
+ <section id="shop">
+  <div id="top">
+   <div id="title"><h1>캐릭터 꾸미기</h1><div class="who" id="who"></div></div>
+   <div id="tabs"></div>
+   <div id="subs"></div>
+  </div>
+  <div id="pal"></div>
+  <div id="list"></div>
+ </section>
+ <section id="stage">
+  <canvas id="view"></canvas>
+  <div id="tag"></div>
+  <div id="tools">
+   <button id="undoBtn" title="되돌리기">↶</button>
+   <button id="redoBtn" title="다시 하기">↷</button>
+   <button id="sexBtn" class="sex m" title="남자 / 여자">남</button>
+   <button id="spinBtn" title="자동 회전">⟳</button>
+  </div>
+  <div id="tr"><div class="pid" id="pidTag" style="display:none"></div><button id="zoomBtn" title="얼굴 크게">🔍</button></div>
+  <div id="saveBar"><button id="resetBtn" title="기본 캐릭터로">↺</button><button id="saveBtn">저장하기</button></div>
+ </section>
+</div>
+
+<div class="modal" id="gate"><div class="box">
+ <h3 id="gateT">🔒 로그인해야 이용할 수 있어요</h3>
+ <p id="gateS">AI게임장에서 구글 로그인을 하면 내 캐릭터를 만들고 모든 게임에서 쓸 수 있어요.</p>
+ <button class="bigbtn" id="gateBtn">AI게임장에서 로그인하기</button>
+</div></div>
+
+<div class="modal" id="first"><div class="box">
+ <h3>기본 캐릭터를 골라 주세요</h3>
+ <p>고른 다음에도 언제든 바꿀 수 있어요.</p>
+ <div class="pick"><button data-b="m"><img id="pickM" alt="">남자</button><button data-b="f"><img id="pickF" alt="">여자</button></div>
+</div></div>
+
+<div class="modal" id="setM"><div class="box">
+ <h3>설정</h3>
+ <div class="set">화질<div class="seg" data-k="q"><button data-v="2">높음</button><button data-v="1.5">보통</button><button data-v="1">낮음</button></div></div>
+ <div class="set">그림자<div class="seg" data-k="sh"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
+ <div class="set">자동 회전<div class="seg" data-k="spin"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
+ <div class="set">이름표<div class="seg" data-k="tag"><button data-v="1">보이기</button><button data-v="0">숨기기</button></div></div>
+ <button class="bigbtn gray" id="lobbyBtn">저장하고 AI게임장으로</button>
+ <button class="bigbtn" id="setClose">닫기</button>
+ <div class="ver">AI게임장 캐릭터 v1</div>
+</div></div>
+
+<div id="toast"></div>
+<div id="loadErr">3D 엔진(three.js)을 불러오지 못했어요.<br>three.min.js 파일이 index.html과 같은 폴더에 있는지, 인터넷이 연결됐는지 확인해 주세요.</div>
+<script src="three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
+<script src="avatar.js"></script>
+<script>
+(function(){
+'use strict';
+if(!window.THREE||!window.AIGAvatar){document.getElementById('loadErr').style.display='flex';return;}
+const A=AIGAvatar, $=id=>document.getElementById(id);
+const VERSION='v1';
+const LOBBY='https://02826k.github.io/aigameroom/';
+const SET_KEY='aig_chat_settings_v1';
+const settings={q:Math.min(2,window.devicePixelRatio||1)>=1.5?'2':'1.5',sh:'1',spin:'0',tag:'1'};
+try{Object.assign(settings,JSON.parse(localStorage.getItem(SET_KEY)||'{}'));}catch(e){}
+function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(settings));}catch(e){}}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let toastT=0;function toast(t,ms){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms||2200);}
+
+// ===================== 3D 미리보기 =====================
+const canvas=$('view'),stageEl=$('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8a9a,.85));
+const sun=new THREE.DirectionalLight(0xfff6e8,.75);sun.position.set(4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-2,near:1,far:30});sun.shadow.bias=-.0008;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xc8d8ff,.25);fill.position.set(-5,4,-3);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,48),new THREE.ShadowMaterial({opacity:.28}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshLambertMaterial({color:0xe8eaee}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;ground.receiveShadow=true;scene.add(ground);
+const studio=new THREE.Group();scene.add(studio);
+(function(){const m=new THREE.MeshLambertMaterial({color:0xf4f5f8});const R=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
+ for(let i=0;i<34;i++){const a=R()*Math.PI*1.6+Math.PI*.2,r=7+R()*9,w=1.5+R()*3,h=2+R()*9,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),m);b.position.set(Math.cos(a)*r,h/2,-Math.abs(Math.sin(a))*r-2);b.rotation.y=R()*.6;b.receiveShadow=true;studio.add(b);}})();
+let bgTex=null;
+function applyBg(id){
+ if(bgTex){bgTex.dispose();bgTex=null;}
+ if(id==='studio'){scene.background=new THREE.Color(0xdde1e8);scene.fog=new THREE.Fog(0xdde1e8,14,40);studio.visible=true;ground.visible=true;ground.material.color.set(0xe8eaee);}
+ else{const c=A.bgCanvas(id,512);bgTex=new THREE.CanvasTexture(c);scene.background=bgTex;scene.fog=null;studio.visible=false;ground.visible=false;}
+}
+let av=null,cur=null,rotY=.45,pitch=.1,dist=10.5,focus=0,focusT=0,autoSpin=false;
+function rebuild(){
+ if(av)A.dispose(av);
+ av=A.build(cur);scene.add(av.g);av.g.rotation.y=rotY;
+ av.g.traverse(o=>{if(o.isMesh)o.castShadow=settings.sh==='1';});
+ applyBg(cur.bg);
+ $('sexBtn').textContent=cur.body==='f'?'여':'남';$('sexBtn').className='sex '+cur.body;
+}
+function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;renderer.setPixelRatio(Math.min(parseFloat(settings.q),window.devicePixelRatio||1)*(settings.q==='2'?1:1));renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);
+// 끌어서 돌리기 / 휠·두 손가락 확대
+let drag=null,pinch=0;const pts=new Map();
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY};autoSpin=false;});
+canvas.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size>=2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(3.2,Math.min(13,dist*pinch/d));pinch=d;return;}
+ if(!drag)return;rotY+=(e.clientX-drag.x)*.012;pitch=Math.max(-.25,Math.min(.6,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY};});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size)drag=null;};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(3.2,Math.min(13,dist*(e.deltaY>0?1.1:.9)));},{passive:false});
+const tagEl=$('tag'),tv=new THREE.Vector3();
+const clock=new THREE.Clock();let T0=0;
+function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());T0+=dt;
+ if(!av)return;
+ if(autoSpin||settings.spin==='1'&&!drag)rotY+=dt*.5;
+ av.g.rotation.y+=(rotY-av.g.rotation.y)*Math.min(1,dt*12);
+ A.animate(av,T0,cur.anim);
+ focus+=(focusT-focus)*Math.min(1,dt*5);
+ const ty=1.38+focus*.72,d=dist*(1-focus*.46);
+ camera.position.set(Math.sin(0)*d,ty+Math.sin(pitch)*d,Math.cos(pitch)*d);camera.lookAt(0,ty,0);
+ renderer.render(scene,camera);
+ if(settings.tag==='1'&&ME.name){av.head.getWorldPosition(tv);tv.y+=.75+(cur.hat==='wizard'||cur.hat==='tophat'?.5:0);tv.project(camera);
+  if(tv.z<1){tagEl.style.display='block';tagEl.style.left=((tv.x+1)/2*stageEl.clientWidth)+'px';tagEl.style.top=((1-tv.y)/2*stageEl.clientHeight)+'px';}else tagEl.style.display='none';}
+ else tagEl.style.display='none';
+}
+
+// ===================== 아이템 그림 (썸네일) =====================
+const TW=160;
+const tR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});tR.setSize(TW,TW);tR.setPixelRatio(1);tR.setClearColor(0x000000,0);
+const tS=new THREE.Scene();tS.add(new THREE.HemisphereLight(0xffffff,0x9a9aaa,1.0));const tL=new THREE.DirectionalLight(0xffffff,.55);tL.position.set(3,5,6);tS.add(tL);
+const tC=new THREE.PerspectiveCamera(30,1,.1,50);
+const thumbCache=new Map();let queue=[],qBusy=false;
+const VIEWS={head:[2.32,2.5,.35],face:[2.3,1.6,0],full:[1.35,8.4,.35],top:[1.55,4.3,.3],legs:[.6,3.7,.3],feet:[.18,2.4,.5],back:[1.6,6.2,Math.PI*.8],neck:[1.95,2.8,.15],pet:[2.5,4.4,-.55],hatv:[2.6,2.9,.35]};
+const SLOT_VIEW={hair:'head',face:'face',eye:'face',blush:'face',lip:'face',extra:'face',top:'top',bottom:'legs',shoes:'feet',hat:'hatv',glasses:'face',back:'back',neck:'neck',pet:'pet',anim:'full',preset:'full',body:'full'};
+function mannequin(slot,id){
+ const b=cur?cur.body:'m',base=JSON.parse(JSON.stringify(A.DEFAULTS[b]));base.skin=cur?cur.skin:base.skin;
+ if(slot==='preset'){const p=A.PRESETS.find(p=>p.id===id);const d=A.fromPreset(p);if(cur)d.skin=cur.skin;return d;}
+ if(slot==='body'){const d=JSON.parse(JSON.stringify(A.DEFAULTS[id]));if(cur)d.skin=cur.skin;return d;}
+ if(slot==='anim'){const d=cur?JSON.parse(JSON.stringify(cur)):base;d.pet='none';d.back=d.back;return d;}
+ if(['blush','lip','extra','eye','face'].includes(slot)){base.hair=cur?cur.hair:base.hair;base.c.hair=cur&&cur.c.hair;base.face=cur?cur.face:base.face;base.eye=cur?cur.eye:base.eye;}
+ if(slot==='hat'||slot==='glasses')base.hair=cur?cur.hair:base.hair;
+ if(slot==='hair')base.hat='none';
+ base[slot]=id;return base;
+}
+function thumbKey(slot,id){return [slot,id,cur?cur.body:'m',cur?cur.skin:'',slot==='anim'||['blush','lip','extra','eye','face','hat','glasses'].includes(slot)?JSON.stringify(cur):''].join('|');}
+function renderThumb(slot,id){
+ const d=mannequin(slot,id),P=A.build(d,{shadow:false});tS.add(P.g);
+ const v=VIEWS[SLOT_VIEW[slot]||'full'];
+ A.animate(P,slot==='anim'?({wave:.25,dance:.35,dance2:.4,jump:.36,clap:.2,bow:.8,victory:.4,spin:.3,robot:.5,run:.15,walk:.25}[id]||.3):0,slot==='anim'?id:'idle');
+ if(slot==='anim')P.g.rotation.y=.5;else P.g.rotation.y=v[2];
+ let ty=v[0],dd=v[1];
+ if(slot==='anim'&&(id==='float'||id==='jump'))ty+=.4;
+ if(slot==='anim'&&id==='sit')ty-=.5;
+ if(slot==='pet'&&P.pet){P.rig.visible=false;P.g.updateMatrixWorld(true);const p=new THREE.Vector3();P.pet.getWorldPosition(p);tC.position.set(p.x+.6,p.y+.3,p.z+2.4);tC.lookAt(p.x,p.y-.05,p.z);}
+ else if(slot==='hat'&&['wizard','tophat'].includes(id)){tC.position.set(0,ty+.5,dd+.6);tC.lookAt(0,ty+.35,0);}
+ else{tC.position.set(0,ty+.15,dd);tC.lookAt(0,ty,0);}
+ tR.render(tS,tC);const url=tR.domElement.toDataURL('image/png');
+ tS.remove(P.g);A.dispose(P);return url;
+}
+function requestThumb(slot,id,img){
+ const k=thumbKey(slot,id);if(thumbCache.has(k)){img.src=thumbCache.get(k);return;}
+ queue.push({slot,id,img,k});if(!qBusy){qBusy=true;requestAnimationFrame(pump);}
+}
+function pump(){const t0=performance.now();
+ while(queue.length&&performance.now()-t0<14){const q=queue.shift();if(!q.img.isConnected)continue;let url=thumbCache.get(q.k);if(!url){try{url=renderThumb(q.slot,q.id);}catch(e){console.warn('thumb',q.slot,q.id,e);url='';}thumbCache.set(q.k,url);}if(url)q.img.src=url;}
+ if(queue.length)requestAnimationFrame(pump);else qBusy=false;}
+const bgThumbs={};function bgThumb(id){if(!bgThumbs[id])bgThumbs[id]=A.bgCanvas(id,160).toDataURL('image/jpeg',.85);return bgThumbs[id];}
+
+// ===================== 탭과 아이템 목록 =====================
+const TABS=[
+ {id:'all',n:'전체'},{id:'avatar',n:'아바타'},{id:'bg',n:'배경'},
+ {id:'body',n:'신체',subs:[['hair','헤어'],['face','얼굴'],['skin','피부'],['bodytype','체형']]},
+ {id:'cloth',n:'복장',subs:[['top','상의'],['bottom','하의'],['shoes','신발']]},
+ {id:'acc',n:'장신구',subs:[['hat','모자'],['glasses','안경'],['back','등'],['neck','목'],['pet','펫']]},
+ {id:'anim',n:'애니메이션'},
+ {id:'makeup',n:'메이크업',subs:[['blush','볼터치'],['lip','입술'],['extra','꾸밈'],['eye','눈 색']]}
+];
+const HEAD_SLOTS=['hair','face','hat','glasses','blush','lip','extra','eye'];
+const TOGGLE=['hat','glasses','back','neck','pet','blush','lip','extra'];
+let tab='all',sub=null;
+function drawTabs(){$('tabs').innerHTML=TABS.map(t=>`<button data-t="${t.id}" class="${t.id===tab?'on':''}">${t.n}</button>`).join('');
+ const T=TABS.find(t=>t.id===tab);$('subs').innerHTML=T.subs?T.subs.map(s=>`<button data-s="${s[0]}" class="${s[0]===sub?'on':''}">${s[1]}</button>`).join(''):'';}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;openTab(b.dataset.t);};
+$('subs').onclick=e=>{const b=e.target.closest('button');if(!b)return;sub=b.dataset.s;drawTabs();drawList();};
+function openTab(t,s){tab=t;const T=TABS.find(x=>x.id===t);sub=s||(T.subs?T.subs[0][0]:null);drawTabs();drawList();$('list').scrollTop=0;}
+function curSlot(){if(tab==='bg')return 'bg';if(tab==='anim')return 'anim';if(tab==='avatar')return 'preset';return sub;}
+function cardHTML(slot,it,on){
+ let th;
+ if(slot==='skin')th=`<div class="sk" style="background:${it.id}"></div>`;
+ else if(slot==='eye')th=`<img data-s="${slot}" data-i="${it.id}" alt="">`;
+ else if(it.id==='none')th='<span class="none">⊘</span>';
+ else if(slot==='bg')th=`<img src="${bgThumb(it.id)}" alt="">`;
+ else th=`<img data-s="${slot}" data-i="${it.id}" alt="">`;
+ return `<div class="card${on?' on':''}" data-s="${slot}" data-i="${esc(it.id)}"><div class="th">${th}</div><div class="nm">${esc(it.n)}</div>${it.sb?`<div class="sb">${esc(it.sb)}</div>`:''}</div>`;
+}
+function itemsOf(slot){
+ if(slot==='preset')return A.PRESETS.map(p=>({id:p.id,n:p.n,sb:p.a.body==='f'?'여자':'남자'}));
+ if(slot==='skin')return A.SKINS.map((c,i)=>({id:c,n:['블록 흰색','밝은 피부','보통 피부','살구 피부','구릿빛','갈색','진한 갈색','블록 노랑','초록','파랑','보라','분홍'][i]||'피부'}));
+ if(slot==='bodytype')return [{id:'m',n:'남자 기본'},{id:'f',n:'여자 기본'}];
+ return A.CAT[slot];
+}
+function isOn(slot,id){if(slot==='preset')return false;if(slot==='skin')return cur.skin===id;if(slot==='bodytype')return cur.body===id;return cur[slot]===id;}
+function drawList(){
+ const L=$('list');const slot=curSlot();
+ if(tab==='all'){
+  const sec=(t,slot,ids,go)=>`<div class="sec"><h2>${t}<button data-go="${go}">전체 보기</button></h2><div class="row">${ids.map(it=>cardHTML(slot,it,isOn(slot,it.id))).join('')}</div></div>`;
+  L.innerHTML=`<div id="banner"><b>AI게임장 대표 캐릭터</b><span>${ME.name?esc(ME.name)+'님의 캐릭터를 꾸며 보세요':'나만의 캐릭터를 꾸며 보세요'}</span>${[[70,20,40],[82,55,26],[62,62,34],[90,10,20]].map(a=>`<i style="left:${a[0]}%;top:${a[1]}%;width:${a[2]}px;height:${a[2]}px"></i>`).join('')}</div>`+
+   sec('추천 코디','preset',itemsOf('preset').slice(0,10),'avatar')+sec('인기 헤어','hair',A.CAT.hair.slice(1,11),'body:hair')+sec('모자','hat',A.CAT.hat.slice(1,12),'acc:hat')+
+   sec('날개와 등','back',A.CAT.back.slice(1),'acc:back')+sec('펫 친구','pet',A.CAT.pet.slice(1),'acc:pet')+sec('상의','top',A.CAT.top.slice(0,10),'cloth:top')+sec('표정','face',A.CAT.face.slice(0,10),'body:face');
+ } else {
+  L.innerHTML=`<div class="grid">${itemsOf(slot).map(it=>cardHTML(slot,it,isOn(slot,it.id))).join('')}</div>`;
+ }
+ L.querySelectorAll('img[data-s]').forEach(img=>requestThumb(img.dataset.s,img.dataset.i,img));
+ drawPalette();
+ focusT=HEAD_SLOTS.includes(slot)?1:0;
+}
+function refreshOn(){$('list').querySelectorAll('.card').forEach(c=>c.classList.toggle('on',isOn(c.dataset.s,c.dataset.i)));}
+$('list').onclick=e=>{const go=e.target.closest('[data-go]');if(go){const [t,s]=go.dataset.go.split(':');openTab(t,s);return;}
+ const c=e.target.closest('.card');if(!c)return;choose(c.dataset.s,c.dataset.i);};
+function drawPalette(){
+ const slot=curSlot(),P=$('pal');
+ if(!cur||!A.COLOR_SLOTS.includes(slot)||cur[slot]==='none'||(slot==='shoes'&&cur.shoes==='none')){P.style.display='none';return;}
+ const it=A.itemOf(slot,cur[slot]);const now=A.colorOf(cur,slot);
+ let h=`<div class="lbl">${esc(it.n)} 색</div>`+A.PALETTE.map(c=>`<span class="sw${c===now?' on':''}" data-k="${slot}" data-c="${c}" style="background:${c}"></span>`).join('')+(cur.c[slot]?`<button class="rst" data-k="${slot}">기본색</button>`:'');
+ if(slot==='top'&&it.c2){const n2=cur.c.shirt||it.c2;h+=`<div class="lbl" style="margin-top:6px">무늬 색</div>`+A.PALETTE.map(c=>`<span class="sw${c===n2?' on':''}" data-k="shirt" data-c="${c}" style="background:${c}"></span>`).join('')+(cur.c.shirt?`<button class="rst" data-k="shirt">기본색</button>`:'');}
+ P.innerHTML=h;P.style.display='flex';
+}
+$('pal').onclick=e=>{const s=e.target.closest('[data-k]');if(!s)return;change(d=>{if(s.dataset.c)d.c[s.dataset.k]=s.dataset.c;else delete d.c[s.dataset.k];});drawPalette();};
+
+// ===================== 바꾸기 · 되돌리기 =====================
+let hist=[],fut=[];
+function change(fn){const before=JSON.stringify(cur);const d=JSON.parse(before);fn(d);const nd=A.normalize(d);if(JSON.stringify(nd)===before)return false;
+ hist.push(before);if(hist.length>60)hist.shift();fut=[];cur=nd;rebuild();refreshOn();updUndo();markDirty();return true;}
+function choose(slot,id){
+ if(slot==='preset'){const p=A.PRESETS.find(p=>p.id===id);if(!p)return;change(d=>{const n=A.fromPreset(p);n.skin=d.skin;Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,n);});toast(p.n+' 코디를 입혔어요');return;}
+ if(slot==='skin'){change(d=>{d.skin=id;});return;}
+ if(slot==='bodytype'){change(d=>{d.body=id;});drawList();return;}
+ change(d=>{if(TOGGLE.includes(slot)&&d[slot]===id)d[slot]='none';else d[slot]=id;});
+ if(slot==='bg'||slot==='anim'){} drawPalette();
+}
+function updUndo(){$('undoBtn').disabled=!hist.length;$('redoBtn').disabled=!fut.length;}
+$('undoBtn').onclick=()=>{if(!hist.length)return;fut.push(JSON.stringify(cur));cur=A.normalize(JSON.parse(hist.pop()));rebuild();refreshOn();drawPalette();updUndo();markDirty();};
+$('redoBtn').onclick=()=>{if(!fut.length)return;hist.push(JSON.stringify(cur));cur=A.normalize(JSON.parse(fut.pop()));rebuild();refreshOn();drawPalette();updUndo();markDirty();};
+$('sexBtn').onclick=()=>{change(d=>{d.body=d.body==='f'?'m':'f';});thumbCache.clear();drawList();toast(cur.body==='f'?'여자 체형으로 바꿨어요':'남자 체형으로 바꿨어요');};
+$('spinBtn').onclick=()=>{autoSpin=!autoSpin;};
+$('zoomBtn').onclick=()=>{focusT=focusT>.5?0:1;};
+$('resetBtn').onclick=()=>{if(!confirm('기본 캐릭터로 되돌릴까요? (되돌리기 버튼으로 다시 돌아올 수 있어요)'))return;change(d=>{const n=JSON.parse(JSON.stringify(A.DEFAULTS[d.body]));Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,n);});};
+
+// ===================== 로그인 · 저장 =====================
+const ME={name:'',pid:'',token:'',online:false};
+let dirty=false,saveTm=0,saving=false,lastSaved='';
+function setSaveBtn(state){const b=$('saveBtn');b.classList.remove('done','err');
+ if(state==='saving')b.textContent='저장 중…';else if(state==='done'){b.textContent='저장됨 ✓';b.classList.add('done');}
+ else if(state==='err'){b.textContent='저장 못 함 · 다시 저장';b.classList.add('err');}else if(state==='local'){b.textContent='이 기기에 저장됨';b.classList.add('done');}else b.textContent='저장하기';}
+function markDirty(){dirty=true;A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now(),dirty:1});setSaveBtn('');clearTimeout(saveTm);saveTm=setTimeout(()=>saveNow(),1800);}
+async function saveNow(){
+ clearTimeout(saveTm);if(!cur)return;
+ const body=JSON.stringify(cur);
+ if(!ME.online||!ME.token){A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now(),dirty:1});dirty=false;setSaveBtn('local');return;}
+ if(saving){saveTm=setTimeout(saveNow,800);return;}
+ if(body===lastSaved){dirty=false;setSaveBtn('done');return;}
+ saving=true;setSaveBtn('saving');
+ const r=await A.req('/api/chat/avatar',{body:{avatar:cur},headers:{Authorization:'Bearer '+ME.token}});
+ saving=false;
+ if(r.ok){lastSaved=body;if(JSON.stringify(cur)===body){dirty=false;setSaveBtn('done');}A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now()});updMeImg();}
+ else if(r.status===429){saveTm=setTimeout(saveNow,2500);}
+ else if(r.status===401){setSaveBtn('err');showGate('need','로그인이 끝났어요. AI게임장에서 다시 로그인해 주세요.');}
+ else setSaveBtn('err');
+}
+$('saveBtn').onclick=()=>{saveNow();};
+window.addEventListener('pagehide',()=>{if(dirty&&ME.online&&ME.token&&cur){try{navigator.sendBeacon(A.API+'/api/chat/avatar',new Blob([JSON.stringify({token:ME.token,avatar:cur})],{type:'text/plain'}));}catch(e){}}});
+function showGate(kind,msg){const back=encodeURIComponent(location.origin+location.pathname);
+ if(kind==='nick'){$('gateT').textContent='AI게임장 별명이 필요해요';$('gateS').textContent=msg||'캐릭터 이름은 AI게임장 별명으로 보여요. AI게임장에서 별명을 먼저 정해 주세요.';}
+ else{$('gateT').textContent='🔒 로그인해야 이용할 수 있어요';$('gateS').textContent=msg||'AI게임장에서 구글 로그인을 하면 내 캐릭터를 만들고 모든 게임에서 쓸 수 있어요.';}
+ $('gateBtn').onclick=()=>{location.href=LOBBY+'?auth=login&returnTo='+back;};$('gate').style.display='flex';}
+function updMeImg(){try{const k='me|'+JSON.stringify(cur);const url=renderThumb('preset_me',k);$('meImg').innerHTML=`<img src="${url}" alt="">`;}catch(e){}}
+// 내 얼굴 그림 (왼쪽 아래 동그라미)
+const _mann=mannequin;mannequin=function(slot,id){if(slot==='preset_me')return JSON.parse(JSON.stringify(cur));return _mann(slot,id);};
+SLOT_VIEW.preset_me='head';
+function chooseFirst(){return new Promise(res=>{const m=$('first');
+ const keep=cur;cur=A.normalize(A.DEFAULTS.m);$('pickM').src=renderThumb('body','m');$('pickF').src=renderThumb('body','f');cur=keep;
+ m.style.display='flex';m.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{m.style.display='none';res(b.dataset.b);});});}
+function setWho(){$('who').innerHTML=ME.name?'<b>'+esc(ME.name)+'</b>님':'';tagEl.textContent=ME.name||'';if(ME.pid){$('pidTag').style.display='block';$('pidTag').textContent='캐릭터 번호 '+ME.pid;}}
+async function boot(){
+ cur=A.normalize(A.DEFAULTS.m);resize();rebuild();updUndo();drawTabs();drawList();loop();
+ const tok=A.lobbyToken();
+ try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ if(!tok){showGate('need');return;}
+ setSaveBtn('saving');$('saveBtn').textContent='로그인 확인 중…';
+ const r=await A.login(tok);
+ const c=A.cached();
+ if(r.ok){
+  ME.name=r.name;ME.pid=r.pid;ME.token=r.token;ME.online=true;setWho();
+  let a=r.avatar?A.normalize(r.avatar):null;
+  // 서버에 못 올린 이 기기의 최신 캐릭터가 있으면 그걸 써요
+  if(c&&c.dirty&&c.pid===r.pid&&(!r.at||c.t>r.at)){a=A.normalize(c.a);cur=a;rebuild();markDirty();}
+  else if(a){cur=a;lastSaved=JSON.stringify(a);rebuild();setSaveBtn('done');}
+  else{const b=await chooseFirst();cur=A.normalize(A.DEFAULTS[b]);rebuild();hist=[];updUndo();await saveNow();toast('캐릭터를 만들었어요! 마음껏 꾸며 보세요');}
+  thumbCache.clear();drawList();updMeImg();
+ } else if(r.code==='NEED_LOGIN'||r.code==='DUPLICATE_LOGIN'){setSaveBtn('');showGate('need',r.error);}
+ else if(r.code==='NEED_NICK'){setSaveBtn('');showGate('nick',r.error);}
+ else{ // 서버에 연결하지 못함: 이 기기에 남은 캐릭터로 꾸미기만
+  let nick='';try{nick=localStorage.getItem('aigameroom_nickname')||'';}catch(e){}
+  ME.name=(c&&c.name)||nick;ME.pid=(c&&c.pid)||'';setWho();
+  if(c){cur=A.normalize(c.a);rebuild();}
+  thumbCache.clear();drawList();updMeImg();setSaveBtn('');
+  toast('서버에 연결하지 못했어요. 지금은 이 기기에만 저장돼요',3500);
+ }
+}
+// ===================== 메뉴 · 설정 =====================
+$('side').onclick=e=>{const b=e.target.closest('button[data-nav]');if(!b)return;const n=b.dataset.nav;
+ if(n==='friends')toast('친구 목록과 친구 관리는 다음 업데이트에서 열려요');
+ else if(n==='talk')toast('대화는 다음 업데이트에서 열려요');
+ else if(n==='set')openSettings();};
+function openSettings(){const m=$('setM');m.querySelectorAll('.seg').forEach(s=>{s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',settings[s.dataset.k]===b.dataset.v));});m.style.display='flex';}
+$('setM').onclick=e=>{const b=e.target.closest('.seg button');if(b){const k=b.parentNode.dataset.k;settings[k]=b.dataset.v;saveSettings();openSettings();if(k==='q')resize();if(k==='sh'){renderer.shadowMap.enabled=settings.sh==='1';rebuild();}return;}
+ if(e.target===$('setM'))$('setM').style.display='none';};
+$('setClose').onclick=()=>{$('setM').style.display='none';};
+$('lobbyBtn').onclick=async()=>{await saveNow();location.href=LOBBY;};
+renderer.shadowMap.enabled=settings.sh==='1';
+window.__chat={get cur(){return cur},set cur(v){cur=A.normalize(v);rebuild();refreshOn();},openTab,choose,ME,saveNow};
+boot();
+})();
+</script>
+</body>
+</html>
