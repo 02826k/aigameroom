@@ -484,6 +484,7 @@
             if (token) ALL_TOKEN_KEYS.forEach((k) => localStorage.setItem(k, token));
             if (username) ALL_USER_KEYS.forEach((k) => localStorage.setItem(k, username));
             localStorage.setItem(VIP_KEY, String(Boolean(vip)));
+            try { if (window.__aigVipChanged) window.__aigVipChanged(Boolean(vip)); } catch (e) {}   // [CHAT] VIP가 되면 샵을 다시 불러와요
             if (nickname) {
               ALL_NICK_KEYS.forEach((k) => localStorage.setItem(k, nickname));
             }
@@ -1513,6 +1514,7 @@
       });
 
       window.__aigOpenLogin = () => openAuthModal(false);   // [CHAT] 채팅 탭의 '로그인하기' 버튼
+      window.__aigOpenVip = () => openVipModal();   // [CHAT] 샵(캐릭터 꾸미기)의 'VIP 가입하기' 버튼
       updateHeaderAuthBtn();
       renderList('');
       claimLobbySession();
@@ -1556,6 +1558,9 @@
         if (chat) AIGChat.refresh();
       }
       window.__aigSetTab = setTab;
+      // VIP가 되면 샵(캐릭터 꾸미기) 잠금을 풀려고 다시 불러와요
+      let vipNow = null; try { vipNow = localStorage.getItem('hero_clicker_is_vip') === 'true'; } catch (e) {}
+      window.__aigVipChanged = v => { if (vipNow === v) return; vipNow = v; const f = document.getElementById('shopFrame'); if (f && f.src) try { f.contentWindow.location.reload(); } catch (e) {} };
       let lastState = '';
       document.getElementById('lobbyTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
       AIGChat.init({

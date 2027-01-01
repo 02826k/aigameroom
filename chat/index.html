@@ -146,7 +146,7 @@ button{font-family:inherit;cursor:pointer}
    <button id="spinBtn" title="자동 회전">⟳</button>
    <button id="setBtn2" title="설정">⚙</button>
   </div>
-  <div id="tr"><div class="pid" id="pidTag" style="display:none"></div><button id="zoomBtn" title="얼굴 크게">🔍</button></div>
+  <div id="tr"><button id="zoomBtn" title="얼굴 크게">🔍</button></div>
   <div id="saveBar"><button id="resetBtn" title="기본 캐릭터로">↺</button><button id="saveBtn">저장하기</button></div>
  </section>
 </div>
@@ -171,7 +171,7 @@ button{font-family:inherit;cursor:pointer}
  <div class="set">이름표<div class="seg" data-k="tag"><button data-v="1">보이기</button><button data-v="0">숨기기</button></div></div>
  <button class="bigbtn gray" id="lobbyBtn">저장하고 AI게임장으로</button>
  <button class="bigbtn" id="setClose">닫기</button>
- <div class="ver">AI게임장 캐릭터 v4</div>
+ <div class="ver">AI게임장 캐릭터 v6</div>
 </div></div>
 
 <div id="toast"></div>
@@ -191,7 +191,7 @@ html:not(.embed) #setBtn2{display:none}
 'use strict';
 if(!window.THREE||!window.AIGAvatar){document.getElementById('loadErr').style.display='flex';return;}
 const A=AIGAvatar, $=id=>document.getElementById(id);
-const VERSION='v4';
+const VERSION='v6';
 const EMBED=document.documentElement.classList.contains('embed');
 const LOBBY='https://02826k.github.io/aigameroom/';
 const SET_KEY='aig_chat_settings_v1';
@@ -385,7 +385,7 @@ let dirty=false,saveTm=0,saving=false,lastSaved='';
 function setSaveBtn(state){const b=$('saveBtn');b.classList.remove('done','err');
  if(state==='saving')b.textContent='저장 중…';else if(state==='done'){b.textContent='저장됨 ✓';b.classList.add('done');}
  else if(state==='err'){b.textContent='저장 못 함 · 다시 저장';b.classList.add('err');}else if(state==='local'){b.textContent='이 기기에 저장됨';b.classList.add('done');}else b.textContent='저장하기';}
-function markDirty(){dirty=true;A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now(),dirty:1});setSaveBtn('');clearTimeout(saveTm);saveTm=setTimeout(()=>saveNow(),1800);}
+function markDirty(){if(ME.online&&!ME.vip)return;dirty=true;A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now(),dirty:1});setSaveBtn('');clearTimeout(saveTm);saveTm=setTimeout(()=>saveNow(),1800);}
 async function saveNow(){
  clearTimeout(saveTm);if(!cur)return;
  const body=JSON.stringify(cur);
@@ -397,12 +397,16 @@ async function saveNow(){
  saving=false;
  if(r.ok){lastSaved=body;if(JSON.stringify(cur)===body){dirty=false;setSaveBtn('done');}A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now()});updMeImg();if(window.AIGChat)AIGChat.setMyAvatar(r.avatar||cur);}
  else if(r.status===429){saveTm=setTimeout(saveNow,2500);}
+ else if(r.code==='NEED_VIP'){dirty=false;ME.vip=false;setSaveBtn('');showGate('vip');}
  else if(r.status===401){setSaveBtn('err');showGate('need','로그인이 끝났어요. AI게임장에서 다시 로그인해 주세요.');}
  else setSaveBtn('err');
 }
 $('saveBtn').onclick=()=>{saveNow();};
 window.addEventListener('pagehide',()=>{if(dirty&&ME.online&&ME.token&&cur){try{navigator.sendBeacon(A.API+'/api/chat/avatar',new Blob([JSON.stringify({token:ME.token,avatar:cur})],{type:'text/plain'}));}catch(e){}}});
 function showGate(kind,msg){const back=encodeURIComponent(location.origin+location.pathname);
+ if(kind==='vip'){$('gateT').textContent='👑 VIP만 이용할 수 있어요';$('gateS').innerHTML=msg||'캐릭터 꾸미기는 <b>VIP 전용</b>이에요. VIP가 되면 얼굴·머리·옷·장신구를 마음껏 꾸미고, 꾸민 캐릭터가 친구 목록과 모든 게임에 나와요.<br><span style="font-size:12px;color:#7a7f8e">VIP가 아니면 남자·여자 기본 캐릭터로 보여요.</span>';$('gateBtn').textContent='👑 VIP 가입하기';
+  $('gateBtn').onclick=()=>{if(EMBED){try{if(parent.__aigOpenVip){parent.__aigOpenVip();return;}}catch(e){}top.location.href=LOBBY+'?auth=vip';return;}location.href=LOBBY+'?auth=vip';};$('gate').style.display='flex';return;}
+ $('gateBtn').textContent='AI게임장에서 로그인하기';
  if(kind==='nick'){$('gateT').textContent='AI게임장 별명이 필요해요';$('gateS').textContent=msg||'캐릭터 이름은 AI게임장 별명으로 보여요. AI게임장에서 별명을 먼저 정해 주세요.';}
  else{$('gateT').textContent='🔒 로그인해야 이용할 수 있어요';$('gateS').textContent=msg||'AI게임장에서 구글 로그인을 하면 내 캐릭터를 만들고 모든 게임에서 쓸 수 있어요.';}
  $('gateBtn').onclick=()=>{if(EMBED){try{if(parent.__aigOpenLogin){parent.__aigOpenLogin();return;}}catch(e){}top.location.href=LOBBY+'?auth=login';return;}location.href=LOBBY+'?auth=login&returnTo='+back;};$('gate').style.display='flex';}
@@ -413,7 +417,7 @@ SLOT_VIEW.preset_me='head';
 function chooseFirst(){return new Promise(res=>{const m=$('first');
  const keep=cur;cur=A.normalize(A.DEFAULTS.m);$('pickM').src=renderThumb('body','m');$('pickF').src=renderThumb('body','f');cur=keep;
  m.style.display='flex';m.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{m.style.display='none';res(b.dataset.b);});});}
-function setWho(){$('who').innerHTML=ME.name?'<b>'+esc(ME.name)+'</b>님':'';tagEl.textContent=ME.name||'';if(ME.pid){$('pidTag').style.display='block';$('pidTag').textContent='캐릭터 번호 '+ME.pid;}}
+function setWho(){$('who').innerHTML=ME.name?'<b>'+esc(ME.name)+'</b>님':'';tagEl.textContent=ME.name||'';}
 async function boot(){
  cur=A.normalize(A.DEFAULTS.m);resize();rebuild();updUndo();drawTabs();drawList();loop();
  const tok=A.lobbyToken();
@@ -423,13 +427,16 @@ async function boot(){
  const r=await A.login(tok);
  const c=A.cached();
  if(r.ok){
-  ME.name=r.name;ME.pid=r.pid;ME.token=r.token;ME.online=true;setWho();
+  ME.name=r.name;ME.pid=r.pid;ME.token=r.token;ME.online=true;ME.vip=!!r.vip;setWho();
+  // v8: 꾸미기는 VIP만. VIP가 아니면 잠금 화면 (이미 꾸며 둔 캐릭터는 서버에 그대로 보관돼요)
+  if(!ME.vip){cur=A.normalize(r.avatar||A.DEFAULTS.m);rebuild();thumbCache.clear();drawList();updMeImg();setSaveBtn('');$('saveBtn').textContent='VIP 전용';showGate('vip');return;}
   let a=r.avatar?A.normalize(r.avatar):null;
   // 서버에 못 올린 이 기기의 최신 캐릭터가 있으면 그걸 써요
   if(c&&c.dirty&&c.pid===r.pid&&(!r.at||c.t>r.at)){a=A.normalize(c.a);cur=a;rebuild();markDirty();}
   else if(a){cur=a;lastSaved=JSON.stringify(a);rebuild();setSaveBtn('done');}
   else{const b=await chooseFirst();cur=A.normalize(A.DEFAULTS[b]);rebuild();hist=[];updUndo();await saveNow();toast('캐릭터를 만들었어요! 마음껏 꾸며 보세요');}
   thumbCache.clear();drawList();updMeImg();
+  if(EMBED&&a){try{if(parent.AIGChat)parent.AIGChat.setMyAvatar(a);}catch(e){}}
  } else if(r.code==='NEED_LOGIN'||r.code==='DUPLICATE_LOGIN'){setSaveBtn('');showGate('need',r.error);}
  else if(r.code==='NEED_NICK'){setSaveBtn('');showGate('nick',r.error);}
  else{ // 서버에 연결하지 못함: 이 기기에 남은 캐릭터로 꾸미기만

@@ -544,7 +544,8 @@ async function login(token) {
   token = token || lobbyToken();
   if (!token) return { ok: false, code: 'NEED_LOGIN' };
   const r = await req('/api/chat/login', { body: { token }, ms: 9000 });
-  if (r.ok && r.avatar) setCache({ name: r.name, pid: r.pid, a: r.avatar, t: Date.now() });
+  if (r.ok && r.vip === false) { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} } // v8: VIP가 아니면 남/여 기본 캐릭터만
+  else if (r.ok && r.avatar) setCache({ name: r.name, pid: r.pid, a: r.avatar, t: Date.now() });
   return r;
 }
 async function loadMine() {
