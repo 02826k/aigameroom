@@ -100,8 +100,21 @@ body.touch #gchat{bottom:auto;top:112px;width:min(300px,64vw)}
 .ptile img{width:60px;height:60px;display:block;margin:0 auto}
 .ptile.lock img{filter:brightness(0)}
 .ptile.sel,.card.sel{outline:3px solid #ffe14a}
-#roulWheel{width:260px;height:260px;border-radius:50%;border:6px solid #000;margin:6px auto;position:relative;transition:transform 3.2s cubic-bezier(.15,.8,.2,1)}
-#roulPin{width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #ff3b30;margin:0 auto -14px;position:relative;z-index:2;filter:drop-shadow(0 2px 0 #000)}
+/* v10 몬스터 룰렛 창 */
+.roulZones{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:760px;margin:0 auto}
+.roulZones .zbtn{margin:0;text-align:center;white-space:nowrap;padding:4px 4px}
+.roulMain{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#roulBox{position:relative;width:290px;height:306px;flex:0 0 auto}
+#roulCv{position:absolute;left:0;top:16px;width:290px;height:290px}
+#roulPin{position:absolute;left:50%;top:0;width:34px;height:44px;margin-left:-17px;z-index:2;transform-origin:50% 8px;filter:drop-shadow(0 3px 0 #000)}
+#roulPin:before{content:'';position:absolute;left:0;top:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:40px solid #ff3b30}
+#roulPin:after{content:'';position:absolute;left:11px;top:2px;width:12px;height:12px;border-radius:50%;background:#ffe14a;border:2px solid #7a3a00}
+.roulSide{width:290px;flex:0 0 auto}
+.roulSide .rowl{padding:2px 8px;margin-bottom:5px;transition:transform .2s,box-shadow .2s}.roulSide .rowl img{width:36px!important;height:36px!important}
+.roulSide .rowl.win{transform:scale(1.04);box-shadow:0 0 0 3px #ffe14a,0 0 18px #ffe14a;animation:rwin .35s ease-in-out 4 alternate}
+@keyframes rwin{to{box-shadow:0 0 0 3px #fff,0 0 28px #ffd84a}}
+#roulRes{margin-top:6px;min-height:40px;padding:5px 8px;border-radius:12px;background:#0f182e;border:3px solid #050a18;text-align:center;font-weight:900;font-size:14px;line-height:1.4}#roulRes small{font-size:12px}
+#roulRes:empty{visibility:hidden}
 .zbtn{display:inline-block;margin:3px;padding:6px 12px;border-radius:10px;border:3px solid #050a18;font-weight:900;cursor:pointer;background:#26324f}
 .zbtn.on{background:linear-gradient(#5ec3ff,#2a86ea)}.zbtn.off{opacity:.45;cursor:default}
 #autoBtn{position:absolute;right:16%;top:44%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#b98cff,#7c3cf0);border:4px solid #2a0b6a;box-shadow:0 5px 0 #2a0b6a;display:none;align-items:center;justify-content:center;font-size:48px;cursor:pointer}
@@ -325,7 +338,7 @@ input[type=range]{width:100%}
 'use strict';
 (function(){
 if(!window.THREE){document.getElementById('loadErr').style.display='flex';return;}
-const VERSION='v9';
+const VERSION='v10';
 const $=id=>document.getElementById(id);
 const R=Math.random, PI=Math.PI;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -952,7 +965,10 @@ function spawnAnimal(k,sp,near,id,seed,t0,slot,opt){
  if(sp.id==='monkey'){a.monkey=true;a.speed*=2.4;}
  // v9: 룰렛 몬스터 (머리 위 이름표 + 3분 뒤 사라짐)
  if(opt){a.roul=opt;if(opt.reach!=null)a.reach=opt.reach;a.life=opt.life||180;
-  a.lab=makeLabel('',1500);setLabel(a.lab,'<span class="nm" style="color:#ff8ae8">🎡 '+(opt.mine?'내':esc(opt.bn||'')+'의')+' 룰렛 몬스터</span><br>'+itemTitle({s:sp.id,mu:opt.mu||''})+' <span class="r">'+sizeName(opt.m||1)+' x'+(opt.m||1)+'</span>');}
+  a.lab=makeLabel('',1500);
+  // 멀리서도 보이는 분홍 빛기둥 (안개에 안 가려져요)
+  if(!window.ROUL_BEAM_GEO){window.ROUL_BEAM_GEO=new THREE.CylinderGeometry(.6,.6,90,10,1,true);window.ROUL_BEAM_GEO.translate(0,45,0);}
+  a.beam=new THREE.Mesh(ROUL_BEAM_GEO,new THREE.MeshBasicMaterial({color:opt.mine?0xff5ad8:0xffa84a,transparent:true,opacity:.35,fog:false,depthWrite:false,side:THREE.DoubleSide}));scene.add(a.beam);setLabel(a.lab,'<span class="nm" style="color:#ff8ae8">🎡 '+(opt.mine?'내':esc(opt.bn||'')+'의')+' 룰렛 몬스터</span><br>'+itemTitle({s:sp.id,mu:opt.mu||''})+' <span class="r">'+sizeName(opt.m||1)+' x'+(opt.m||1)+'</span>');}
  a.g.traverse(o=>{if(o.isMesh)o.userData.animal=a;});scene.add(a.g);animals.push(a);return a;}
 let localAnimId=0;
 // 다음 구간(쉬기 → 걷기)을 seed로 만들어요
@@ -969,7 +985,7 @@ function animalPos(a,t){// t = t0 이후 지난 초
 function spawnAll(){for(let k=0;k<ZONES.length;k++){const n=ZONE_COUNTS[k]||6;for(let i=0;i<n;i++)spawnAnimal(k,null,k===0&&i<3,null,null,null,i);}}
 // (혼자 하기 때 내 컴퓨터에서 낸 룰렛 몬스터는 서버에 다시 붙어도 남겨 둬요)
 function clearAnimals(){for(let i=animals.length-1;i>=0;i--){const a=animals[i];if(a.special||(a.roul&&a.id<0))continue;removeAnimal(a);}}
-function removeAnimal(a){scene.remove(a.g);const i=animals.indexOf(a);if(i>=0)animals.splice(i,1);if(a.lab){a.lab.d.remove();const j=labels.indexOf(a.lab);if(j>=0)labels.splice(j,1);a.lab=null;}}
+function removeAnimal(a){scene.remove(a.g);const i=animals.indexOf(a);if(i>=0)animals.splice(i,1);if(a.lab){a.lab.d.remove();const j=labels.indexOf(a.lab);if(j>=0)labels.splice(j,1);a.lab=null;}if(a.beam){scene.remove(a.beam);a.beam.material.dispose();a.beam=null;}}
 // 원숭이 도발: 저격대 쪽을 보고 두 팔을 번갈아 흔들며 폴짝폴짝 + 고개 까딱 + 꼬리 붕붕
 function monkeyTaunt(a,u){const A=a.A;const k=clamp(u/.25,0,1)*clamp((2.6-u)/.25,0,1);
  A.arms.forEach((m,i)=>{m.p.rotation.x=-k*(2.5+Math.sin(u*14+i*PI)*.5);m.p.rotation.z=(i?1:-1)*k*.35;});
@@ -979,14 +995,14 @@ function monkeyTaunt(a,u){const A=a.A;const k=clamp(u/.25,0,1)*clamp((2.6-u)/.25
  return Math.abs(Math.sin(u*7))*.5*k*a.sp.spec.s;}
 function updateAnimals(dt,slow){const now=nowS();
  for(const a of animals){if(a.frozen)continue;a.t+=dt;
-  if(a.special||a.roul){a.life-=dt;if(a.life<=0){removeAnimal(a);if(a.special)toast('✨ '+a.sp.name+'이(가) 사라졌어요');else if(a.roul.mine)toast('🎡 룰렛 몬스터 '+a.sp.name+'이(가) 사라졌어요');continue;}}
+  if(a.special||a.roul){a.life-=dt;if(a.life<=0){removeAnimal(a);if(a.special)toast('✨ '+josa(a.sp.name,'이','가')+' 사라졌어요');else if(a.roul.mine)toast('🎡 룰렛 몬스터 '+josa(a.sp.name,'이','가')+' 사라졌어요');continue;}}
   const [x,z,ry]=animalPos(a,Math.max(0,(now-a.t0)/1000));a.x=x;a.z=z;
   const tau=a.monkey&&a.taunt>=0;const fr=tau?Math.atan2(POST.x-a.x,POST.z-a.z):ry;
   if(fr!=null){let dr=fr-a.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));a.g.rotation.y+=dr*Math.min(1,dt*(tau?10:(a.monkey?12:6)));}
   const moving=a.moving;animAnimal(a.A,a.t,a.speed*3.2,moving);
   let y=a.baseY;if(tau)y+=monkeyTaunt(a,a.taunt);else if(a.monkey){if(a.A.head)a.A.head.rotation.z=0;for(const m of a.A.arms)m.p.rotation.z=0;}if(a.A.kind==='hop'&&moving)y+=Math.abs(Math.sin(a.t*a.speed*2.2))*.6*a.sp.spec.s;if(a.fly)y+=Math.sin(a.t*1.7+a.ph)*.5;
   if(a.A.kind==='slide'&&a.A.body)a.A.body.scale.z=1+Math.sin(a.t*4)*.05;
-  a.g.position.set(a.x,y,a.z);if(a.lab){a.lab.on=true;a.lab.p.set(a.x,y+(a.A.h||1.5)*a.g.scale.x+.8,a.z);}}
+  a.g.position.set(a.x,y,a.z);if(a.lab){a.lab.on=true;a.lab.p.set(a.x,y+(a.A.h||1.5)*a.g.scale.x+.8,a.z);}if(a.beam){a.beam.position.set(a.x,0,a.z);a.beam.material.opacity=.22+Math.sin(a.t*4)*.12;}}
 }
 
 // ===================== PEN =====================
@@ -1618,7 +1634,7 @@ async function connectSocket(){
   clockOff=NET.pingOff!=null?NET.pingOff:(w.now-Date.now());if(Array.isArray(w.counts))ZONE_COUNTS=w.counts;
   for(const id of [...NET.players.keys()])removeRemote(id);
   const prev=myPlot;setMyPlot(w.plot);if(mode==='walk'&&w.plot!==prev)player.pos.set(PLOTX[w.plot],0,34);
-  clearAnimals();(w.anim||[]).forEach(a=>spawnAnimal(a[0],null,a[0]===0&&a[1]<3,a[2],a[3],a[4],a[1]));(w.extra||[]).forEach(spawnRoulAnimal);
+  clearAnimals();(w.anim||[]).forEach(a=>spawnAnimal(a[0],null,a[0]===0&&a[1]<3,a[2],a[3],a[4],a[1]));(w.extra||[]).forEach(a=>spawnRoulAnimal(a,w.now));
   (w.players||[]).forEach(addRemote);setRanks(w.ranks);myPlaces=w.places||null;drawBoards();sendStats();NET.penDirty=true;NET.last=null;refreshPlotLabels();
   toast('🏠 '+w.room+'번 방 · 내 우리는 '+(w.plot+1)+'번 땅'+(w.players&&w.players.length?' · '+w.players.length+'명과 함께해요':''),4);if(wasOff)toast('🔌 서버에 다시 연결됐어요');});
  sock.on('pjoin',P=>{addRemote(P);toast('👋 '+esc(P.name)+'님이 들어왔어요');refreshPlotLabels();});
@@ -1628,15 +1644,15 @@ async function connectSocket(){
  sock.on('ppen',m=>{const R=NET.players.get(m.id);if(!R)return;R.pen=m.pen||[];R.inc=m.inc||0;buildRemotePen(R);refreshPlotLabels();});
  sock.on('pst',m=>{const R=NET.players.get(m.id);if(!R)return;R.rg=m.rg;R.inc=m.inc;refreshPlotLabels();});
  sock.on('gone',m=>{const a=animals.find(x=>x.id===m.id);const R=NET.players.get(m.by);
-  if(m.exp){if(a&&!(cine&&cine.a===a)){removeAnimal(a);if(a.roul&&a.roul.mine)toast('🎡 룰렛 몬스터 '+a.sp.name+'이(가) 사라졌어요');}return;}
+  if(m.exp){if(a&&!(cine&&cine.a===a)){removeAnimal(a);if(a.roul&&a.roul.mine)toast('🎡 룰렛 몬스터 '+josa(a.sp.name,'이','가')+' 사라졌어요');}return;}
   if(cine&&cine.a&&cine.a.id===m.id){cine.claim='lost';cine.lostBy=R?R.name:'';return;}
   if(!a)return;const pos=a.g.position.clone();burst(pos.clone().add(new THREE.Vector3(0,1,0)),a.sp.spec.c,12,7,.25);
   if(R){floatNum(pos.clone().add(new THREE.Vector3(0,3,0)),'🎯 '+esc(R.name),'#ffe14a');const src=new THREE.Vector3(POST.x+remoteOff(R),2,POST.z-1);tracer(src,pos,0xffe14a,.35,.08);}
   removeAnimal(a);});
  sock.on('spawn',a=>{const k=a[0],i=a[1];const old=animals.find(x=>!x.special&&x.zone===k&&x.slot===i&&x.id>0);if(old&&!(cine&&cine.a===old))removeAnimal(old);spawnAnimal(k,null,k===0&&i<3,a[2],a[3],a[4],i);});
- sock.on('rspawn',a=>{const x=spawnRoulAnimal(a);if(!x)return;const Z=ZONES[x.zone];
-  if(x.roul.mine){if(roulPend&&roulPend.s===a[2]&&roulPend.k===a[1])roulPend.got=true;roulShow(roulSpawnText(x));}
-  else toast('🎡 '+esc(a[9]||'누군가')+'님의 룰렛 몬스터 <b>'+x.sp.name+'</b>이(가) '+Z.ic+' '+Z.name+'에 나타났어요! 먼저 맞히는 사람이 가져가요',4);});
+ sock.on('rspawn',a=>{const x=spawnRoulAnimal(a,a&&a[6]);if(!x)return;const Z=ZONES[x.zone];
+  if(x.roul.mine){if(roulPend&&roulPend.s===a[2]&&roulPend.k===a[1])roulPend.got=true;roulMine(x);}
+  else toast('🎡 '+esc(a[9]||'누군가')+'님의 룰렛 몬스터 <b>'+josa(x.sp.name,'이','가')+'</b> '+Z.ic+' '+Z.name+'에 나타났어요! 분홍 빛기둥을 찾아 먼저 맞히면 가져가요',4);});
  sock.on('ranks',r=>setRanks(r));
  sock.on('myrank',pl=>{myPlaces=pl;drawBoards();});
  // v9: 새 창이 로그인하면 서버가 먼저 'flush'로 지금 진행을 받아 저장한 다음에 이 창을 끊어요
@@ -1761,46 +1777,102 @@ function buildRoulette(){const c=cvs(256,256),g=c.getContext('2d');let a=-PI/2;c
  const pin=new THREE.Mesh(BOX,mat(0xff3b30));pin.scale.set(.4,.7,.4);pin.position.set(ROUL.x,6.15,ROUL.z-.1);pin.rotation.z=PI/4;scene.add(pin);}
 function openRoulette(){roulZone=Math.min(roulZone,lastZone);if(!roulZone)roulZone=lastZone;openPanel('roul','🎡 몬스터 룰렛');}
 function roulSegs(k){const list=zoneSpecies(k).sort((a,b)=>a.rar-b.rar);const tot=list.reduce((t,s)=>t+ROUL_W[s.rar],0);let a=0;return list.map(sp=>{const w=ROUL_W[sp.rar]/tot*360;const seg={sp,a0:a,a1:a+w,pct:Math.round(ROUL_W[sp.rar]/tot*100)};a+=w;return seg;});}
-function renderRoulette(B,F){const k=roulZone;const segs=roulSegs(k);
- const grad='conic-gradient('+segs.map(sg=>ROUL_COL[sg.sp.rar]+' '+sg.a0.toFixed(1)+'deg '+sg.a1.toFixed(1)+'deg').join(',')+')';
- let h='<div style="text-align:center;font-weight:900;margin-bottom:6px">구역 고르기</div><div style="text-align:center">'+ZONES.map((Z,i)=>'<span class="zbtn'+(i===k?' on':'')+(i>lastZone?' off':'')+'" data-z="'+i+'">'+Z.ic+' '+Z.name+(i>lastZone?' 🔒':'')+'</span>').join('')+'</div>';
- h+='<div style="display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px"><div><div id="roulPin"></div><div id="roulWheel" style="background:'+grad+';transform:rotate('+roulAngle+'deg)"></div></div>';
- h+='<div style="min-width:220px">'+segs.map(sg=>'<div class="rowl" style="padding:4px;margin-bottom:5px"><img src="'+animalThumb(sg.sp.id,'')+'" style="width:44px;height:44px"><div class="t st1"><span style="color:'+RAR[sg.sp.rar].c+'">'+RAR[sg.sp.rar].n+'</span> '+(S.disc[sg.sp.id]?sg.sp.name:'???')+'<small>'+sg.pct+'% · 기본 '+money(baseInc(sg.sp,k))+'/s</small></div></div>').join('')+
-  '<button class="btn gold" id="roulGo" style="width:100%;font-size:20px" '+(roulBusy?'disabled':'')+'>'+(roulBusy?'돌리는 중…':'🎡 '+money(roulPrice(k))+' 돌리기')+'</button><div id="roulRes" class="st1" style="text-align:center;font-weight:900;margin-top:6px;min-height:22px">'+roulLast+'</div></div></div>';
+function renderRoulette(B,F){const k=roulZone;const segs=roulSegs(k);roulCurSegs=segs;roulImgs(segs);
+ let h='<div style="text-align:center;font-weight:900;margin-bottom:8px">구역 고르기</div><div class="roulZones">'+ZONES.map((Z,i)=>'<span class="zbtn'+(i===k?' on':'')+(i>lastZone?' off':'')+'" data-z="'+i+'">'+Z.ic+' '+Z.name+(i>lastZone?' 🔒':'')+'</span>').join('')+'</div>';
+ h+='<div class="roulMain"><div id="roulBox"><div id="roulPin"></div><canvas id="roulCv" width="600" height="600"></canvas></div>';
+ h+='<div class="roulSide">'+segs.map((sg,i)=>'<div class="rowl'+(roulWin===i&&!roulBusy?' win':'')+'" data-rs="'+i+'"><img src="'+animalThumb(sg.sp.id,'')+'" style="width:44px;height:44px"><div class="t st1"><span style="color:'+RAR[sg.sp.rar].c+'">'+RAR[sg.sp.rar].n+'</span> '+(S.disc[sg.sp.id]?sg.sp.name:'???')+'<small>'+sg.pct+'% · 기본 '+money(baseInc(sg.sp,k))+'/s</small></div></div>').join('')+
+  '<button class="btn gold" id="roulGo" style="width:100%;font-size:20px;margin-top:2px" '+(roulBusy?'disabled':'')+'>'+(roulBusy?'돌리는 중…':'🎡 '+money(roulPrice(k))+' 돌리기')+'</button><div id="roulRes" class="st1">'+roulLast+'</div></div></div>';
  B.innerHTML=h;
- B.querySelectorAll('[data-z]').forEach(el=>el.onclick=()=>{const z=+el.dataset.z;if(z>lastZone||roulBusy){if(z>lastZone)toast('🔒 범위 '+fmt(ZONES[z].req)+'부터 열려요');return;}roulZone=z;roulLast='';renderPanel();});
+ B.querySelectorAll('[data-z]').forEach(el=>el.onclick=()=>{const z=+el.dataset.z;if(z>lastZone||roulBusy){if(z>lastZone)toast('🔒 범위 '+fmt(ZONES[z].req)+'부터 열려요');return;}roulZone=z;roulLast='';roulWin=-1;renderPanel();});
  $('roulGo').onclick=spinRoulette;
+ drawRoulette();
  F.innerHTML='🎡 뽑은 몬스터는 그 구역에 3분 동안 나와요 · 먼저 맞힌 사람이 가져가요 · 크기 보통 50%·x2 30%·x3 15%·x5 5% · 가끔 황금·루비';}
 const ROUL_LIFE=180;
-let roulPend=null;
+let roulPend=null,roulCurSegs=[],roulWin=-1,roulGlow=0,roulPinKick=0;const roulImgCache={};
+function roulImgs(segs){for(const sg of segs){const key=sg.sp.id;if(!roulImgCache[key]){const im=new Image();im.onload=()=>drawRoulette();im.src=animalThumb(sg.sp.id,'');roulImgCache[key]=im;}}}
+// 받침(받침 있으면 a, 없으면 b): 별토끼 → '를', 원숭이 → '가'
+function josa(w,a,b){w=String(w||'');const c=w.charCodeAt(w.length-1);if(!(c>=0xAC00&&c<=0xD7A3))return w+a+'('+b+')';return w+(((c-0xAC00)%28)?a:b);}
+// 룰렛 휠 그리기 (캔버스): 칸 테두리 · 칸 위 몬스터 아이콘 · 금색 테두리 · 전구 · 가운데 허브 · 당첨 칸 반짝임
+function drawRoulette(){const cv=$('roulCv');if(!cv)return;const g=cv.getContext('2d'),W=600,C=300,RO=286,RI=250;const segs=roulCurSegs;if(!segs.length)return;
+ g.clearRect(0,0,W,W);g.save();g.translate(C,C);
+ // 바깥 금색 테두리
+ let gr=g.createRadialGradient(0,0,RI,0,0,RO);gr.addColorStop(0,'#7a4a00');gr.addColorStop(.35,'#ffe27a');gr.addColorStop(.7,'#f0a81a');gr.addColorStop(1,'#6a3a00');
+ g.fillStyle=gr;g.beginPath();g.arc(0,0,RO,0,PI*2);g.fill();g.lineWidth=6;g.strokeStyle='#2a1600';g.stroke();
+ // 전구 (돌 때는 깜빡여요)
+ const nb=20,tt=performance.now()/1000;for(let i=0;i<nb;i++){const a=i/nb*PI*2,x=Math.cos(a)*(RO+RI)/2,y=Math.sin(a)*(RO+RI)/2;const on=roulBusy?((i+Math.floor(tt*10))%2===0):((i+Math.floor(tt*2))%3!==0);
+  g.beginPath();g.arc(x,y,8,0,PI*2);g.fillStyle=on?'#fffbe0':'#b07a20';g.fill();if(on){g.beginPath();g.arc(x,y,13,0,PI*2);g.fillStyle='rgba(255,240,150,.35)';g.fill();}}
+ // 칸 (돌아가는 부분)
+ g.save();g.rotate(roulAngle*PI/180);
+ const baseCols=['#d8dee8','#7dff6a','#59b8ff','#c98aff'],darkCols=['#9aa4b4','#3fbf3a','#2a86d8','#8a4ae0'];
+ segs.forEach((sg,i)=>{const a0=(sg.a0-90)*PI/180,a1=(sg.a1-90)*PI/180;const gg=g.createRadialGradient(0,0,20,0,0,RI);gg.addColorStop(0,baseCols[sg.sp.rar]);gg.addColorStop(1,darkCols[sg.sp.rar]);
+  g.beginPath();g.moveTo(0,0);g.arc(0,0,RI,a0,a1);g.closePath();g.fillStyle=gg;g.fill();
+  if(i===roulWin&&roulGlow>0){g.fillStyle='rgba(255,255,200,'+(.55*Math.abs(Math.sin(roulGlow*9))).toFixed(2)+')';g.fill();}
+  g.lineWidth=5;g.strokeStyle='#1a1a2a';g.stroke();
+  // 몬스터 아이콘 (칸 가운데)
+  const am=(a0+a1)/2,span=a1-a0,ir=span>1.2?RI*.6:RI*.68,sz=Math.min(104,Math.max(44,span*RI*.55));const im=roulImgCache[sg.sp.id];
+  g.save();g.translate(Math.cos(am)*ir,Math.sin(am)*ir);g.rotate(am+PI/2);
+  if(im&&im.complete&&im.naturalWidth){g.drawImage(im,-sz/2,-sz/2,sz,sz);}
+  g.font='900 '+(sz>60?26:20)+'px "Malgun Gothic",sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(sg.pct+'%',0,sz/2+20);g.fillText(sg.pct+'%',0,sz/2+20);g.restore();});
+ g.restore();
+ // 안쪽 그림자 + 가운데 허브
+ g.beginPath();g.arc(0,0,RI,0,PI*2);g.lineWidth=8;g.strokeStyle='rgba(0,0,0,.35)';g.stroke();
+ gr=g.createRadialGradient(-10,-12,4,0,0,52);gr.addColorStop(0,'#fff6c8');gr.addColorStop(.5,'#ffc82a');gr.addColorStop(1,'#8a5200');
+ g.beginPath();g.arc(0,0,48,0,PI*2);g.fillStyle=gr;g.fill();g.lineWidth=6;g.strokeStyle='#2a1600';g.stroke();
+ g.font='900 44px "Segoe UI Emoji","Apple Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🎡',0,3);
+ // 당첨 빛
+ if(roulGlow>0){g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(0,-RI*.7,10,0,-RI*.7,170);rg.addColorStop(0,'rgba(255,240,160,'+(.5*Math.min(1,roulGlow)).toFixed(2)+')');rg.addColorStop(1,'rgba(255,240,160,0)');g.fillStyle=rg;g.fillRect(-C,-C,W,W);g.globalCompositeOperation='source-over';}
+ g.restore();
+ const pin=$('roulPin');if(pin)pin.style.transform='rotate('+(-roulPinKick*28).toFixed(1)+'deg)';}
+// 휠 애니메이션 (창을 닫아도 결과는 정해진 시간에 나와요)
+let roulAnim=null;
+function roulFrame(){const A=roulAnim;if(!A)return;const now=performance.now();const f=Math.min(1,(now-A.t0)/A.dur);const e=1-Math.pow(1-f,4);
+ const prev=roulAngle;roulAngle=A.from+(A.to-A.from)*e;
+ // 바늘이 칸 경계를 지날 때 '틱' 소리 + 바늘 튕김
+ const segAt=ang=>{const p=((360-(ang%360))%360+360)%360;let k=0;roulCurSegs.forEach((sg,i)=>{if(p>=sg.a0&&p<sg.a1)k=i;});return Math.floor(ang/360)*100+k;};
+ if(segAt(prev)!==segAt(roulAngle)){SFX.dice();roulPinKick=1;}
+ roulPinKick=Math.max(0,roulPinKick-.18);
+ drawRoulette();
+ if(f<1)requestAnimationFrame(roulFrame);else{roulAnim=null;roulPinKick=0;drawRoulette();}}
+function roulGlowFrame(){if(roulGlow<=0){drawRoulette();return;}roulGlow-=1/60;drawRoulette();requestAnimationFrame(roulGlowFrame);}
 // 가장 먼 구역에서 뽑으면 내 범위 안쪽에서만 돌아다니게 해요
 function roulReach(k){if(k!==lastZone)return null;const za=zoneRange(k)[0];return Math.round(Math.min(-(maxDist()-3),za-5)*10)/10;}
 // a = [id, 구역, 종류, 크기, 돌연변이, seed, t0, 사라지는 시각, 내보낸 사람, 이름, 가까운 한계 z]
-function spawnRoulAnimal(a){if(!Array.isArray(a))return null;const [id,k,s,m,mu,seed,t0,until,by,bn,r]=a;const sp=SP[s];
+// srvNow = 그때 서버 시각 (남은 시간을 기기 시계와 상관없이 계산해요)
+function spawnRoulAnimal(a,srvNow){if(!Array.isArray(a))return null;const [id,k,s,m,mu,seed,t0,until,by,bn,r]=a;const sp=SP[s];
  if(!sp||sp.special||sp.zone!==k||animals.some(x=>x.id===id))return null;
- const life=(until-nowS())/1000;if(!(life>1))return null;
+ const life=Math.min(ROUL_LIFE,(until-(srvNow!=null?srvNow:t0))/1000);if(!(life>1))return null;
  const mine=by==='me'||!!(NET.sock&&by===NET.sock.id);
  return spawnAnimal(k,sp,false,id,seed,t0,null,{m:m||1,mu:mu||'',reach:r,life,by,bn,mine});}
-function roulSpawnText(x){const Z=ZONES[x.zone],M=MUT[x.roul.mu||''];return '🎉 '+Z.ic+' '+Z.name+'에 <span style="color:'+RAR[x.sp.rar].c+'">'+RAR[x.sp.rar].n+'</span> '+(M.n?'<span style="color:'+M.c+'">'+M.n+'</span> ':'')+x.sp.name+' · '+sizeName(x.roul.m)+' x'+x.roul.m+' 출현!<br><small>3분 안에 저격대에서 잡아 보세요 · 같은 방 사람도 잡을 수 있어요</small>';}
-function roulShow(html){roulLast=html;if(panelOpen&&panelKind==='roul')renderPanel();else toast(roulLast,4);}
+function roulSpawnText(x){const Z=ZONES[x.zone],M=MUT[x.roul.mu||''];return '🎉 '+Z.ic+' '+Z.name+'에 <span style="color:'+RAR[x.sp.rar].c+'">'+RAR[x.sp.rar].n+'</span> '+(M.n?'<span style="color:'+M.c+'">'+M.n+'</span> ':'')+x.sp.name+' · '+sizeName(x.roul.m)+' x'+x.roul.m+' 출현!<br><small>저격대에서 분홍 빛기둥을 찾아보세요 · 3분 안에 먼저 맞힌 사람이 가져가요</small>';}
+function roulShow(html){roulLast=html;if(panelOpen&&panelKind==='roul'){const el=$('roulRes');if(el)el.innerHTML=html;else renderPanel();}else toast(roulLast,5);}
+// 내 룰렛 몬스터가 나왔을 때 (서버 방송 또는 서버 답, 둘 중 먼저 온 것으로 한 번만)
+function roulMine(x,local){roulShow(roulSpawnText(x)+(local?'<br><small style="color:#ffb27a">서버가 답하지 않아서 나에게만 보이는 몬스터로 나왔어요</small>':''));
+ const Z=ZONES[x.zone];toast('🎡 '+Z.ic+' '+Z.name+'에 '+josa(x.sp.name,'이','가')+' 나타났어요! 저격대에서 분홍 빛기둥을 찾아보세요',5);}
 function spinRoulette(){if(roulBusy)return;const k=roulZone,price=roulPrice(k);
  if(k>lastZone){toast('🔒 아직 열리지 않은 구역이에요');SFX.err();return;}
  if(S.money<price){toast('💵 돈이 부족해요 ('+money(price)+' 필요)');SFX.err();return;}
- S.money-=price;roulBusy=true;roulSpin=3.2;SFX.whoosh();
- const segs=roulSegs(k);let r=R()*100,seg=segs[segs.length-1];const tot=segs.reduce((t,sg)=>t+sg.pct,0);r=R()*tot;for(const sg of segs){r-=sg.pct;if(r<=0){seg=sg;break;}}
- const c=seg.a0+(seg.a1-seg.a0)*(.2+R()*.6);const base=roulAngle-((roulAngle%360)+360)%360;roulAngle=base+360*6+(360-c);
- const wheel=$('roulWheel');if(wheel)wheel.style.transform='rotate('+roulAngle+'deg)';
- let tick=0;const iv=setInterval(()=>{SFX.dice();if(++tick>22)clearInterval(iv);},140);
- const btn=$('roulGo');if(btn){btn.disabled=true;btn.textContent='돌리는 중…';}
- setTimeout(()=>{roulBusy=false;const m=pickW(ROUL_SIZE);let mu='';const q=R();if(q<.01)mu='ruby';else if(q<.05)mu='gold';
+ S.money-=price;roulBusy=true;roulWin=-1;roulGlow=0;roulLast='';SFX.whoosh();save();
+ const segs=roulSegs(k);roulCurSegs=segs;const tot=segs.reduce((t,sg)=>t+sg.pct,0);let r=R()*tot,seg=segs[segs.length-1],wi=segs.length-1;segs.forEach((sg,i)=>{if(r>0){r-=sg.pct;if(r<=0){seg=sg;wi=i;}}});
+ const c=seg.a0+(seg.a1-seg.a0)*(.2+R()*.6);const base=roulAngle-((roulAngle%360)+360)%360;const to=base+360*6+(360-c);
+ const DUR=3600;roulSpin=DUR/1000;
+ if(panelOpen&&panelKind==='roul')renderPanel();
+ roulAnim={from:roulAngle,to,t0:performance.now(),dur:DUR};requestAnimationFrame(roulFrame);
+ // 휠이 멈춘 뒤에 결과를 보여 주고 몬스터를 내보내요
+ setTimeout(()=>{roulAnim=null;roulAngle=to;roulBusy=false;roulWin=wi;roulGlow=1.4;requestAnimationFrame(roulGlowFrame);
+  const m=pickW(ROUL_SIZE);let mu='';const q=R();if(q<.01)mu='ruby';else if(q<.05)mu='gold';
   const sp=seg.sp;const reach=roulReach(k);SFX.cap();
-  // v9: 주머니로 바로 주지 않고, 그 구역에 실제로 내보내요
-  if(NET.on&&NET.sock){const pend={k,s:sp.id,price,got:false};roulPend=pend;roulShow('🎡 '+sp.name+'을(를) 내보내는 중…');
-   NET.sock.timeout(6000).emit('roul',{k,s:sp.id,m,mu,r:reach},(err,res)=>{if(roulPend===pend)roulPend=null;if(pend.got||(!err&&res&&res.ok))return;
-    S.money+=price;save();const e=res&&res.error;
-    roulShow('💵 돈을 돌려드렸어요<br><small>'+(e==='full'?'이 방에 룰렛 몬스터가 너무 많아요. 잡히거나 사라진 뒤 다시 돌려 주세요':e==='many'?'내 룰렛 몬스터가 이미 4마리 나와 있어요. 잡거나 사라진 뒤 다시 돌려 주세요':'서버가 답하지 않았어요. 잠시 후 다시 돌려 주세요')+'</small>');});}
-  else{const x=spawnRoulAnimal([--localAnimId,k,sp.id,m,mu,Math.floor(R()*4294967296),nowS(),nowS()+ROUL_LIFE*1000,'me',ME.name,reach]);if(x)roulShow(roulSpawnText(x));}
-  save();},3300);}
+  if(panelOpen&&panelKind==='roul')renderPanel();
+  roulShow('🎡 <span style="color:'+RAR[sp.rar].c+'">'+RAR[sp.rar].n+'</span> '+sp.name+' 당첨! '+josa(sp.name,'을','를')+' '+ZONES[k].ic+' '+ZONES[k].name+'에 내보내는 중…');
+  const localSpawn=note=>{const x=spawnRoulAnimal([--localAnimId,k,sp.id,m,mu,Math.floor(R()*4294967296),nowS(),nowS()+ROUL_LIFE*1000,'me',ME.name,reach],nowS());if(x)roulMine(x,note);};
+  if(NET.on&&NET.sock){const pend={k,s:sp.id,price,got:false};roulPend=pend;
+   NET.sock.timeout(6000).emit('roul',{k,s:sp.id,m,mu,r:reach},(err,res)=>{if(roulPend===pend)roulPend=null;
+    if(!err&&res&&res.ok){if(!pend.got&&Array.isArray(res.a)){const x=spawnRoulAnimal(res.a,res.a[6]);if(x){pend.got=true;roulMine(x);}}return;}
+    if(pend.got)return;
+    if(err||!res||!res.error){localSpawn(true);return;}
+    S.money+=price;save();const e=res.error;
+    roulShow('💵 돈을 돌려드렸어요<br><small>'+(e==='full'?'이 방에 룰렛 몬스터가 너무 많아요. 잡히거나 사라진 뒤 다시 돌려 주세요':e==='many'?'내 룰렛 몬스터가 이미 4마리 나와 있어요. 잡거나 사라진 뒤 다시 돌려 주세요':e==='wait'?'너무 빨리 돌렸어요. 잠깐 뒤에 다시 돌려 주세요':'서버가 받지 못했어요. 잠시 후 다시 돌려 주세요')+'</small>');});}
+  else localSpawn(false);
+  save();},DUR+150);}
 
 // ===================== BOOT =====================
 async function boot(){
