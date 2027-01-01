@@ -155,6 +155,24 @@ body.touch #gchat{bottom:auto;top:112px;width:min(300px,64vw)}
 #capCard .t1{font-size:28px;font-weight:900}
 #capCard .t2{font-size:18px;font-weight:900;color:#7dff6a}
 /* panels */
+/* v9: 스크롤바는 숨기고 마우스로 끌어서(드래그) / 휠로 넘겨요 */
+#panelBody,.hscroll,.idxMain,#gchat,#panel *{scrollbar-width:none;-ms-overflow-style:none}
+#panelBody::-webkit-scrollbar,.hscroll::-webkit-scrollbar,.idxMain::-webkit-scrollbar,#gchat *::-webkit-scrollbar,#panel *::-webkit-scrollbar{display:none;width:0;height:0}
+@media (hover:hover) and (pointer:fine){#panelBody,.hscroll,.idxMain{cursor:grab}}
+body.dragScroll,body.dragScroll *{cursor:grabbing!important;user-select:none!important}
+/* v9: 설정 슬라이더를 게임 스타일로 (브라우저 기본 모양 대신) */
+#panel input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:8px;background:#0a0f1e;border:3px solid #050a18;outline:none;cursor:pointer}
+#panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:linear-gradient(#ffd84a,#f39c12);border:3px solid #5a3600;box-shadow:0 3px 0 #5a3600}
+#panel input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:linear-gradient(#ffd84a,#f39c12);border:3px solid #5a3600}
+#panel input[type=range]::-moz-range-track{height:10px;border-radius:8px;background:#0a0f1e}
+#gmodal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:#0008}
+#gmodal .gmBox{width:min(440px,92vw);background:#16213d;border:4px solid #050a18;border-radius:20px;overflow:hidden;box-shadow:0 10px 0 #050a18;animation:gmPop .18s ease-out}
+#gmodal .gmHead{background:linear-gradient(#45a8ff,#1f6fe0);padding:10px 16px;font-size:24px;font-weight:900}
+#gmodal .gmMsg{padding:18px 20px 8px;font-size:18px;font-weight:800;line-height:1.55;text-align:center;color:#eef4ff}
+#gmodal .gmSub{padding:0 20px 6px;font-size:14px;font-weight:700;text-align:center;color:#9fb4d8}
+#gmodal .gmBtns{display:flex;gap:12px;justify-content:center;padding:14px 16px 20px}
+#gmodal .gmBtns .btn{font-size:20px;padding:8px 26px;min-width:120px}
+@keyframes gmPop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 #panelWrap{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#0006}
 #panel{width:min(980px,96vw);height:min(640px,90vh);background:#16213d;border:4px solid #050a18;border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 0 #050a18}
 #panelHead{background:linear-gradient(#45a8ff,#1f6fe0);padding:10px 16px;display:flex;align-items:center;gap:12px}
@@ -288,15 +306,16 @@ input[type=range]{width:100%}
   <div id="scope"><div id="scopeMask"></div><div id="scopeRing"><svg viewBox="-100 -100 200 200"><g stroke="#000" fill="none"><line x1="-100" y1="0" x2="-8" y2="0" stroke-width="1.2"/><line x1="8" y1="0" x2="100" y2="0" stroke-width="1.2"/><line x1="0" y1="-100" x2="0" y2="-8" stroke-width="1.2"/><line x1="0" y1="8" x2="0" y2="100" stroke-width="1.2"/><line x1="-100" y1="0" x2="-60" y2="0" stroke-width="5"/><line x1="60" y1="0" x2="100" y2="0" stroke-width="5"/><line x1="0" y1="60" x2="0" y2="100" stroke-width="5"/><line x1="0" y1="-100" x2="0" y2="-60" stroke-width="5"/></g><g fill="#000"><circle cx="-20" cy="0" r="1.4"/><circle cx="-40" cy="0" r="1.4"/><circle cx="20" cy="0" r="1.4"/><circle cx="40" cy="0" r="1.4"/><circle cx="0" cy="20" r="1.4"/><circle cx="0" cy="40" r="1.4"/><circle cx="0" cy="-20" r="1.4"/><circle cx="0" cy="-40" r="1.4"/></g><circle cx="0" cy="0" r="1.6" fill="#ff2a1a"/></svg></div></div>
   <div id="zoomTxt" class="st1"></div><div id="zoomBadge" class="st1"></div>
   <button id="exitBtn" class="btn red">나가기</button>
-  <div id="lockHint">화면을 클릭하면 조작을 시작해요</div>
+  <div id="lockHint">화면을 클릭하거나 Alt 키를 누르면 조작을 시작해요</div>
 </div>
 <div id="toasts"></div>
 <div id="cine"><div id="swirl"></div><div class="bar bt"></div><div class="bar bb"></div><div id="luck" class="st">🍀 행운 🍀</div><div id="diceTray"></div><div id="multBig" class="st"></div><div id="skipTxt" class="st1">클릭하면 건너뛰기</div></div>
 <div id="capCard"><div class="t1 st" id="capT1"></div><img id="capImg"><div class="t2 st" id="capT2"></div><div class="st1" id="capT3" style="font-size:14px;font-weight:900"></div></div>
+<div id="gmodal"><div class="gmBox"><div class="gmHead st" id="gmTitle"></div><div class="gmMsg st1" id="gmMsg"></div><div class="gmSub" id="gmSub"></div><div class="gmBtns"><button class="btn gray" id="gmNo">취소</button><button class="btn gold" id="gmYes">확인</button></div></div></div>
 <div id="panelWrap"><div id="panel"><div id="panelHead"><h2 class="st" id="panelTitle"></h2><div id="panelClose" class="st1">✕</div></div><div id="panelTabs"></div><div id="panelBody"></div><div id="panelFoot"></div></div></div>
 <div id="eggFx"><div id="eggRays"></div><div id="eggTop" class="st"></div><img id="eggImg"><div id="eggName" class="st"></div><div id="eggBtns"></div></div>
 <div id="touch"><div id="joy"><div id="joyK"></div></div><div class="tb" id="tShoot">🔫</div><div class="tb" id="tJump">점프</div><div class="tb" id="tE">E</div><div class="tb" id="tZin">＋</div><div class="tb" id="tZout">－</div></div>
-<div id="menu"><h1 class="st">저격수</h1><div class="sub st">연습장에서 범위를 키우고, 멀리 있는 동물을 저격하세요!</div><div id="menuStatus" class="st1"></div><button class="btn gold" id="playBtn">플레이</button><div class="ctl st1" id="ctlTxt">WASD 이동 · 마우스 시점 · 클릭 사격 · E 상호작용 · 스페이스 점프</div></div>
+<div id="menu"><h1 class="st">저격수</h1><div class="sub st">연습장에서 범위를 키우고, 멀리 있는 동물을 저격하세요!</div><div id="menuStatus" class="st1"></div><button class="btn gold" id="playBtn">플레이</button><div class="ctl st1" id="ctlTxt">WASD 이동 · 마우스 시점 · 클릭 사격 · E 상호작용 · 스페이스 점프 · Alt 마우스 포인터</div></div>
 <div id="gate"><div class="gbox"><div class="gi">🎯</div><div id="gateT" class="st"></div><div id="gateS"></div><button class="btn gold" id="gateBtn">AI게임장에서 로그인하기</button></div></div>
 <div id="loadErr">게임 엔진(three.js)을 불러오지 못했어요.<br>three.min.js 파일이 index.html과 같은 폴더에 있는지, 인터넷이 연결됐는지 확인해 주세요.</div>
 <script src="three.min.js"></script>
@@ -306,7 +325,7 @@ input[type=range]{width:100%}
 'use strict';
 (function(){
 if(!window.THREE){document.getElementById('loadErr').style.display='flex';return;}
-const VERSION='v8';
+const VERSION='v9';
 const $=id=>document.getElementById(id);
 const R=Math.random, PI=Math.PI;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -438,9 +457,16 @@ let S=newSave();
 let trimmedBag=null;
 // srv = 서버에 저장된 게임 {t, d}. 내 컴퓨터 저장과 비교해서 더 최신 것을 써요.
 let saveFrom='';
+// v9: 이 창이 다른 창(새 로그인)에 밀려나면 true. 그 뒤로는 내 컴퓨터에도 서버에도 저장하지 않아요.
+let saveLocked=false;
 function loadSave(sk,srv){SKEY='sniper_save_v2_'+(sk||'guest');S=newSave();let d=null;
  try{d=JSON.parse(localStorage.getItem(SKEY)||'null');}catch(e){}
- saveFrom=d?'local':'';if(srv&&srv.d&&srv.t>((d&&d.t)||0)){try{const sd=JSON.parse(srv.d);if(sd&&typeof sd==='object'){d=sd;saveFrom='server';}}catch(e){}}
+ saveFrom=d?'local':'';
+ // v9: 서버 저장이 먼저예요. 내 컴퓨터 저장은 '마지막으로 서버와 맞춘 번호(srvT)'가 지금 서버 저장과 같을 때만
+ //     (= 서버에 아직 못 올라간 진행이 남아 있을 때만) 써요. 다른 창·기기가 더 나중에 저장했으면 서버 것을 써요.
+ if(srv&&srv.d){let sd=null;try{sd=JSON.parse(srv.d);}catch(e){}
+  if(sd&&typeof sd==='object'){const useLocal=!!d&&(d.srvT!=null?d.srvT===srv.t:(d.t||0)>srv.t);
+   if(!useLocal){d=sd;saveFrom='server';}d.srvT=srv.t;}}
  if(!d&&sk){try{if(!localStorage.getItem('sniper_v1_claimed')){d=JSON.parse(localStorage.getItem(OLD_SKEY)||'null');if(d)localStorage.setItem('sniper_v1_claimed','1');}}catch(e){}}
  if(d)S=Object.assign(newSave(),d);
  while(S.pen.length<16)S.pen.push(null);
@@ -449,7 +475,7 @@ function loadSave(sk,srv){SKEY='sniper_save_v2_'+(sk||'guest');S=newSave();let d
 }
 function itemIncRaw(it){const sp=SP[it.s];if(!sp)return 0;return baseInc(sp,it.z)*it.m*((MUT[it.mu||'']||MUT['']).m);}
 // 저장: 내 컴퓨터에는 바로, 서버에는 중요한 일 뒤 몇 초 안에 (quiet=true 는 내 컴퓨터만)
-function save(quiet){S.t=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(!quiet&&typeof netSaveSoon==='function')netSaveSoon();}
+function save(quiet){if(saveLocked)return;S.t=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(!quiet&&typeof netSaveSoon==='function')netSaveSoon();}
 
 // ===================== AUDIO =====================
 let AC=null,master=null,NB=null;
@@ -913,36 +939,54 @@ function pickSpecies(k){const list=zoneSpecies(k);return pickW(list.map(s=>[s,[5
 let clockOff=0; // 서버 시계 - 내 시계
 const nowS=()=>Date.now()+clockOff;
 let ZONE_COUNTS=[9,6,6,6,6,6,6,6,6,6];
-function spawnAnimal(k,sp,near,id,seed,t0,slot){
+function spawnAnimal(k,sp,near,id,seed,t0,slot,opt){
  if(seed==null)seed=Math.floor(R()*4294967296);if(t0==null)t0=nowS();
  const rnd=mulberry(seed);if(!sp){const list=zoneSpecies(k);let w=0;const ws=list.map(s=>{const v=[56,28,12,4][s.rar];w+=v;return v;});let r=rnd()*w;sp=list[list.length-1];for(let i=0;i<list.length;i++){r-=ws[i];if(r<=0){sp=list[i];break;}}}
  const [za,zb]=zoneRange(k);
- const A=buildAnimal(sp.spec,'',sp.idx+3);A.g.scale.setScalar(sp.spec.s);
- const x0=(rnd()-.5)*32,z0=near?-(14+rnd()*26):za-4-rnd()*(ZLEN-8);
+ const A=buildAnimal(sp.spec,(opt&&opt.mu)||'',sp.idx+3);A.g.scale.setScalar(sp.spec.s*(opt?Math.min(sizeScale(opt.m||1),1.8):1));
+ let x0=(rnd()-.5)*32,z0=near?-(14+rnd()*26):za-4-rnd()*(ZLEN-8);if(opt&&opt.reach!=null)z0=Math.max(z0,opt.reach);
  const a={id:id==null?--localAnimId:id,slot,sp,A,g:A.g,zone:k,x:x0,z:z0,t:rnd()*10,speed:(sp.spec.t==='hop'?3:2)*(.8+rnd()*.5),fly:!!(sp.spec.fly),ph:rnd()*10,rnd,t0,legs:[{s:0,x:x0,z:z0,idle:rnd()*2,tx:x0,tz:z0,dur:0}],li:0,moving:false};
  a.A.flying=a.fly;a.baseY=a.fly?2.5+rnd()*3:0;a.g.position.set(a.x,a.baseY,a.z);a.g.rotation.y=rnd()*PI*2;
- a.near=!!near;a.g.traverse(o=>{if(o.isMesh)o.userData.animal=a;});scene.add(a.g);animals.push(a);return a;}
+ a.near=!!near;
+ // v9: 원숭이는 좌우로 빠르게 뛰어다니고, 가끔 멈춰서 저격대 쪽을 보며 약을 올려요
+ if(sp.id==='monkey'){a.monkey=true;a.speed*=2.4;}
+ // v9: 룰렛 몬스터 (머리 위 이름표 + 3분 뒤 사라짐)
+ if(opt){a.roul=opt;if(opt.reach!=null)a.reach=opt.reach;a.life=opt.life||180;
+  a.lab=makeLabel('',1500);setLabel(a.lab,'<span class="nm" style="color:#ff8ae8">🎡 '+(opt.mine?'내':esc(opt.bn||'')+'의')+' 룰렛 몬스터</span><br>'+itemTitle({s:sp.id,mu:opt.mu||''})+' <span class="r">'+sizeName(opt.m||1)+' x'+(opt.m||1)+'</span>');}
+ a.g.traverse(o=>{if(o.isMesh)o.userData.animal=a;});scene.add(a.g);animals.push(a);return a;}
 let localAnimId=0;
 // 다음 구간(쉬기 → 걷기)을 seed로 만들어요
 function nextLeg(a,L){const [za,zb]=zoneRange(a.zone);const r=a.rnd;const sx=L.tx,sz=L.tz;
+ if(a.monkey){// 원숭이: 반대쪽으로 크게 좌우 이동, 앞뒤는 조금만. 3번에 1번쯤 멈춰서 도발
+  const dir=sx>0?-1:1;let tx=clamp(sx+dir*(9+r()*10),-17,17),tz=clamp(sz+(r()-.5)*6,zb+4,(a.zone===0?-12:za-4));if(a.near)tz=Math.max(tz,-45);if(a.reach)tz=Math.max(tz,a.reach);
+  const taunt=r()<.34,idle=taunt?2.6:.3+r()*.9,dur=Math.hypot(tx-sx,tz-sz)/a.speed;return{s:L.s+L.idle+L.dur,x:sx,z:sz,idle,tx,tz,dur,taunt};}
  let tx=clamp(sx+(r()-.5)*18,-17,17),tz=clamp(sz+(r()-.5)*24,zb+4,(a.zone===0?-12:za-4));if(a.near)tz=Math.max(tz,-45);if(a.reach)tz=Math.max(tz,a.reach);
  const idle=1+r()*3,dur=Math.hypot(tx-sx,tz-sz)/a.speed;return{s:L.s+L.idle+L.dur,x:sx,z:sz,idle,tx,tz,dur};}
 function animalPos(a,t){// t = t0 이후 지난 초
  let L=a.legs[a.li];while(t>=L.s+L.idle+L.dur){if(a.li+1>=a.legs.length)a.legs.push(nextLeg(a,L));a.li++;L=a.legs[a.li];if(a.legs.length>6){a.legs.splice(0,a.legs.length-3);a.li=a.legs.length-1;L=a.legs[a.li];}}
- const u=t-L.s;if(u<L.idle||L.dur<=0){a.moving=false;return[L.x,L.z,null];}
+ const u=t-L.s;a.taunt=(L.taunt&&u<L.idle)?u:-1;if(u<L.idle||L.dur<=0){a.moving=false;return[L.x,L.z,null];}
  const f=clamp((u-L.idle)/L.dur,0,1);a.moving=true;return[lerp(L.x,L.tx,f),lerp(L.z,L.tz,f),Math.atan2(L.tx-L.x,L.tz-L.z)];}
 function spawnAll(){for(let k=0;k<ZONES.length;k++){const n=ZONE_COUNTS[k]||6;for(let i=0;i<n;i++)spawnAnimal(k,null,k===0&&i<3,null,null,null,i);}}
-function clearAnimals(){for(let i=animals.length-1;i>=0;i--){const a=animals[i];if(a.special)continue;scene.remove(a.g);animals.splice(i,1);}}
-function removeAnimal(a){scene.remove(a.g);const i=animals.indexOf(a);if(i>=0)animals.splice(i,1);}
+// (혼자 하기 때 내 컴퓨터에서 낸 룰렛 몬스터는 서버에 다시 붙어도 남겨 둬요)
+function clearAnimals(){for(let i=animals.length-1;i>=0;i--){const a=animals[i];if(a.special||(a.roul&&a.id<0))continue;removeAnimal(a);}}
+function removeAnimal(a){scene.remove(a.g);const i=animals.indexOf(a);if(i>=0)animals.splice(i,1);if(a.lab){a.lab.d.remove();const j=labels.indexOf(a.lab);if(j>=0)labels.splice(j,1);a.lab=null;}}
+// 원숭이 도발: 저격대 쪽을 보고 두 팔을 번갈아 흔들며 폴짝폴짝 + 고개 까딱 + 꼬리 붕붕
+function monkeyTaunt(a,u){const A=a.A;const k=clamp(u/.25,0,1)*clamp((2.6-u)/.25,0,1);
+ A.arms.forEach((m,i)=>{m.p.rotation.x=-k*(2.5+Math.sin(u*14+i*PI)*.5);m.p.rotation.z=(i?1:-1)*k*.35;});
+ A.legs.forEach((L,i)=>{if(!L.ear)L.p.rotation.x=Math.sin(u*14+i*PI)*.35*k;});
+ if(A.head){A.head.rotation.z=Math.sin(u*10)*.35*k;A.head.rotation.x=-.15*k;}
+ if(A.tail)A.tail.rotation.y=Math.sin(u*18)*.9;
+ return Math.abs(Math.sin(u*7))*.5*k*a.sp.spec.s;}
 function updateAnimals(dt,slow){const now=nowS();
  for(const a of animals){if(a.frozen)continue;a.t+=dt;
-  if(a.special){a.life-=dt;if(a.life<=0){removeAnimal(a);toast('✨ '+a.sp.name+'이(가) 사라졌어요');continue;}}
+  if(a.special||a.roul){a.life-=dt;if(a.life<=0){removeAnimal(a);if(a.special)toast('✨ '+a.sp.name+'이(가) 사라졌어요');else if(a.roul.mine)toast('🎡 룰렛 몬스터 '+a.sp.name+'이(가) 사라졌어요');continue;}}
   const [x,z,ry]=animalPos(a,Math.max(0,(now-a.t0)/1000));a.x=x;a.z=z;
-  if(ry!=null){let dr=ry-a.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));a.g.rotation.y+=dr*Math.min(1,dt*6);}
+  const tau=a.monkey&&a.taunt>=0;const fr=tau?Math.atan2(POST.x-a.x,POST.z-a.z):ry;
+  if(fr!=null){let dr=fr-a.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));a.g.rotation.y+=dr*Math.min(1,dt*(tau?10:(a.monkey?12:6)));}
   const moving=a.moving;animAnimal(a.A,a.t,a.speed*3.2,moving);
-  let y=a.baseY;if(a.A.kind==='hop'&&moving)y+=Math.abs(Math.sin(a.t*a.speed*2.2))*.6*a.sp.spec.s;if(a.fly)y+=Math.sin(a.t*1.7+a.ph)*.5;
+  let y=a.baseY;if(tau)y+=monkeyTaunt(a,a.taunt);else if(a.monkey){if(a.A.head)a.A.head.rotation.z=0;for(const m of a.A.arms)m.p.rotation.z=0;}if(a.A.kind==='hop'&&moving)y+=Math.abs(Math.sin(a.t*a.speed*2.2))*.6*a.sp.spec.s;if(a.fly)y+=Math.sin(a.t*1.7+a.ph)*.5;
   if(a.A.kind==='slide'&&a.A.body)a.A.body.scale.z=1+Math.sin(a.t*4)*.05;
-  a.g.position.set(a.x,y,a.z);}
+  a.g.position.set(a.x,y,a.z);if(a.lab){a.lab.on=true;a.lab.p.set(a.x,y+(a.A.h||1.5)*a.g.scale.x+.8,a.z);}}
 }
 
 // ===================== PEN =====================
@@ -1062,6 +1106,8 @@ function rollDice(){const q=gun().dice.split('');const rolls=q.map(c=>({q:c,v:1+
  if(!mu&&R()<.02)mu='sapph';if(mu==='ruby'&&R()<.25)mu='sapph';
  return{rolls,best,mult:val(rolls[best]),mu};}
 function startCine(a,hitP){mode='cine';a.frozen=true;const res=rollDice();const fast=settings.fast;
+ // v9 룰렛 몬스터: 룰렛에서 나온 크기·돌연변이가 붙어 있어요. 주사위가 더 좋으면 주사위 결과를 써요
+ if(a.roul){if((a.roul.m||1)>res.mult)res.mult=a.roul.m;if(a.roul.mu&&MUT[a.roul.mu]&&MUT[a.roul.mu].m>MUT[res.mu||''].m)res.mu=a.roul.mu;}
  avatar.g.updateMatrixWorld(true);poseKneel(0);avatar.g.updateMatrixWorld(true);
  const mz=gunModel.userData.muzzle.getWorldPosition(new THREE.Vector3());
  // 연출: 기본은 총알이 2초 동안 천천히 날아가고, 설정에서 '빠르게'를 고르면 빨리 끝나요
@@ -1094,7 +1140,7 @@ function finishCapture(c){const res=c.res,dd=$('diceTray').children;for(let i=c.
  const where=addItem(it);S.hunts++;
  S.disc[sp.id]=1;S.caught[sp.id]=(S.caught[sp.id]||0)+1;if(res.mu)S.muts[sp.id+':'+res.mu]=1;
  checkZoneComplete(sp.zone);
- removeAnimal(a);const zone=a.zone,special=a.special,slot=a.slot;if(!special&&!(NET.on&&a.id>0))setTimeout(()=>spawnAnimal(zone,null,zone===0&&slot<3,null,null,null,slot),1500);
+ removeAnimal(a);const zone=a.zone,special=a.special,slot=a.slot;if(!special&&!a.roul&&!(NET.on&&a.id>0))setTimeout(()=>spawnAnimal(zone,null,zone===0&&slot<3,null,null,null,slot),1500);
  const m=MUT[res.mu||''];
  $('capT1').innerHTML='포획!';$('capImg').src=animalThumb(sp.id,res.mu);
  $('capT2').innerHTML='<span style="color:'+RAR[sp.rar].c+'">'+RAR[sp.rar].n+'</span> '+(m.n?'<span style="color:'+m.c+'">'+m.n+'</span> ':'')+sp.name+' · '+sizeName(res.mult)+'<br>+'+money(itemInc(it)*moneyMult())+'/s';
@@ -1312,8 +1358,9 @@ function renderMine(B,F){const used=S.pen.slice(0,S.slots).filter(Boolean).lengt
  B.innerHTML=h;
  $('bBest').onclick=()=>{equipBest();renderPanel();};
  if($('bSellBag'))$('bSellBag').onclick=()=>{if(!S.bag.length)return;const n=S.bag.length,v=S.bag.reduce((t,it)=>t+itemVal(it),0);
-  if(!confirm('주머니 몬스터 '+n+'마리를 '+money(v)+'에 다 팔까요?\n(우리 안 몬스터는 팔지 않아요)'))return;
-  S.money+=v;S.bag=[];toast('💰 주머니 몬스터 '+n+'마리 판매: <span style="color:#7dff6a">'+money(v)+'</span>',3.5);SFX.coin();updateBagBadge();save();renderPanel();};
+  gameConfirm({title:'💰 주머니 몬스터 팔기',msg:'주머니 몬스터 <b>'+n+'마리</b>를<br><span style="color:#7dff6a">'+money(v)+'</span>에 다 팔까요?',sub:'우리 울타리 안 몬스터는 팔지 않아요',yes:'💰 다 팔기',yesCls:'red'},()=>{
+  if(!S.bag.length)return;const n2=S.bag.length,v2=S.bag.reduce((t,it)=>t+itemVal(it),0);
+  S.money+=v2;S.bag=[];toast('💰 주머니 몬스터 '+n2+'마리 판매: <span style="color:#7dff6a">'+money(v2)+'</span>',3.5);SFX.coin();updateBagBadge();save();renderPanel();});};
  B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(S.bag.length>=BAG_MAX){toast('🎒 주머니가 꽉 찼어요 (최대 '+BAG_MAX+'칸)');SFX.err();return;}S.bag.push(S.pen[i]);S.pen[i]=null;rebuildPen();updateBagBadge();save();renderPanel();});
  B.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sellItem({it:S.pen[+b.dataset.sp],where:'pen',i:+b.dataset.sp});renderPanel();});
  B.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{sellItem({it:S.bag[+b.dataset.sb],where:'bag',i:+b.dataset.sb});renderPanel();});
@@ -1360,7 +1407,7 @@ function renderSettings(B,F){B.innerHTML='<div class="setRow"><label>내 이름<
  '<div class="setRow"><label>사격 연출</label><button class="btn '+(!settings.fast?'':'gray')+'" id="fN">보통</button><button class="btn '+(settings.fast?'':'gray')+'" id="fF">빠르게</button></div>'+
  '<div class="setRow"><label>플레이어 목록</label><button class="btn '+(settings.plist?'':'gray')+'" id="pl">'+(settings.plist?'켜짐':'꺼짐')+'</button></div>'+
  '<div class="setRow" style="margin-top:18px"><label>나가기</label><button class="btn red" id="sExit" style="white-space:nowrap">🚪 저장하고 AI게임장으로</button></div>'+
- '<div style="margin-top:20px;text-align:center;opacity:.8;font-weight:700">조작: WASD 이동 · 마우스 시점 · 클릭 사격 · E 상호작용/나가기 · 저격 중 W/S 줌 · 휠 줌</div>';
+ '<div style="margin-top:20px;text-align:center;opacity:.8;font-weight:700">조작: WASD 이동 · 마우스 시점 · 클릭 사격 · E 상호작용 · Q 나가기 · W/S·휠 줌 · Alt 마우스 포인터</div>';
  F.innerHTML='버전 '+VERSION;
  $('sSens').oninput=e=>{settings.sens=+e.target.value;saveSettings();};
  $('sVol').oninput=e=>{settings.vol=+e.target.value;if(master)master.gain.value=settings.vol;saveSettings();};
@@ -1382,6 +1429,32 @@ function openEgg(i){const e=EGGS[i];if(S.money<e.price){toast('💵 돈이 부�
   $('eggAgain').onclick=()=>{fx.style.display='none';openEgg(i);};$('eggClose').onclick=()=>{fx.style.display='none';};},1300);}
 
 // ===================== INPUT =====================
+// v9: 목록 끌어서 넘기기 (PC). 6px 넘게 끌면 그때 누른 버튼은 눌리지 않아요. 가로 목록은 휠로도 옆으로 넘어가요
+(function(){let D=null,swallow=false;
+ function scroller(el){while(el&&el!==document.body){if(el.id==='gmodal')return null;const cs=getComputedStyle(el);
+  const sx=(cs.overflowX==='auto'||cs.overflowX==='scroll')&&el.scrollWidth>el.clientWidth+2,sy=(cs.overflowY==='auto'||cs.overflowY==='scroll')&&el.scrollHeight>el.clientHeight+2;
+  if(sx||sy)return{el,sx,sy};el=el.parentElement;}return null;}
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!panelOpen)return;if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;
+  const sc=scroller(e.target);if(!sc)return;D={sc,x:e.clientX,y:e.clientY,l:sc.el.scrollLeft,t:sc.el.scrollTop,moved:false};},true);
+ addEventListener('pointermove',e=>{if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;
+  if(!D.moved&&Math.hypot(dx,dy)>6){D.moved=true;document.body.classList.add('dragScroll');}
+  if(D.moved){if(D.sc.sx)D.sc.el.scrollLeft=D.l-dx;if(D.sc.sy)D.sc.el.scrollTop=D.t-dy;e.preventDefault();}},true);
+ addEventListener('pointerup',e=>{if(!D)return;if(D.moved){swallow=true;setTimeout(()=>swallow=false,0);}D=null;document.body.classList.remove('dragScroll');},true);
+ addEventListener('click',e=>{if(swallow){e.preventDefault();e.stopPropagation();swallow=false;}},true);
+ addEventListener('dragstart',e=>{if(D)e.preventDefault();},true);
+ addEventListener('pointercancel',()=>{D=null;document.body.classList.remove('dragScroll');},true);
+ addEventListener('wheel',e=>{if(!panelOpen)return;let el=e.target;while(el&&el!==document.body){if(el.classList&&el.classList.contains('hscroll')&&el.scrollWidth>el.clientWidth+2){if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){el.scrollLeft+=e.deltaY;e.preventDefault();}return;}el=el.parentElement;}},{passive:false});
+})();
+// v9: 게임 스타일 확인 창 (브라우저 기본 확인 창 대신). Enter = 확인, Esc = 취소
+let gmYesFn=null;
+function gameConfirm(o,onYes){gmYesFn=onYes;$('gmTitle').textContent=o.title||'확인';$('gmMsg').innerHTML=o.msg||'';$('gmSub').textContent=o.sub||'';$('gmSub').style.display=o.sub?'block':'none';
+ const y=$('gmYes');y.textContent=o.yes||'확인';y.className='btn '+(o.yesCls||'gold');$('gmNo').textContent=o.no||'취소';
+ $('gmodal').style.display='flex';try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}if(typeof SFX!=='undefined')SFX.click&&SFX.click();}
+function gmClose(ok){const f=gmYesFn;gmYesFn=null;$('gmodal').style.display='none';if(ok&&f)f();}
+function gmOpen(){return $('gmodal').style.display==='flex';}
+$('gmYes').onclick=()=>gmClose(true);$('gmNo').onclick=()=>gmClose(false);
+$('gmodal').addEventListener('mousedown',e=>{if(e.target.id==='gmodal')gmClose(false);});
+addEventListener('keydown',e=>{if(!gmOpen())return;if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();gmClose(true);}else if(e.code==='Escape'){e.preventDefault();gmClose(false);}e.stopImmediatePropagation();},true);
 function requestLock(){if(isTouch||panelOpen)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;$('lockHint').style.display=(!locked&&!isTouch&&!panelOpen&&mode!=='menu'&&mode!=='cine')?'block':'none';});
 canvas.addEventListener('mousedown',e=>{initAudio();if(mode==='menu')return;if(mode==='cine'){skipCine();return;}if(!locked){requestLock();return;}if(e.button===0){mouseDown=true;if(mode==='practice')shootPractice();if(mode==='snipe')shootSnipe();}});
@@ -1389,7 +1462,11 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;});
 addEventListener('mousemove',e=>{if(!locked)return;const s=.0022*settings.sens;if(mode==='snipe'){const zs=1/snipe.zoom;snipe.yaw=clamp(snipe.yaw-e.movementX*s*zs,-.55,.55);snipe.pitch=clamp(snipe.pitch-e.movementY*s*zs,-.6,.25);}else if(mode==='walk'||mode==='practice'){camYaw-=e.movementX*s;camPitch=clamp(camPitch-e.movementY*s,-1.2,.5);}});
 addEventListener('wheel',e=>{if(panelOpen)return;if(mode==='snipe')snipe.zoom=clamp(snipe.zoom*(e.deltaY<0?1.15:1/1.15),1,gun().zoom);else if(mode==='walk')camDist=clamp(camDist+e.deltaY*.01,4,18);},{passive:true});
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;if((e.code==='Enter'||e.code==='NumpadEnter')&&!panelOpen&&mode!=='menu'&&mode!=='cine'){e.preventDefault();gcOpen();return;}keys[e.code]=true;initAudio();
+// v9: Alt 키 = 마우스 포인터 켜기/끄기 (브라우저 메뉴로 포커스가 가지 않게 막아요)
+const isAlt=e=>e.key==='Alt'||e.code==='AltLeft'||e.code==='AltRight';
+addEventListener('keyup',e=>{if(isAlt(e))e.preventDefault();});
+addEventListener('keydown',e=>{if(isAlt(e)){e.preventDefault();if(!e.repeat&&!isTouch&&mode!=='menu'&&!panelOpen&&!saveLocked){if(locked){try{document.exitPointerLock();}catch(_){} }else requestLock();}return;}
+ if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;if((e.code==='Enter'||e.code==='NumpadEnter')&&!panelOpen&&mode!=='menu'&&mode!=='cine'){e.preventDefault();gcOpen();return;}keys[e.code]=true;initAudio();
  if(e.code==='KeyE'){if(panelOpen)closePanel();else if(mode==='cine')skipCine();else doInteract();}
  if(e.code==='Escape'&&panelOpen)closePanel();
  if(e.code==='KeyQ'&&(mode==='practice'||mode==='snipe'))exitMode();
@@ -1541,7 +1618,7 @@ async function connectSocket(){
   clockOff=NET.pingOff!=null?NET.pingOff:(w.now-Date.now());if(Array.isArray(w.counts))ZONE_COUNTS=w.counts;
   for(const id of [...NET.players.keys()])removeRemote(id);
   const prev=myPlot;setMyPlot(w.plot);if(mode==='walk'&&w.plot!==prev)player.pos.set(PLOTX[w.plot],0,34);
-  clearAnimals();(w.anim||[]).forEach(a=>spawnAnimal(a[0],null,a[0]===0&&a[1]<3,a[2],a[3],a[4],a[1]));
+  clearAnimals();(w.anim||[]).forEach(a=>spawnAnimal(a[0],null,a[0]===0&&a[1]<3,a[2],a[3],a[4],a[1]));(w.extra||[]).forEach(spawnRoulAnimal);
   (w.players||[]).forEach(addRemote);setRanks(w.ranks);myPlaces=w.places||null;drawBoards();sendStats();NET.penDirty=true;NET.last=null;refreshPlotLabels();
   toast('🏠 '+w.room+'번 방 · 내 우리는 '+(w.plot+1)+'번 땅'+(w.players&&w.players.length?' · '+w.players.length+'명과 함께해요':''),4);if(wasOff)toast('🔌 서버에 다시 연결됐어요');});
  sock.on('pjoin',P=>{addRemote(P);toast('👋 '+esc(P.name)+'님이 들어왔어요');refreshPlotLabels();});
@@ -1551,14 +1628,20 @@ async function connectSocket(){
  sock.on('ppen',m=>{const R=NET.players.get(m.id);if(!R)return;R.pen=m.pen||[];R.inc=m.inc||0;buildRemotePen(R);refreshPlotLabels();});
  sock.on('pst',m=>{const R=NET.players.get(m.id);if(!R)return;R.rg=m.rg;R.inc=m.inc;refreshPlotLabels();});
  sock.on('gone',m=>{const a=animals.find(x=>x.id===m.id);const R=NET.players.get(m.by);
+  if(m.exp){if(a&&!(cine&&cine.a===a)){removeAnimal(a);if(a.roul&&a.roul.mine)toast('🎡 룰렛 몬스터 '+a.sp.name+'이(가) 사라졌어요');}return;}
   if(cine&&cine.a&&cine.a.id===m.id){cine.claim='lost';cine.lostBy=R?R.name:'';return;}
   if(!a)return;const pos=a.g.position.clone();burst(pos.clone().add(new THREE.Vector3(0,1,0)),a.sp.spec.c,12,7,.25);
   if(R){floatNum(pos.clone().add(new THREE.Vector3(0,3,0)),'🎯 '+esc(R.name),'#ffe14a');const src=new THREE.Vector3(POST.x+remoteOff(R),2,POST.z-1);tracer(src,pos,0xffe14a,.35,.08);}
   removeAnimal(a);});
  sock.on('spawn',a=>{const k=a[0],i=a[1];const old=animals.find(x=>!x.special&&x.zone===k&&x.slot===i&&x.id>0);if(old&&!(cine&&cine.a===old))removeAnimal(old);spawnAnimal(k,null,k===0&&i<3,a[2],a[3],a[4],i);});
+ sock.on('rspawn',a=>{const x=spawnRoulAnimal(a);if(!x)return;const Z=ZONES[x.zone];
+  if(x.roul.mine){if(roulPend&&roulPend.s===a[2]&&roulPend.k===a[1])roulPend.got=true;roulShow(roulSpawnText(x));}
+  else toast('🎡 '+esc(a[9]||'누군가')+'님의 룰렛 몬스터 <b>'+x.sp.name+'</b>이(가) '+Z.ic+' '+Z.name+'에 나타났어요! 먼저 맞히는 사람이 가져가요',4);});
  sock.on('ranks',r=>setRanks(r));
  sock.on('myrank',pl=>{myPlaces=pl;drawBoards();});
- sock.on('kicked',msg=>{NET.kicked=true;toast('⚠️ '+esc(msg),6);});
+ // v9: 새 창이 로그인하면 서버가 먼저 'flush'로 지금 진행을 받아 저장한 다음에 이 창을 끊어요
+ sock.on('flush',(m,ack)=>{let d=null;try{if(!saveLocked)d=JSON.stringify(S);}catch(e){}lockThisWindow(m&&m.msg,!!d);if(typeof ack==='function')ack({d});});
+ sock.on('kicked',msg=>{lockThisWindow(msg,false);});
  sock.on('disconnect',()=>{NET.on=false;if(NET.state!=='off')NET.state=NET.kicked?'off':'connecting';for(const id of [...NET.players.keys()])removeRemote(id);refreshPlotLabels();if(!NET.kicked)toast('🔌 서버 연결이 끊겼어요. 다시 연결하는 중…');});
  sock.on('connect_error',e=>{if(String(e&&e.message).includes('로그인')){sock.io.opts.reconnection=false;goOffline('저격수 로그인이 끝났어요. AI게임장에서 다시 들어와 주세요');}});
 }
@@ -1567,20 +1650,33 @@ function goOffline(why){if(NET.state==='off')return;NET.state='off';NET.on=false
 
 // ---- 게임 저장 (강제 종료 대비) ----
 // 내 컴퓨터: 3초마다 + 포획·판매·구매 직후 바로. 서버: 중요한 일 뒤 4초 안에 + 1분마다 + 창을 닫을 때.
-NET.saveDue=0;NET.lastSrvSave=0;
+NET.saveDue=0;NET.lastSrvSave=0;NET.saveQ=0;
 function netSaveSoon(){const t=Date.now()+4000;if(!NET.saveDue||t<NET.saveDue)NET.saveDue=t;}
-function serverSave(last){if(!ME.token)return Promise.resolve(false);S.t=Date.now();const d=JSON.stringify(S);NET.saveDue=0;NET.lastSrvSave=Date.now();
- return new Promise(res=>{const done=r=>{if(r&&r.error==='wait')netSaveSoon();res(!!(r&&r.ok));};
-  if(NET.on&&NET.sock){NET.sock.timeout(4000).emit('save',{d,last:!!last},(err,r)=>done(err?null:r));}
-  else{fetch(API+'/api/sniper/save',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ME.token},body:JSON.stringify({d,last:!!last}),keepalive:d.length<60000}).then(r=>r.json()).then(done).catch(()=>res(false));}});}
+// v9: 저장마다 창 안 순번(q)을 붙여요. 서버는 최신 로그인 창의 저장만, 순서대로만 받아요.
+function serverSave(last){if(!ME.token||saveLocked)return Promise.resolve(false);S.t=Date.now();const d=JSON.stringify(S);const q=++NET.saveQ;NET.saveDue=0;NET.lastSrvSave=Date.now();
+ return new Promise(res=>{const done=r=>{if(r&&r.error==='wait')netSaveSoon();
+   if(r&&r.error==='old')lockThisWindow('',false);
+   // 서버가 받은 번호를 기억해 둬요 → 다음에 들어올 때 내 컴퓨터 저장을 써도 되는지 판단해요
+   if(r&&r.ok&&!r.stale&&r.t&&!saveLocked&&r.t>(S.srvT||0)){S.srvT=r.t;try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+   res(!!(r&&r.ok));};
+  if(NET.on&&NET.sock){NET.sock.timeout(4000).emit('save',{d,last:!!last,q},(err,r)=>done(err?null:r));}
+  else{fetch(API+'/api/sniper/save',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ME.token},body:JSON.stringify({d,last:!!last,q}),keepalive:d.length<60000}).then(r=>r.json()).then(done).catch(()=>res(false));}});}
+// v9: 같은 계정으로 다른 창에서 접속하면 이 창은 저장을 멈추고 막아요 (예전 진행이 새 진행을 덮지 않게)
+function lockThisWindow(msg,saved){if(saveLocked)return;saveLocked=true;NET.kicked=true;NET.noSave=true;NET.saveDue=0;
+ try{if(NET.sock)NET.sock.io.opts.reconnection=false;}catch(e){}
+ try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}
+ for(const k in keys)keys[k]=false;mouseDown=false;
+ const g=$('gate');g.style.display='flex';$('gateT').textContent='⚠️ 다른 창에서 접속했어요';
+ $('gateS').innerHTML=esc(msg||'같은 계정으로 다른 창(또는 다른 기기)에서 접속해서 이 창은 끊겼어요.')+'<br>'+(saved?'끊기기 직전까지의 진행은 서버에 저장했어요.':'이제부터 이 창의 진행은 저장되지 않아요.')+'<br>이 창에서 계속하려면 새로고침해 주세요.';
+ const b=$('gateBtn');b.textContent='🔄 새로고침';b.onclick=()=>location.reload();}
 setInterval(()=>{if(!ME.token||NET.noSave)return;const now=Date.now();if((NET.saveDue&&now>=NET.saveDue)||now-NET.lastSrvSave>60000)serverSave(false);},1000);
 let hideSavedAt=0;
-function onHideSave(){if(NET.noSave||!ME.token&&!ME.name)return;try{save(true);}catch(e){}
+function onHideSave(){if(NET.noSave||saveLocked||!ME.token&&!ME.name)return;try{save(true);}catch(e){}
  const now=Date.now();if(now-hideSavedAt<1500||!ME.token)return;hideSavedAt=now;
- try{const body=JSON.stringify({token:ME.token,d:JSON.stringify(S),last:true});
+ try{const body=JSON.stringify({token:ME.token,d:JSON.stringify(S),last:true,q:++NET.saveQ});
   if(!(navigator.sendBeacon&&body.length<63000&&navigator.sendBeacon(API+'/api/sniper/save',new Blob([body],{type:'text/plain'}))))serverSave(true);}catch(e){}
  try{sendStats();}catch(e){}}
-async function exitToLobby(btn){if(btn){btn.disabled=true;btn.textContent='저장하는 중…';}
+async function exitToLobby(btn){if(saveLocked){location.href=LOBBY;return;}if(btn){btn.disabled=true;btn.textContent='저장하는 중…';}
  try{save(true);sendStats();}catch(e){}
  let ok=false;try{ok=await Promise.race([serverSave(true),new Promise(r=>setTimeout(()=>r(false),3000))]);}catch(e){}
  NET.noSave=true;// 이동하면서 또 저장하지 않게 (방금 저장했어요)
@@ -1648,7 +1744,8 @@ function buyVipPet(id){const P=PETS[id];if(!P||!P.vip)return;if(!ME.vip){toast('
  SFX.buy();toast('👑 '+P.n+' 획득!'+(S.eq.includes(id)?' 바로 데리고 다녀요':''),3.5);save();renderPanel();}
 
 // ---- 몬스터 룰렛 (저격대 왼쪽) ----
-// 돈을 내고 돌리면 고른 구역의 몬스터 1마리가 나와요. 이벤트(전설) 동물은 안 나와요.
+// 돈을 내고 돌리면 고른 구역에 그 몬스터 1마리가 실제로 나타나요(v9). 같은 방 사람 누구나 잡을 수 있고, 3분 뒤 사라져요.
+// 이벤트(전설) 동물은 안 나와요.
 let roulModel=null,roulSpin=0,roulZone=0,roulAngle=0,roulBusy=false,roulLast='';
 const ROUL_W=[56,28,12,4];                 // 일반·드문·희귀·에픽 확률(%)
 const ROUL_SIZE=[[1,50],[2,30],[3,15],[5,5]]; // 크기 배율 확률(%)
@@ -1673,7 +1770,19 @@ function renderRoulette(B,F){const k=roulZone;const segs=roulSegs(k);
  B.innerHTML=h;
  B.querySelectorAll('[data-z]').forEach(el=>el.onclick=()=>{const z=+el.dataset.z;if(z>lastZone||roulBusy){if(z>lastZone)toast('🔒 범위 '+fmt(ZONES[z].req)+'부터 열려요');return;}roulZone=z;roulLast='';renderPanel();});
  $('roulGo').onclick=spinRoulette;
- F.innerHTML='크기: 보통 50% · x2 30% · x3 15% · x5 5% · 가끔 황금·루비 돌연변이 · 전설(이벤트) 동물은 안 나와요';}
+ F.innerHTML='🎡 뽑은 몬스터는 그 구역에 3분 동안 나와요 · 먼저 맞힌 사람이 가져가요 · 크기 보통 50%·x2 30%·x3 15%·x5 5% · 가끔 황금·루비';}
+const ROUL_LIFE=180;
+let roulPend=null;
+// 가장 먼 구역에서 뽑으면 내 범위 안쪽에서만 돌아다니게 해요
+function roulReach(k){if(k!==lastZone)return null;const za=zoneRange(k)[0];return Math.round(Math.min(-(maxDist()-3),za-5)*10)/10;}
+// a = [id, 구역, 종류, 크기, 돌연변이, seed, t0, 사라지는 시각, 내보낸 사람, 이름, 가까운 한계 z]
+function spawnRoulAnimal(a){if(!Array.isArray(a))return null;const [id,k,s,m,mu,seed,t0,until,by,bn,r]=a;const sp=SP[s];
+ if(!sp||sp.special||sp.zone!==k||animals.some(x=>x.id===id))return null;
+ const life=(until-nowS())/1000;if(!(life>1))return null;
+ const mine=by==='me'||!!(NET.sock&&by===NET.sock.id);
+ return spawnAnimal(k,sp,false,id,seed,t0,null,{m:m||1,mu:mu||'',reach:r,life,by,bn,mine});}
+function roulSpawnText(x){const Z=ZONES[x.zone],M=MUT[x.roul.mu||''];return '🎉 '+Z.ic+' '+Z.name+'에 <span style="color:'+RAR[x.sp.rar].c+'">'+RAR[x.sp.rar].n+'</span> '+(M.n?'<span style="color:'+M.c+'">'+M.n+'</span> ':'')+x.sp.name+' · '+sizeName(x.roul.m)+' x'+x.roul.m+' 출현!<br><small>3분 안에 저격대에서 잡아 보세요 · 같은 방 사람도 잡을 수 있어요</small>';}
+function roulShow(html){roulLast=html;if(panelOpen&&panelKind==='roul')renderPanel();else toast(roulLast,4);}
 function spinRoulette(){if(roulBusy)return;const k=roulZone,price=roulPrice(k);
  if(k>lastZone){toast('🔒 아직 열리지 않은 구역이에요');SFX.err();return;}
  if(S.money<price){toast('💵 돈이 부족해요 ('+money(price)+' 필요)');SFX.err();return;}
@@ -1684,9 +1793,14 @@ function spinRoulette(){if(roulBusy)return;const k=roulZone,price=roulPrice(k);
  let tick=0;const iv=setInterval(()=>{SFX.dice();if(++tick>22)clearInterval(iv);},140);
  const btn=$('roulGo');if(btn){btn.disabled=true;btn.textContent='돌리는 중…';}
  setTimeout(()=>{roulBusy=false;const m=pickW(ROUL_SIZE);let mu='';const q=R();if(q<.01)mu='ruby';else if(q<.05)mu='gold';
-  const sp=seg.sp;const it={u:S.uid++,s:sp.id,m,mu,z:sp.zone};const where=addItem(it);S.disc[sp.id]=1;S.caught[sp.id]=(S.caught[sp.id]||0)+1;if(mu)S.muts[sp.id+':'+mu]=1;checkZoneComplete(sp.zone);
-  const M=MUT[mu];roulLast='🎉 <span style="color:'+RAR[sp.rar].c+'">'+RAR[sp.rar].n+'</span> '+(M.n?'<span style="color:'+M.c+'">'+M.n+'</span> ':'')+sp.name+' · '+sizeName(m)+' x'+m+' · <span style="color:#7dff6a">+'+money(itemInc(it)*moneyMult())+'/s</span><br><small>'+(where==='pen'?'내 우리에 넣었어요':where==='bag'?'주머니에 넣었어요':'주머니가 꽉 차서 '+where.sold+'을(를) 팔았어요')+'</small>';
-  SFX.cap();save();if(panelOpen&&panelKind==='roul')renderPanel();else toast(roulLast,4);},3300);}
+  const sp=seg.sp;const reach=roulReach(k);SFX.cap();
+  // v9: 주머니로 바로 주지 않고, 그 구역에 실제로 내보내요
+  if(NET.on&&NET.sock){const pend={k,s:sp.id,price,got:false};roulPend=pend;roulShow('🎡 '+sp.name+'을(를) 내보내는 중…');
+   NET.sock.timeout(6000).emit('roul',{k,s:sp.id,m,mu,r:reach},(err,res)=>{if(roulPend===pend)roulPend=null;if(pend.got||(!err&&res&&res.ok))return;
+    S.money+=price;save();const e=res&&res.error;
+    roulShow('💵 돈을 돌려드렸어요<br><small>'+(e==='full'?'이 방에 룰렛 몬스터가 너무 많아요. 잡히거나 사라진 뒤 다시 돌려 주세요':e==='many'?'내 룰렛 몬스터가 이미 4마리 나와 있어요. 잡거나 사라진 뒤 다시 돌려 주세요':'서버가 답하지 않았어요. 잠시 후 다시 돌려 주세요')+'</small>');});}
+  else{const x=spawnRoulAnimal([--localAnimId,k,sp.id,m,mu,Math.floor(R()*4294967296),nowS(),nowS()+ROUL_LIFE*1000,'me',ME.name,reach]);if(x)roulShow(roulSpawnText(x));}
+  save();},3300);}
 
 // ===================== BOOT =====================
 async function boot(){
