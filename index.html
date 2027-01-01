@@ -47,6 +47,8 @@
     .modal-pop {
       animation: popModal 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    .lobby-tab { color: #6b625c; }
+    .lobby-tab.on { background: #2b2623; color: #fff; box-shadow: 0 2px 6px rgba(30,27,24,.18); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center">
@@ -100,6 +102,21 @@
       <p id="welcomeGreeting" class="text-[15px] font-bold text-[#2b2623] tracking-tight">즐거운 시간 되세요~</p>
     </header>
 
+    <!-- [CHAT] 게임 / 채팅 탭 -->
+    <div id="lobbyTabs" class="flex gap-1 bg-white/80 rounded-2xl p-1 mb-3 card-shadow border border-black/5" role="tablist">
+      <button type="button" data-tab="games" role="tab" class="lobby-tab flex-1 h-10 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-1.5">🎮 게임</button>
+      <button type="button" data-tab="chat" role="tab" class="lobby-tab flex-1 h-10 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-1.5">💬 채팅 <span id="chatBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black items-center justify-center">0</span></button>
+    </div>
+
+    <!-- [CHAT] 채팅 탭 -->
+    <section id="tabChat" class="hidden" aria-label="채팅">
+      <div id="chatMount" class="rounded-2xl card-shadow border border-black/5 overflow-hidden" style="height:calc(100dvh - 250px);min-height:460px"></div>
+    </section>
+
+    <div id="tabGames">
+    <!-- [CHAT] 친구 줄 (로그인하면 보여요) -->
+    <div id="friendStrip" class="mb-2" style="display:none"></div>
+
     <!-- 상단 검색바 -->
     <div class="mb-4">
       <div class="relative flex items-center bg-white rounded-xl card-shadow border border-black/5 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-amber-400/70 transition">
@@ -132,6 +149,7 @@
         전체 목록 보기
       </button>
     </div>
+    </div><!-- /tabGames -->
 
   </main>
 
@@ -336,6 +354,7 @@
     </div>
   </div>
 
+  <script src="./chat/chatkit.js"></script>
   <script>
     (() => {
       const GOOGLE_CLIENT_ID = '77867521267-dk5opv8e2n1t8ul9a2tffb8b294htsmq.apps.googleusercontent.com';
@@ -383,7 +402,7 @@
 
       const ITEMS = [
         { id: 'vip', type: 'vip', title: 'VIP가입하기', subtitle: '', icon: 'https://02826k.github.io/aigameroom/icon.png', fallbackIcon: `${BASE_URL}/icon.png`, emoji: '👑', keywords: 'vip 가입 안내 결제' },
-        { id: 'sniper', type: 'game', folder: 'sniper', title: '저격수 — 동물 저격 & 우리 타이쿤 (5인 멀티)', badge: 'NEW', needLogin: true, emoji: '🎯', keywords: '저격수 저격 스나이퍼 sniper 사냥 동물 타이쿤 멀티 로블록스 블록 총 펫 vip' },
+        { id: 'sniper', type: 'game', folder: 'sniper', title: '저격수 — 사냥, 모으기 (5인 멀티)', badge: 'NEW', needLogin: true, emoji: '🎯', keywords: '저격수 저격 스나이퍼 sniper 사냥 동물 타이쿤 멀티 로블록스 블록 총 펫 vip' },
         { id: 'rocraft', type: 'game', folder: 'rocraft', title: '로크래프트 — 3D 블록 세상 건축 & 오픈방', badge: 'NEW', emoji: '🧱', keywords: '로크래프트 rocraft 마인크래프트 블록 건축 오픈방 크리에이티브 3d' },
         { id: 'stairs', type: 'game', folder: 'stairs', title: 'AI계단 — 좌우 버튼으로 무한히 오르기', badge: 'NEW', emoji: '🪜', keywords: 'AI계단 stairs 계단 오르기 무한 캐주얼 랭킹' },
         { id: 'rpg3', type: 'game', folder: 'rpg3', title: 'RPG3', badge: 'PC추천', icon: 'https://02826k.github.io/aigameroom/rpg3/icon.png', fallbackIcon: 'https://rpg3.pages.dev/icon.png', emoji: '⚔️', keywords: 'rpg3 rpg 알피지 온라인 게임 pc추천' },
@@ -475,6 +494,8 @@
       const authHeaderBtn = document.getElementById('authHeaderBtn');
       const welcomeGreeting = document.getElementById('welcomeGreeting');
       function updateHeaderAuthBtn() {
+        // [CHAT] 로그인 상태를 채팅에 알려요 (로그아웃하면 채팅도 닫혀요)
+        try { if (window.AIGChat) window.AIGChat.setToken(authToken && currentUsername ? authToken : null); } catch (e) {}
         if (adminResetPwBtn) {
           if (authToken && isAdminUser) {
             adminResetPwBtn.classList.remove('hidden');
@@ -1482,6 +1503,7 @@
         }
       });
 
+      window.__aigOpenLogin = () => openAuthModal(false);   // [CHAT] 채팅 탭의 '로그인하기' 버튼
       updateHeaderAuthBtn();
       renderList('');
       claimLobbySession();
@@ -1504,6 +1526,37 @@
       } else if (pendingVipAfterAuth) {
         openVipModal();
       }
+    })();
+  </script>
+  <script>
+    // [CHAT] 게임 / 채팅 탭 · 친구 줄
+    (() => {
+      if (!window.AIGChat) return;
+      const main = document.querySelector('main');
+      const badge = document.getElementById('chatBadge');
+      function setTab(t) {
+        const chat = t === 'chat';
+        document.getElementById('tabChat').classList.toggle('hidden', !chat);
+        document.getElementById('tabGames').classList.toggle('hidden', chat);
+        main.classList.toggle('max-w-md', !chat);
+        main.classList.toggle('max-w-5xl', chat);
+        document.querySelectorAll('.lobby-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+        try { history.replaceState(null, '', chat ? '#chat' : location.pathname + location.search); } catch (e) {}
+        if (chat) AIGChat.refresh();
+      }
+      document.getElementById('lobbyTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+      AIGChat.init({
+        game: 'AI게임장',
+        onLogin: () => { if (window.__aigOpenLogin) window.__aigOpenLogin(); },
+        onChange: st => {
+          const n = st.unread + st.requests;
+          badge.textContent = n > 99 ? '99+' : String(n);
+          badge.classList.toggle('hidden', !n); badge.classList.toggle('inline-flex', !!n);
+        }
+      });
+      AIGChat.mount(document.getElementById('chatMount'));
+      AIGChat.mountStrip(document.getElementById('friendStrip'), () => setTab('chat'));
+      setTab(location.hash === '#chat' ? 'chat' : 'games');
     })();
   </script>
 </body>

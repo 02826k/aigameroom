@@ -121,8 +121,8 @@ button{font-family:inherit;cursor:pointer}
  <nav id="side">
   <div class="logo">AI</div>
   <button class="on" data-nav="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z"/></svg>꾸미기</button>
-  <button data-nav="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>친구<span class="soon">곧</span></button>
-  <button data-nav="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>대화<span class="soon">곧</span></button>
+  <button data-nav="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>친구<span class="soon" id="reqBadge" style="display:none"></span></button>
+  <button data-nav="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>대화<span class="soon" id="chatBadge" style="display:none;background:#e0342a"></span></button>
   <div class="grow"></div>
   <button data-nav="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</button>
   <div class="me" id="meImg"></div>
@@ -170,7 +170,7 @@ button{font-family:inherit;cursor:pointer}
  <div class="set">이름표<div class="seg" data-k="tag"><button data-v="1">보이기</button><button data-v="0">숨기기</button></div></div>
  <button class="bigbtn gray" id="lobbyBtn">저장하고 AI게임장으로</button>
  <button class="bigbtn" id="setClose">닫기</button>
- <div class="ver">AI게임장 캐릭터 v1</div>
+ <div class="ver">AI게임장 캐릭터 v2</div>
 </div></div>
 
 <div id="toast"></div>
@@ -178,12 +178,14 @@ button{font-family:inherit;cursor:pointer}
 <script src="three.min.js"></script>
 <script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
 <script src="avatar.js"></script>
+<script src="chatkit.js"></script>
+<style>.aigc-fab{display:none!important}.aigc-float{bottom:16px!important}</style>
 <script>
 (function(){
 'use strict';
 if(!window.THREE||!window.AIGAvatar){document.getElementById('loadErr').style.display='flex';return;}
 const A=AIGAvatar, $=id=>document.getElementById(id);
-const VERSION='v1';
+const VERSION='v2';
 const LOBBY='https://02826k.github.io/aigameroom/';
 const SET_KEY='aig_chat_settings_v1';
 const settings={q:Math.min(2,window.devicePixelRatio||1)>=1.5?'2':'1.5',sh:'1',spin:'0',tag:'1'};
@@ -433,8 +435,7 @@ async function boot(){
 }
 // ===================== 메뉴 · 설정 =====================
 $('side').onclick=e=>{const b=e.target.closest('button[data-nav]');if(!b)return;const n=b.dataset.nav;
- if(n==='friends')toast('친구 목록과 친구 관리는 다음 업데이트에서 열려요');
- else if(n==='talk')toast('대화는 다음 업데이트에서 열려요');
+ if(n==='friends'||n==='talk'){if(window.AIGChat&&AIGChat.state==='on'){AIGChat.open();}else toast('AI게임장에 로그인하면 친구와 대화할 수 있어요');}
  else if(n==='set')openSettings();};
 function openSettings(){const m=$('setM');m.querySelectorAll('.seg').forEach(s=>{s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',settings[s.dataset.k]===b.dataset.v));});m.style.display='flex';}
 $('setM').onclick=e=>{const b=e.target.closest('.seg button');if(b){const k=b.parentNode.dataset.k;settings[k]=b.dataset.v;saveSettings();openSettings();if(k==='q')resize();if(k==='sh'){renderer.shadowMap.enabled=settings.sh==='1';rebuild();}return;}
@@ -442,6 +443,7 @@ $('setM').onclick=e=>{const b=e.target.closest('.seg button');if(b){const k=b.pa
 $('setClose').onclick=()=>{$('setM').style.display='none';};
 $('lobbyBtn').onclick=async()=>{await saveNow();location.href=LOBBY;};
 renderer.shadowMap.enabled=settings.sh==='1';
+if(window.AIGChat){AIGChat.init({game:'AI게임장',float:true,corner:'left',onChange:st=>{const a=$('chatBadge'),b=$('reqBadge');a.textContent=st.unread>99?'99+':st.unread;a.style.display=st.unread?'':'none';b.textContent=st.requests;b.style.display=st.requests?'':'none';}});}
 window.__chat={get cur(){return cur},set cur(v){cur=A.normalize(v);rebuild();refreshOn();},openTab,choose,ME,saveNow};
 boot();
 })();
