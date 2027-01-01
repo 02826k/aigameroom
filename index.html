@@ -99,18 +99,27 @@
           onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://02826k.github.io/aigameroom/icon.png';}else{this.style.display='none';this.nextElementSibling.style.display='flex';}" />
         <span class="hidden w-full h-full items-center justify-center text-3xl">🎮</span>
       </div>
-      <p id="welcomeGreeting" class="text-[15px] font-bold text-[#2b2623] tracking-tight">즐거운 시간 되세요~</p>
+      <div class="flex items-center justify-center gap-2">
+        <span id="myFace" class="hidden rounded-full overflow-hidden bg-[#ece6e1] border-2 border-white shadow-sm" style="width:34px;height:34px"></span><!-- [CHAT] 내 캐릭터 얼굴 -->
+        <p id="welcomeGreeting" class="text-[15px] font-bold text-[#2b2623] tracking-tight">즐거운 시간 되세요~</p>
+      </div>
     </header>
 
-    <!-- [CHAT] 게임 / 채팅 탭 -->
+    <!-- [CHAT] 게임 / 친구 탭 -->
     <div id="lobbyTabs" class="flex gap-1 bg-white/80 rounded-2xl p-1 mb-3 card-shadow border border-black/5" role="tablist">
       <button type="button" data-tab="games" role="tab" class="lobby-tab flex-1 h-10 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-1.5">🎮 게임</button>
-      <button type="button" data-tab="chat" role="tab" class="lobby-tab flex-1 h-10 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-1.5">💬 채팅 <span id="chatBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black items-center justify-center">0</span></button>
+      <button type="button" data-tab="chat" role="tab" class="lobby-tab flex-1 h-10 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-1.5">👥 친구 <span id="chatBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black items-center justify-center">0</span></button>
+      <button type="button" data-tab="shop" role="tab" class="lobby-tab flex-1 h-10 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-1.5">🛍️ 샵</button>
     </div>
 
-    <!-- [CHAT] 채팅 탭 -->
-    <section id="tabChat" class="hidden" aria-label="채팅">
+    <!-- [CHAT] 친구 탭 (친구 목록 · 1:1 대화) -->
+    <section id="tabChat" class="hidden" aria-label="친구">
       <div id="chatMount" class="rounded-2xl card-shadow border border-black/5 overflow-hidden" style="height:calc(100dvh - 250px);min-height:460px"></div>
+    </section>
+
+    <!-- [CHAT] 샵 탭 (캐릭터 꾸미기, 처음 누를 때 불러와요) -->
+    <section id="tabShop" class="hidden" aria-label="샵">
+      <iframe id="shopFrame" title="캐릭터 샵" class="w-full block rounded-2xl card-shadow border border-black/5 bg-white" style="height:calc(100dvh - 250px);min-height:520px"></iframe>
     </section>
 
     <div id="tabGames">
@@ -402,7 +411,7 @@
 
       const ITEMS = [
         { id: 'vip', type: 'vip', title: 'VIP가입하기', subtitle: '', icon: 'https://02826k.github.io/aigameroom/icon.png', fallbackIcon: `${BASE_URL}/icon.png`, emoji: '👑', keywords: 'vip 가입 안내 결제' },
-        { id: 'sniper', type: 'game', folder: 'sniper', title: '저격수 — 사냥, 모으기 (5인 멀티)', badge: 'NEW', needLogin: true, emoji: '🎯', keywords: '저격수 저격 스나이퍼 sniper 사냥 동물 타이쿤 멀티 로블록스 블록 총 펫 vip' },
+        { id: 'sniper', type: 'game', folder: 'sniper', title: '저격수 — 동물 저격 & 우리 타이쿤 (5인 멀티)', badge: 'NEW', needLogin: true, emoji: '🎯', keywords: '저격수 저격 스나이퍼 sniper 사냥 동물 타이쿤 멀티 로블록스 블록 총 펫 vip' },
         { id: 'rocraft', type: 'game', folder: 'rocraft', title: '로크래프트 — 3D 블록 세상 건축 & 오픈방', badge: 'NEW', emoji: '🧱', keywords: '로크래프트 rocraft 마인크래프트 블록 건축 오픈방 크리에이티브 3d' },
         { id: 'stairs', type: 'game', folder: 'stairs', title: 'AI계단 — 좌우 버튼으로 무한히 오르기', badge: 'NEW', emoji: '🪜', keywords: 'AI계단 stairs 계단 오르기 무한 캐주얼 랭킹' },
         { id: 'rpg3', type: 'game', folder: 'rpg3', title: 'RPG3', badge: 'PC추천', icon: 'https://02826k.github.io/aigameroom/rpg3/icon.png', fallbackIcon: 'https://rpg3.pages.dev/icon.png', emoji: '⚔️', keywords: 'rpg3 rpg 알피지 온라인 게임 pc추천' },
@@ -1535,28 +1544,39 @@
       const main = document.querySelector('main');
       const badge = document.getElementById('chatBadge');
       function setTab(t) {
-        const chat = t === 'chat';
+        const chat = t === 'chat', shop = t === 'shop', wide = chat || shop;
         document.getElementById('tabChat').classList.toggle('hidden', !chat);
-        document.getElementById('tabGames').classList.toggle('hidden', chat);
-        main.classList.toggle('max-w-md', !chat);
-        main.classList.toggle('max-w-5xl', chat);
+        document.getElementById('tabShop').classList.toggle('hidden', !shop);
+        document.getElementById('tabGames').classList.toggle('hidden', wide);
+        main.classList.toggle('max-w-md', !wide);
+        main.classList.toggle('max-w-5xl', wide);
         document.querySelectorAll('.lobby-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-        try { history.replaceState(null, '', chat ? '#chat' : location.pathname + location.search); } catch (e) {}
+        try { history.replaceState(null, '', wide ? '#' + t : location.pathname + location.search); } catch (e) {}
+        if (shop) { const f = document.getElementById('shopFrame'); if (!f.src) f.src = './chat/index.html?embed=1'; }
         if (chat) AIGChat.refresh();
       }
+      window.__aigSetTab = setTab;
+      let lastState = '';
       document.getElementById('lobbyTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
       AIGChat.init({
         game: 'AI게임장',
         onLogin: () => { if (window.__aigOpenLogin) window.__aigOpenLogin(); },
         onChange: st => {
+          // 로그인하면 샵(캐릭터 꾸미기)도 다시 불러와요
+          if (st.state === 'on' && lastState && lastState !== 'on') { const f = document.getElementById('shopFrame'); if (f.src) try { f.contentWindow.location.reload(); } catch (e) {} }
+          lastState = st.state;
           const n = st.unread + st.requests;
           badge.textContent = n > 99 ? '99+' : String(n);
           badge.classList.toggle('hidden', !n); badge.classList.toggle('inline-flex', !!n);
+          const face = document.getElementById('myFace'), me = AIGChat.me;
+          const url = st.state === 'on' && me ? AIGChat.faceUrl(me.avatar) : '';
+          face.innerHTML = url ? '<img src="' + url + '" alt="" style="width:100%;height:100%;object-fit:cover">' : '';
+          face.classList.toggle('hidden', !url);
         }
       });
       AIGChat.mount(document.getElementById('chatMount'));
       AIGChat.mountStrip(document.getElementById('friendStrip'), () => setTab('chat'));
-      setTab(location.hash === '#chat' ? 'chat' : 'games');
+      setTab(location.hash === '#chat' ? 'chat' : location.hash === '#shop' ? 'shop' : 'games');
     })();
   </script>
 </body>

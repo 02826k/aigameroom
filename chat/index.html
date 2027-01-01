@@ -119,7 +119,7 @@ button{font-family:inherit;cursor:pointer}
 <body>
 <div id="app">
  <nav id="side">
-  <div class="logo">AI</div>
+  <div class="logo" id="homeLogo" title="AI게임장으로">AI</div>
   <button class="on" data-nav="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z"/></svg>꾸미기</button>
   <button data-nav="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>친구<span class="soon" id="reqBadge" style="display:none"></span></button>
   <button data-nav="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>대화<span class="soon" id="chatBadge" style="display:none;background:#e0342a"></span></button>
@@ -144,6 +144,7 @@ button{font-family:inherit;cursor:pointer}
    <button id="redoBtn" title="다시 하기">↷</button>
    <button id="sexBtn" class="sex m" title="남자 / 여자">남</button>
    <button id="spinBtn" title="자동 회전">⟳</button>
+   <button id="setBtn2" title="설정">⚙</button>
   </div>
   <div id="tr"><div class="pid" id="pidTag" style="display:none"></div><button id="zoomBtn" title="얼굴 크게">🔍</button></div>
   <div id="saveBar"><button id="resetBtn" title="기본 캐릭터로">↺</button><button id="saveBtn">저장하기</button></div>
@@ -170,7 +171,7 @@ button{font-family:inherit;cursor:pointer}
  <div class="set">이름표<div class="seg" data-k="tag"><button data-v="1">보이기</button><button data-v="0">숨기기</button></div></div>
  <button class="bigbtn gray" id="lobbyBtn">저장하고 AI게임장으로</button>
  <button class="bigbtn" id="setClose">닫기</button>
- <div class="ver">AI게임장 캐릭터 v2</div>
+ <div class="ver">AI게임장 캐릭터 v4</div>
 </div></div>
 
 <div id="toast"></div>
@@ -179,13 +180,19 @@ button{font-family:inherit;cursor:pointer}
 <script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
 <script src="avatar.js"></script>
 <script src="chatkit.js"></script>
-<style>.aigc-fab{display:none!important}.aigc-float{bottom:16px!important}</style>
+<style>.aigc-fab{display:none!important}.aigc-float{bottom:16px!important}
+/* 게임장 샵 탭 안에 들어갔을 때 (?embed=1) */
+html.embed #side{display:none}
+html:not(.embed) #setBtn2{display:none}
+#side .logo{cursor:pointer}</style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
 <script>
 (function(){
 'use strict';
 if(!window.THREE||!window.AIGAvatar){document.getElementById('loadErr').style.display='flex';return;}
 const A=AIGAvatar, $=id=>document.getElementById(id);
-const VERSION='v2';
+const VERSION='v4';
+const EMBED=document.documentElement.classList.contains('embed');
 const LOBBY='https://02826k.github.io/aigameroom/';
 const SET_KEY='aig_chat_settings_v1';
 const settings={q:Math.min(2,window.devicePixelRatio||1)>=1.5?'2':'1.5',sh:'1',spin:'0',tag:'1'};
@@ -388,7 +395,7 @@ async function saveNow(){
  saving=true;setSaveBtn('saving');
  const r=await A.req('/api/chat/avatar',{body:{avatar:cur},headers:{Authorization:'Bearer '+ME.token}});
  saving=false;
- if(r.ok){lastSaved=body;if(JSON.stringify(cur)===body){dirty=false;setSaveBtn('done');}A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now()});updMeImg();}
+ if(r.ok){lastSaved=body;if(JSON.stringify(cur)===body){dirty=false;setSaveBtn('done');}A.setCache({name:ME.name,pid:ME.pid,a:cur,t:Date.now()});updMeImg();if(window.AIGChat)AIGChat.setMyAvatar(r.avatar||cur);}
  else if(r.status===429){saveTm=setTimeout(saveNow,2500);}
  else if(r.status===401){setSaveBtn('err');showGate('need','로그인이 끝났어요. AI게임장에서 다시 로그인해 주세요.');}
  else setSaveBtn('err');
@@ -398,7 +405,7 @@ window.addEventListener('pagehide',()=>{if(dirty&&ME.online&&ME.token&&cur){try{
 function showGate(kind,msg){const back=encodeURIComponent(location.origin+location.pathname);
  if(kind==='nick'){$('gateT').textContent='AI게임장 별명이 필요해요';$('gateS').textContent=msg||'캐릭터 이름은 AI게임장 별명으로 보여요. AI게임장에서 별명을 먼저 정해 주세요.';}
  else{$('gateT').textContent='🔒 로그인해야 이용할 수 있어요';$('gateS').textContent=msg||'AI게임장에서 구글 로그인을 하면 내 캐릭터를 만들고 모든 게임에서 쓸 수 있어요.';}
- $('gateBtn').onclick=()=>{location.href=LOBBY+'?auth=login&returnTo='+back;};$('gate').style.display='flex';}
+ $('gateBtn').onclick=()=>{if(EMBED){try{if(parent.__aigOpenLogin){parent.__aigOpenLogin();return;}}catch(e){}top.location.href=LOBBY+'?auth=login';return;}location.href=LOBBY+'?auth=login&returnTo='+back;};$('gate').style.display='flex';}
 function updMeImg(){try{const k='me|'+JSON.stringify(cur);const url=renderThumb('preset_me',k);$('meImg').innerHTML=`<img src="${url}" alt="">`;}catch(e){}}
 // 내 얼굴 그림 (왼쪽 아래 동그라미)
 const _mann=mannequin;mannequin=function(slot,id){if(slot==='preset_me')return JSON.parse(JSON.stringify(cur));return _mann(slot,id);};
@@ -442,8 +449,11 @@ $('setM').onclick=e=>{const b=e.target.closest('.seg button');if(b){const k=b.pa
  if(e.target===$('setM'))$('setM').style.display='none';};
 $('setClose').onclick=()=>{$('setM').style.display='none';};
 $('lobbyBtn').onclick=async()=>{await saveNow();location.href=LOBBY;};
+if(EMBED)$('lobbyBtn').style.display='none';
+$('homeLogo').onclick=async()=>{await saveNow();location.href=LOBBY;};
+$('setBtn2').onclick=()=>openSettings();
 renderer.shadowMap.enabled=settings.sh==='1';
-if(window.AIGChat){AIGChat.init({game:'AI게임장',float:true,corner:'left',onChange:st=>{const a=$('chatBadge'),b=$('reqBadge');a.textContent=st.unread>99?'99+':st.unread;a.style.display=st.unread?'':'none';b.textContent=st.requests;b.style.display=st.requests?'':'none';}});}
+if(window.AIGChat&&!EMBED){AIGChat.init({game:'AI게임장',float:true,corner:'left',onChange:st=>{const a=$('chatBadge'),b=$('reqBadge');a.textContent=st.unread>99?'99+':st.unread;a.style.display=st.unread?'':'none';b.textContent=st.requests;b.style.display=st.requests?'':'none';}});}
 window.__chat={get cur(){return cur},set cur(v){cur=A.normalize(v);rebuild();refreshOn();},openTab,choose,ME,saveNow};
 boot();
 })();
